@@ -77,7 +77,7 @@ Show both crews’ fog-of-war charts side by side. Label each chart with the obs
 
 Select **Spectate** as soon as you create the room to follow the boarding queue, teams, and station portraits. **Back to game controls** returns you to setup. Spectator guests enter this view automatically. Once the match starts, **Adjust turn timer** changes the current and future turns while preserving elapsed time.
 
-Choose **Local** for a shared screen or **Remote** for personal devices. Local plays voice and effects on the game master’s device only. Remote plays them for both crews, the game master, and spectators. Use **Enable comms audio** before recording if the browser needs a gesture. The synchronized transcript works with sound muted.
+Choose **Local** for a shared screen or **Remote** for personal devices. Local plays voice and effects on the game master’s device only. Remote plays them for both crews, the game master, and spectators. Use **Enable audio** before recording if the browser needs a gesture. The synchronized transcript works with sound muted.
 
 Playback follows the order approved by the captain while the next crew plans. Each station has three radio exchanges voiced by Grok, with a consistent cast for the match. Loading a tube has a mechanical latch sound. Firing either torpedo tube has a separate launch sound and a caption identifying the tube. An executed sabotage or random wrench drop produces a single anonymous metallic clank after all orders. The live playtest uses a 10% drop chance per submitted turn containing a non-firing order. Unsubmitted orders expire silently.
 

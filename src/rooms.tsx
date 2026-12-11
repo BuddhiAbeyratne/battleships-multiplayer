@@ -1,7 +1,9 @@
+import { Link } from "@tanstack/react-router"
+import { Settings } from "lucide-react"
 import { lazy, Suspense, useState } from "react"
 import boat from "../assets/sprites/submarine.png"
 import { FullscreenButton } from "./components/fullscreen-button"
-import { useRoom } from "./hooks/use-room"
+import { invitedRoom, useRoom } from "./hooks/use-room"
 import { RoomEntry } from "./room/room-entry"
 import "./rooms.css"
 
@@ -14,6 +16,7 @@ export function Rooms() {
   const [deployingRoom, setDeployingRoom] = useState<string | null>(null)
   const connection = useRoom(() => setDeployingRoom(null))
   const { room, change, busy, error } = connection
+  const roomCode = room?.code || invitedRoom()
   const deployment = room?.deployment
   const me = room?.members.find((member) => member.id === room.me)
   return (
@@ -21,6 +24,13 @@ export function Rooms() {
       <header className="mast">
         <img src={boat} alt="" />
         <span>BattleShips</span>
+        <Link
+          to="/settings/audio"
+          search={roomCode ? { room: roomCode } : {}}
+          className="ml-auto inline-flex min-h-10 items-center gap-1.5 text-sm text-primary"
+        >
+          <Settings size={16} aria-hidden="true" /> Audio settings
+        </Link>
         <FullscreenButton />
       </header>
       <Suspense fallback={<p role="status">Loading room…</p>}>

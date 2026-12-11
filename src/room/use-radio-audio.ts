@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { getContext, Player, start, ToneAudioBuffer } from "tone"
+import { useAudioPreferences } from "../audio-preferences"
 import type { playbackTimeline, RadioBeat } from "../radio-playback"
 
 type Timeline = ReturnType<typeof playbackTimeline>
@@ -10,6 +11,8 @@ function clipUrl(file: string) {
     const name = file.slice(0, -".wav".length)
     return new URL(`../../assets/audio/${name}.wav`, import.meta.url).href
   }
+  if (file === "grey-water-march.mp3")
+    return new URL("../../assets/audio/grey-water-march.mp3", import.meta.url).href
   const name = file.slice("comms/".length, -".mp3".length)
   return new URL(`../../assets/audio/comms/${name}.mp3`, import.meta.url).href
 }
@@ -32,13 +35,19 @@ class RadioAudio {
   private players = new Set<Player>()
   private closed = false
 
-  update(timeline: Timeline, onError: () => void) {
+  update(timeline: Timeline, voice: boolean, onError: () => void) {
     const now = Date.now()
     for (const entry of timeline) {
       if (entry.end <= now) continue
       for (const [i, beat] of entry.beats.entries()) {
         const until = beat.audioEnd ?? entry.beats[i + 1]?.start ?? entry.end
-        if (!beat.audio || until <= now || this.scheduled.has(beat.start)) continue
+        if (
+          !beat.audio ||
+          beat.audio.startsWith("comms/") !== voice ||
+          until <= now ||
+          this.scheduled.has(beat.start)
+        )
+          continue
         this.scheduled.add(beat.start)
         void this.schedule(beat, beat.audio, until).catch(() => {
           if (!this.closed) onError()
@@ -70,23 +79,14 @@ class RadioAudio {
   }
 }
 
-export function useRadioAudio(timeline: Timeline, audible: boolean, preload: string[]) {
-  const [buffers] = useState<Buffers>(() => new Map())
-  const [wanted, setWanted] = useState(true)
-  const [running, setRunning] = useState(false)
-  const [failed, setFailed] = useState(false)
+function useRadioChannel(
+  buffers: Buffers,
+  timeline: Timeline,
+  enabled: boolean,
+  voice: boolean,
+  fail: (failed: boolean) => void,
+) {
   const session = useRef<RadioAudio | null>(null)
-  useEffect(() => {
-    if (!audible) return
-    const context = getContext()
-    const sync = () => setRunning(context.state === "running")
-    sync()
-    context.on("statechange", sync)
-    return () => {
-      context.off("statechange", sync)
-    }
-  }, [audible])
-  const enabled = audible && wanted && running && !failed
   useEffect(() => {
     if (!enabled) return
     const audio = new RadioAudio(buffers)
@@ -97,15 +97,66 @@ export function useRadioAudio(timeline: Timeline, audible: boolean, preload: str
     }
   }, [enabled, buffers])
   useEffect(() => {
-    if (enabled) session.current?.update(timeline, () => setFailed(true))
-  }, [enabled, timeline])
+    if (enabled) session.current?.update(timeline, voice, () => fail(true))
+  }, [enabled, timeline, voice, fail])
+}
+
+function useMarch(buffers: Buffers, enabled: boolean, fail: (failed: boolean) => void) {
   useEffect(() => {
-    if (!audible || !wanted) return
+    if (!enabled) return
+    let disposed = false
+    let player: Player | undefined
+    void decode(buffers, "grey-water-march.mp3")
+      .then((buffer) => {
+        if (disposed) return
+        player = new Player({ url: buffer, loop: true, volume: -16, fadeIn: 0.2 }).toDestination()
+        player.start()
+      })
+      .catch(() => {
+        if (!disposed) fail(true)
+      })
+    return () => {
+      disposed = true
+      player?.dispose()
+    }
+  }, [buffers, enabled, fail])
+}
+
+export function useRadioAudio(
+  timeline: Timeline,
+  audible: boolean,
+  preload: string[],
+  playing: boolean,
+) {
+  const [buffers] = useState<Buffers>(() => new Map())
+  const { muted, voice, effects, music } = useAudioPreferences()
+  const [running, setRunning] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const [musicFailed, setMusicFailed] = useState(false)
+  useEffect(() => {
+    if (!audible) return
+    const context = getContext()
+    const sync = () => setRunning(context.state === "running")
+    sync()
+    context.on("statechange", sync)
+    return () => {
+      context.off("statechange", sync)
+    }
+  }, [audible])
+  const enabled = audible && !muted.on && running
+  useRadioChannel(buffers, timeline, enabled && voice.on && !failed, true, setFailed)
+  useRadioChannel(buffers, timeline, enabled && effects.on && !failed, false, setFailed)
+  useMarch(buffers, enabled && music.on && playing && !musicFailed, setMusicFailed)
+  const warmVoices = audible && !muted.on && voice.on
+  const warmEffects = audible && !muted.on && effects.on
+  useEffect(() => {
+    if (!warmVoices && !warmEffects) return
     let cancelled = false
     let index = 0
     async function warm() {
       while (!cancelled && index < preload.length) {
         const file = preload[index++]
+        if (!(file.startsWith("comms/") ? warmVoices : warmEffects)) continue
         try {
           await decode(buffers, file)
         } catch {
@@ -118,23 +169,25 @@ export function useRadioAudio(timeline: Timeline, audible: boolean, preload: str
     return () => {
       cancelled = true
     }
-  }, [audible, wanted, buffers, preload])
+  }, [warmVoices, warmEffects, buffers, preload])
+  const retry = (failed && (voice.on || effects.on)) || (playing && music.on && musicFailed)
   async function toggle() {
-    if (enabled) {
-      setWanted(false)
+    if (enabled && !retry) {
+      muted.set(true)
       return
     }
     try {
       await start()
       setRunning(getContext().state === "running")
       setFailed(false)
-      setWanted(true)
+      setMusicFailed(false)
+      muted.set(false)
     } catch {
       setFailed(true)
     }
   }
   return {
     toggle,
-    label: enabled ? "Mute comms" : failed ? "Retry comms audio" : "Enable comms audio",
+    label: retry ? "Retry audio" : enabled ? "Mute all sound" : "Enable audio",
   }
 }
