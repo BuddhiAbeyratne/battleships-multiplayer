@@ -40,7 +40,7 @@ For station changes after an ejection, see [Eject a player](spy-mode-and-playtes
 
 ## One crew turn
 
-The active crew selects orders for its four actions. The captain gives the required approvals. Once the crew commits all four actions, they take effect at the same time. Each side then receives the results it can see or hear. The other team takes its turn. Passive sonar stays on throughout.
+The captain chooses orders costing up to four team actions and can finish early, even with zero actions. Station players carry out the approved orders. Committed orders take effect together. Unused actions expire and the crew gets a fresh allowance of four next turn. Each side then receives the results it can see or hear. The other team takes its turn. Passive sonar stays on throughout.
 
 In spy mode from round two, the captain may enter **Arrest mode**, select one active non-captain crew member, and reserve one action. Committing that turn opens a separate one-minute judgment before orders resolve. The captain has 30 seconds to accuse and the suspect has 30 seconds to answer. [Judgment and verdict](spy-mode-and-playtest.md#eject-a-player)
 
