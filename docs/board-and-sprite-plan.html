@@ -142,6 +142,7 @@ footer{grid-column:1/-1;justify-content:space-between;border-top:1px solid var(-
       <section id="sonar">
         <h3 id="pinger-state">Dedicated pinger tube</h3>
         <button id="load-pinger">Load pinger · 1 action</button>
+        <div id="ping-controls"><label class="field" for="ping-patch">Search patch</label><div class="pair"><select id="ping-patch"></select><button id="release-pinger">Release pinger</button></div></div>
         <p class="note" id="pinger-note"></p>
         <div class="signal-summary"><i></i><div><h3 id="signal-title"></h3><span id="signal-location"></span></div></div>
       </section>
@@ -393,24 +394,34 @@ function sonar() {
   const t=tubes.sonar[0]
   drawTube($('pinger-state'),'sonar',t,'Pinger tube')
   $('load-pinger').hidden=t.loaded
-  $('load-pinger').disabled=!loadAllowed.sonar
+  $('load-pinger').disabled=!loadAllowed.sonar||t.firing
+  $('ping-controls').hidden=!t.loaded&&!t.loading
+  $('ping-patch').disabled=t.firing
+  $('ping-patch').value=t.x===null?'':t.x+','+t.y
+  $('release-pinger').disabled=!t.fireAllowed||t.x===null
+  $('release-pinger').textContent=t.firing?'Cancel release':'Release pinger · 1 action'
   $('load-pinger').textContent=t.loading?'Cancel load':'Load pinger · 1 action'
   $('pinger-note').textContent=t.loaded?'Ready in tube.':t.loading?'Load queued.':loadAllowed.sonar?'Load authorized.':'Awaiting load permission.'
   const report=crewReports[0]
-  $('signal-title').textContent=report?'Contact report':'Passive listening'
-  $('signal-location').textContent=report?coord(report.x,report.y)+'–'+coord(report.x+report.span-1,report.y+report.span-1)+' · Periscope depth':'No active return'
+  const result=report?.type==='clear'?'No contact':'Contact'
+  $('signal-title').textContent=report?result:'Passive listening'
+  $('signal-location').textContent=report?coord(report.x,report.y)+'–'+coord(report.x+report.span-1,report.y+report.span-1)+' · '+depthLabel(report.depth):'No active return'
+  const target=t.x!==null&&(t.loaded||t.loading)&&(!t.firing||t.depth===stationDepth.sonar)?shape(t.x,t.y,t.span,t.span,'fill="none" stroke="#ffcf89" stroke-dasharray="2 1"'):''
   if(!report || stationDepth.sonar!==report.depth){
     readout('Hydrophone','Listening','Passive sonar online.','Passive listening',depthName())
-    return trackedOverlay()
+    return trackedOverlay()+target
   }
   const {x,y,span}=report
   const area=coord(x,y)+'–'+coord(x+span-1,y+span-1)
-  readout('Contact',area,'Contact inside the marked area.','Pinger return',depthName())
-  return shape(x,y,span,span,'class="scan" fill="#66d79c" fill-opacity=".45" stroke="#acf3c3" stroke-width="1"')+trackedOverlay()
+  readout(result,area,result+' inside the marked area.','Pinger return',depthName())
+  const tint=report.type==='clear'?'#a8b4b6':'#86dda7'
+  return shape(x,y,span,span,'class="scan" fill="'+tint+'" fill-opacity=".45" stroke="'+tint+'" stroke-width="1"')+trackedOverlay()+target
 }
 function canPlot(dx,dy) {
   const box=shipBox(['submarine',...subPosition],dx,dy)
-  return box.x>=0 && box.y>=0 && box.x+box.w<=n && box.y+box.h<=n
+  if(box.x<0||box.y<0||box.x+box.w>n||box.y+box.h>n) return false
+  if(fleet.some(ship=>overlaps(box,shipBox(ship)))) return false
+  return !convoyOrders.some(({index,x,y})=>overlaps(box,shipBox([fleet[index][0],x,y,fleet[index][3]])))
 }
 function drawHelm() {
   $('depth-heading').textContent='Boat · '+depthLabel(stationDepth.pilot)
@@ -506,6 +517,8 @@ function destinations() {
   return directions.flatMap(([name,arrow,dx,dy])=>{
     const dest=shipBox(ship,v?-dy:dx,v?dx:dy)
     if(dest.x<0||dest.y<0||dest.x+dest.w>n||dest.y+dest.h>n) return []
+    const sub=['submarine',...subPosition]
+    if(overlaps(dest,shipBox(sub))||overlaps(dest,shipBox(sub,...helm))) return []
     if(planned.some((other,i)=>i!==selectedShip&&overlaps(dest,shipBox(other)))) return []
     return [{index:selectedShip,x:dest.x,y:dest.y,from:coord(x,y)}]
   })
@@ -558,7 +571,7 @@ function permissionAvailable(k,index) {
   const t=bank[index]
   if(t.firing) return false
   if(t.fireAllowed) return true
-  return freeActions()>0 && (t.loaded || (k==='torpedoes' && loadAllowed[k] && loadableTubes(k).includes(t)))
+  return freeActions()>0 && (t.loaded || (k!=='missiles' && loadAllowed[k] && loadableTubes(k).includes(t)))
 }
 function togglePermission(k,index) {
   if(!permissionAvailable(k,index)) return
@@ -592,7 +605,7 @@ function showOrders() {
   for(const k of tubeStations){
     if(loadQueued(k)) list.push(stations[k][0]+(k==='torpedoes'?' · load torpedo tubes':k==='missiles'?' · load one missile':' · load pinger'))
     tubes[k].forEach((t,i)=>{
-      if(t.firing) list.push(stations[k][0]+' · fire tube '+(i+1)+' · '+footprint(t).text+' · '+t.depth)
+      if(t.firing) list.push(stations[k][0]+(k==='sonar'?' · release pinger':' · fire tube '+(i+1))+' · '+footprint(t).text+' · '+t.depth)
     })
   }
   $('free-budget-summary').textContent=opponentTurn?'Standing by':freeActions()+' / 4 actions free'
@@ -630,6 +643,14 @@ function resolveOrders(verdictMessage='') {
     for(const [i,t] of bank.entries()){
       if(!t.firing) continue
       const patch=footprint(t)
+      if(k==='sonar'){
+        const sub={x:Math.floor(n/2),y:Math.floor(n/2)-1,w:3,h:1}
+        const contact=t.depth==='periscope'&&overlaps(sub,{x:patch.x,y:patch.y,w:t.span,h:t.span})
+        crewReports[0]={x:patch.x,y:patch.y,span:t.span,depth:t.depth,type:contact?'contact':'clear'}
+        messages.push('Sonar · '+(contact?'Contact':'No contact')+' at '+patch.text+'.')
+        t.loaded=false;t.firing=false;t.x=null;t.y=null
+        continue
+      }
       const covers=offset=>t.depth===enemy.depth && overlaps({x:patch.x,y:patch.y,w:t.span,h:t.span},{x:enemy.x+offset,y:enemy.y,w:1,h:1})
       let result='Miss'
       if(!enemySunk && covers(1)){result='Hit'; sunk=true}
@@ -849,11 +870,15 @@ function resetSize() {
   for(const k of tubeStations){
     loadAllowed[k]=false; stationDepth[k]='periscope'
     if(k!=='sonar') selection[k]=0
-    tubes[k]=Array.from({length:tubeCount[k]},()=>newTube(k==='missiles'?2:1))
+    tubes[k]=Array.from({length:tubeCount[k]},()=>newTube(k==='sonar'?(n===6?2:3):k==='missiles'?2:1))
   }
   enemyMoved=false; enemySunk=false; sankAt=0; seenReport=null
   missileStock=presets[n].missiles
-  const span=n===10?3:2
+  const span=tubes.sonar[0].span
+  const options=[new Option('Choose patch','')]
+  for(let y=0;y<=n-span;y++) for(let x=0;x<=n-span;x++)
+    options.push(new Option(coord(x,y)+'–'+coord(x+span-1,y+span-1),x+','+y))
+  $('ping-patch').replaceChildren(...options)
   crewReports=[{x:Math.floor((n-span)/2),y:Math.floor((n-span)/2),span,depth:'periscope',type:'contact'},
     {x:n-span,y:1,span,depth:'periscope',type:'clear'}]
   // A mid-match position with one loaded tube at each weapon station.
@@ -1008,17 +1033,35 @@ for(const k of tubeStations){
   legend.textContent=stations[k][0]
   group.append(legend)
   const commands=[[-1,'Allow load']]
-  if(k!=='sonar') for(let i=0;i<tubeCount[k];i++) commands.push([i,tubeCount[k]===1?'Allow fire':'Allow fire '+(i+1)])
+  for(let i=0;i<tubeCount[k];i++) commands.push([i,k==='sonar'?'Allow release':tubeCount[k]===1?'Allow fire':'Allow fire '+(i+1)])
   for(const [index,label] of commands){
     const button=document.createElement('button')
     button.className='permission'
     button.textContent=label
-    button.setAttribute('aria-label',stations[k][0]+' · '+(index===-1?'allow load':'allow fire from tube '+(index+1)))
+    button.setAttribute('aria-label',stations[k][0]+' · '+(index===-1?'allow load':k==='sonar'?'allow pinger release':'allow fire from tube '+(index+1)))
     button.dataset.system=k; button.value=index
     button.onclick=()=>togglePermission(k,index)
     group.append(button)
   }
   $('weapon-permissions').append(group)
+}
+function selectPing(x,y) {
+  const tube=tubes.sonar[0]
+  if(station!=='sonar'||tube.firing||(!tube.loaded&&!tube.loading)) return
+  tube.x=Math.min(x,n-tube.span);tube.y=Math.min(y,n-tube.span)
+  render()
+}
+$('ping-patch').onchange=()=>{
+  const tube=tubes.sonar[0]
+  if(!$('ping-patch').value){tube.x=null;tube.y=null;render();return}
+  selectPing(...$('ping-patch').value.split(',').map(Number))
+}
+$('release-pinger').onclick=()=>{
+  const tube=tubes.sonar[0]
+  if(station!=='sonar'||!tube.fireAllowed||(!tube.loaded&&!tube.loading)||tube.x===null) return
+  if(!tube.firing) tube.depth=stationDepth.sonar
+  tube.firing=!tube.firing
+  render()
 }
 $('load-pinger').onclick=()=>{
   const t=tubes.sonar[0]
@@ -1063,11 +1106,12 @@ document.querySelectorAll('button[data-layer]').forEach(button=>button.onclick=(
 $('col').onchange=$('row').onchange=()=>changeAim(...['col','row'].map(id=>$(id).value===''?null:Number($(id).value)))
 $('plot').onclick=e=>{
   if(opponentTurn) return
-  if(!isWeapon() && station!=='captain') return
+  if(!isWeapon() && station!=='captain' && station!=='sonar') return
   const pt=new DOMPoint(e.clientX,e.clientY).matrixTransform($('plot').getScreenCTM().inverse())
   const x=Math.floor((pt.x-pad)/unit), y=Math.floor((pt.y-pad)/unit)
   if(x<0||y<0||x>=n||y>=n) return
-  if(isWeapon()) changeAim(x,y)
+  if(station==='sonar') selectPing(x,y)
+  else if(isWeapon()) changeAim(x,y)
   else{
     const i=fleet.findIndex(ship=>overlaps(shipBox(ship),{x,y,w:1,h:1}))
     if(i>=0) selectShip(i)

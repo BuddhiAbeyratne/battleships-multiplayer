@@ -21,7 +21,7 @@ Fantasy Flight Games uses a similar opening in *Mafia*. The Mafia members identi
 
 Starting in round two, each spy may sabotage once on each of their own crew’s turns. The spy chooses one station action the captain approved and the spy actually carries out that turn. Skipping a turn does not bank an extra use. The station action pays its usual cost. Sabotage costs zero additional crew actions. Passive listening alone does not qualify.
 
-Only when the active crew’s spy did not sabotage may the GM roll for an accidental malfunction on an eligible noncombat order, such as loading a bay. A malfunction is random and earns no sabotage credit. Either source produces the same anonymous sound for the captain and the same area-and-depth report for opposing Sonar.
+Only when the active crew’s spy did not sabotage may the GM roll for an accidental malfunction on an eligible noncombat order, such as loading tubes. A malfunction is random and earns no sabotage credit. Either source produces the same anonymous sound for the captain and the same area-and-depth report for opposing Sonar.
 
 ### What can give the spy away at the table?
 
@@ -60,10 +60,10 @@ The GM runs this separate 60-second clock only when the captain calls a hearing.
 
 | Ejection | Change to the crew |
 | --- | --- |
-| First, with two Weps operators | One Weps operator takes control of both bays. If the captain ejects the pilot or sonar operator, the other Weps operator takes that station. |
+| First, with two Weps operators | One Weps operator takes control of both weapon stations. If the captain ejects the pilot or sonar operator, the other Weps operator takes that station. |
 | Second | The captain keeps command and takes the station of the ejected player. |
 
-For example, the captain commits one action to eject Weps 2. The crew commits three other actions. All four take effect together. Weps 1 now controls both bays. On a later turn, the captain can eject the pilot and take that station.
+For example, the captain commits one action to eject the Missiles operator. The crew commits three other actions. All four take effect together. The Torpedoes operator now controls both weapon stations. On a later turn, the captain can eject the pilot and take that station.
 
 ## Rules to settle before play
 
@@ -81,17 +81,13 @@ Can the pilot turn during a move? Set the depth limit and the cost of a depth ch
 
 ### Which orders need a roll or an action?
 
-Do any actions need a die roll? What counts as success? Does a failed roll or malfunction spend the action? Set costs for approvals, submarine moves, convoy moves, missile fire, and pinger release.
-
-### Which orders can take effect together?
-
-Can the crew load and fire the same bay in one turn?
+Do any actions need a die roll? What counts as success? Does a failed roll or malfunction spend the action? Use the action costs in the crew rules.
 
 ### What changes with the map or crew size?
 
-The timed presets specify grid sizes, convoy lengths and missile supply. Decide how to deploy the submarine relative to convoy ships at the two depths. Define the pinger report, torpedo depth selection, and map-edge effects.
+The timed presets specify grid sizes, convoy lengths and missile supply. Check that each layout leaves legal moves for the three-square submarine at both depths.
 
-Set the team size that enables Weps 2. Decide how to break a captain vote tie and how two operators confirm a joint load.
+Set the team size that gives Torpedoes and Missiles separate operators. Decide how to break a captain vote tie.
 
 ### How does spy mode stay fair?
 
