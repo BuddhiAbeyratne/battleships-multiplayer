@@ -1,8 +1,14 @@
+import {
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Outlet,
+  RouterProvider,
+} from "@tanstack/react-router"
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
-import { createRootRoute, createRoute, createRouter, Outlet, RouterProvider } from "@tanstack/react-router"
-import { Rooms } from "./rooms"
 import { GameMaster } from "./game-master"
+import { Rooms } from "./rooms"
 import { Station, TestStation } from "./station"
 import "./styles.css"
 
@@ -27,8 +33,19 @@ function TestStationPage() {
   return <TestStation {...testStationRoute.useParams()} />
 }
 
-const roomRoute = createRoute({ getParentRoute: () => rootRoute, path: "/", component: () => <><p className="room-rotate">Turn your phone sideways to enter the room.</p><Rooms /></> })
-const router = createRouter({ routeTree: rootRoute.addChildren([roomRoute, stationRoute, gameMasterRoute, testStationRoute]) })
+const roomRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/",
+  component: () => (
+    <>
+      <p className="room-rotate">Turn your phone sideways to enter the room.</p>
+      <Rooms />
+    </>
+  ),
+})
+const router = createRouter({
+  routeTree: rootRoute.addChildren([roomRoute, stationRoute, gameMasterRoute, testStationRoute]),
+})
 
 declare module "@tanstack/react-router" {
   interface Register {
@@ -36,7 +53,9 @@ declare module "@tanstack/react-router" {
   }
 }
 
-createRoot(document.getElementById("root")!).render(
+const root = document.getElementById("root")
+if (!root) throw new Error("Missing application root")
+createRoot(root).render(
   <StrictMode>
     <RouterProvider router={router} />
   </StrictMode>,

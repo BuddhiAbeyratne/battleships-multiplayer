@@ -1,15 +1,67 @@
-.station-draft { margin: 22px 0; }
-.role-deck { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 10px; margin-top: 10px; }
-.role-card { --foil: #98d4df; display: grid; grid-template-rows: 1fr auto; padding: 5px; border: 1px solid var(--color-input); border-radius: 9px; background: #102428; min-width: 0; }
-.role-card[data-station=sonar] { --foil: #abdfa5; }
-.role-card[data-station=weapons], .role-card[data-station=torpedoes] { --foil: #edc285; }
-.role-card[data-station=missiles] { --foil: #ebaaa0; }
-.role-card[data-selected=true] { border-color: var(--foil); box-shadow: inset 0 0 0 1px var(--foil); }
-.room-shell .card-flip { display: grid; perspective: 800px; padding: 0; border: 0; min-height: 232px; text-align: left; }
-.card-leaf { display: grid; transform-style: preserve-3d; transition: transform .32s ease-out; }
-.card-flip[aria-pressed=true] .card-leaf { transform: rotateY(180deg); }
-.card-face { grid-area: 1 / 1; display: flex; flex-direction: column; gap: 5px; padding: 10px; border-radius: 4px; backface-visibility: hidden; background: var(--color-card); }
-.card-front strong,.card-back strong { font-size: 1.15rem; color: var(--foil); }
+.station-draft {
+  margin: 22px 0;
+}
+.role-deck {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.role-card {
+  --foil: #98d4df;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  padding: 5px;
+  border: 1px solid var(--color-input);
+  border-radius: 9px;
+  background: #102428;
+  min-width: 0;
+}
+.role-card[data-station="sonar"] {
+  --foil: #abdfa5;
+}
+.role-card[data-station="weapons"],
+.role-card[data-station="torpedoes"] {
+  --foil: #edc285;
+}
+.role-card[data-station="missiles"] {
+  --foil: #ebaaa0;
+}
+.role-card[data-selected="true"] {
+  border-color: var(--foil);
+  box-shadow: inset 0 0 0 1px var(--foil);
+}
+.room-shell .card-flip {
+  display: grid;
+  perspective: 800px;
+  padding: 0;
+  border: 0;
+  min-height: 232px;
+  text-align: left;
+}
+.card-leaf {
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform 0.32s ease-out;
+}
+.card-flip[aria-pressed="true"] .card-leaf {
+  transform: rotateY(180deg);
+}
+.card-face {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px;
+  border-radius: 4px;
+  backface-visibility: hidden;
+  background: var(--color-card);
+}
+.card-front strong,
+.card-back strong {
+  font-size: 1.15rem;
+  color: var(--foil);
+}
 .card-art {
   position: relative;
   display: grid;
@@ -17,7 +69,8 @@
   min-height: 106px;
   margin-bottom: 4px;
   border: 1px solid var(--color-border);
-  background: repeating-radial-gradient(circle at center, transparent 0 22px, #6c93932b 23px 24px),
+  background:
+    repeating-radial-gradient(circle at center, transparent 0 22px, #6c93932b 23px 24px),
     radial-gradient(ellipse at center, color-mix(in srgb, var(--foil) 25%, #112b31), #102428 78%);
 }
 .card-art::after {
@@ -25,16 +78,67 @@
   position: absolute;
   inset: 4px;
   border: 2px solid var(--foil);
-  clip-path: polygon(0 0, 15px 0, 0 15px, 0 0, 100% 100%, calc(100% - 15px) 100%, 100% calc(100% - 15px), 100% 100%);
+  clip-path: polygon(
+    0 0,
+    15px 0,
+    0 15px,
+    0 0,
+    100% 100%,
+    calc(100% - 15px) 100%,
+    100% calc(100% - 15px),
+    100% 100%
+  );
 }
-.card-art img { width: auto; max-width: 90%; height: 58px; object-fit: contain; image-rendering: pixelated; }
-.card-tagline, .card-description { font-size: .84rem; line-height: 1.4; }
-.card-back { transform: rotateY(180deg); }
-.card-instruction { margin-top: auto; padding-top: 8px; font-size: .77rem; color: var(--color-muted-foreground); }
-.room-shell .card-claim { margin-top: 5px; color: var(--foil); font-weight: 650; overflow-wrap: anywhere; }
-.room-shell .role-card[data-selected=true] .card-claim { opacity: 1; background: var(--foil); color: #132b28; }
-.captain-ballot { margin-block: 16px; }
-.captain-ballot p { color: var(--color-muted-foreground); }
-.captain-ballot div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.captain-ballot [aria-pressed=true] { background: var(--color-primary); color: var(--color-primary-foreground); }
-@media (prefers-reduced-motion: reduce) { .card-leaf { transition: none; } }
+.card-art img {
+  width: auto;
+  max-width: 90%;
+  height: 58px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.card-tagline,
+.card-description {
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+.card-back {
+  transform: rotateY(180deg);
+}
+.card-instruction {
+  margin-top: auto;
+  padding-top: 8px;
+  font-size: 0.77rem;
+  color: var(--color-muted-foreground);
+}
+.room-shell .card-claim {
+  margin-top: 5px;
+  color: var(--foil);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.room-shell .role-card[data-selected="true"] .card-claim {
+  opacity: 1;
+  background: var(--foil);
+  color: #132b28;
+}
+.captain-ballot {
+  margin-block: 16px;
+}
+.captain-ballot p {
+  color: var(--color-muted-foreground);
+}
+.captain-ballot div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.captain-ballot [aria-pressed="true"] {
+  background: var(--color-primary);
+  color: var(--color-primary-foreground);
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-leaf {
+    transition: none;
+  }
+}

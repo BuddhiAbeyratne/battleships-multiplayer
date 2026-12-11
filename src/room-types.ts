@@ -1,7 +1,14 @@
 import type { BoardSize, Deployment } from "./fleet.ts"
-export const stationNames = { weapons: "Weapons", pilot: "Pilot", sonar: "Sonar", torpedoes: "Torpedoes", missiles: "Missiles" } as const
+export const stationNames = {
+  weapons: "Weapons",
+  pilot: "Pilot",
+  sonar: "Sonar",
+  torpedoes: "Torpedoes",
+  missiles: "Missiles",
+} as const
 export type StationId = keyof typeof stationNames
-export type Team = "HMS" | "KMS"
+export const teams = ["HMS", "KMS"] as const
+export type Team = (typeof teams)[number]
 export type TeamMode = "random" | "choose"
 export type CrewSize = 3 | 4 | 5
 
@@ -10,13 +17,16 @@ export function stationsFor(size: CrewSize): StationId[] {
 }
 
 export function captainsChosen(members: Member[]) {
-  return (["HMS", "KMS"] as const).every(team => members.some(m => m.team === team && m.captain))
+  return teams.every((team) => members.some((m) => m.team === team && m.captain))
 }
 
 export function crewReady(members: Member[], team: Team, size: CrewSize) {
-  const crew = members.filter(m => m.team === team)
-  return crew.length === size && crew.some(m => m.captain) &&
-    crew.every(m => m.station || (m.captain && size > 3))
+  const crew = members.filter((m) => m.team === team)
+  return (
+    crew.length === size &&
+    crew.some((m) => m.captain) &&
+    crew.every((m) => m.station || (m.captain && size > 3))
+  )
 }
 
 export interface Member {
@@ -45,7 +55,10 @@ export interface RoomView {
   me: string
 }
 
-export interface CrewScore { ships: number; squares: number }
+export interface CrewScore {
+  ships: number
+  squares: number
+}
 export interface MatchResult {
   scores: Record<Team, CrewScore>
   lostSub: Team | null

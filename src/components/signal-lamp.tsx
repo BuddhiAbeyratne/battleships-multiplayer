@@ -4,11 +4,12 @@ export function SignalLamp({ lit }: { lit: boolean }) {
   const host = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    const element = host.current!
+    const element = host.current
+    if (!element) return
     let disposed = false
     let release: (() => void) | undefined
 
-    async function mount() {
+    async function mount(target: HTMLDivElement) {
       const { CanvasRenderer, Container, Sprite, Texture } = await import("pixi.js")
       if (disposed) return
 
@@ -32,14 +33,14 @@ export function SignalLamp({ lit }: { lit: boolean }) {
       }
 
       renderer.render(pixels)
-      element.append(renderer.canvas)
+      target.append(renderer.canvas)
       release = () => {
         pixels.destroy({ children: true })
         renderer.destroy(true)
       }
     }
 
-    void mount().catch(error => console.warn("Signal lamp preview unavailable", error))
+    void mount(element).catch((error) => console.warn("Signal lamp preview unavailable", error))
     return () => {
       disposed = true
       release?.()
@@ -47,7 +48,9 @@ export function SignalLamp({ lit }: { lit: boolean }) {
   }, [])
 
   return (
-    <div ref={host} aria-hidden="true"
+    <div
+      ref={host}
+      aria-hidden="true"
       className={`size-12 transition-opacity duration-200 motion-reduce:transition-none ${lit ? "opacity-100" : "opacity-25"}`}
     />
   )
