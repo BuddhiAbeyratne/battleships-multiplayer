@@ -27,3 +27,22 @@
   color: var(--color-foreground);
   font-family: system-ui, sans-serif;
 }
+body {
+  min-height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 480px) {
+  .station-page {
+    padding-block: 4px 12px;
+  }
+  .station-page > header {
+    margin-bottom: 8px;
+    padding-bottom: 2px;
+  }
+  .station-page > header a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
