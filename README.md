@@ -18,8 +18,8 @@ The room roster is shared across devices through the Vite development or preview
 
 ## How a match works
 
-1. The game master selects the map, grid size, and number of players per team. The game master also selects the team assignment method and sets spy mode.
-2. Each team elects its captain. The other players select and lock their stations. Team size determines whether one or two weapons operators serve.
+1. The game master selects the map, a 6 × 6 or 10 × 10 grid, and the number of players per team. The game master also selects the team assignment method and sets spy mode.
+2. Each team elects its captain. The other players select and lock their stations. One operator can cover Torpedoes and Missiles on a smaller crew. Larger crews assign an operator to each.
 3. Each captain names the submarine. One team gets the HMS prefix at random. The other team gets KMS.
 4. Each team deploys its convoy ships. The game master selects the first team.
 5. The active team has four actions to share. The captain allows loads and individual tube shots. The weapon operator chooses the target and fires. One action loads all empty tubes at Torpedoes or Missiles, up to supply. Each shot costs one action. Torpedoes may fire on their loading turn. The single missile tube may load or fire once per turn. The captain can request a submarine move. Pilot chooses the submarine’s direction. In moving-convoy play the captain may move one friendly convoy ship per action. In spy mode the captain may enter arrest mode from round two.

@@ -11,7 +11,7 @@ Use **End test session** when finished. The open crew tabs become inactive, and 
 ## Set up the match
 
 1. Open **Game master** and select **Local** for a shared table or **Remote** for separate locations. Select the map.
-2. Set the grid size. The missile supply depends on this setting.
+2. Choose a 6 × 6 or 10 × 10 grid and issue the corresponding missile supply to each crew.
 3. Set the number of players per team.
 4. Select a team assignment method. Share the room code. Guests join as players or spectators. When ready, assign waiting players to balanced random teams or open team selection. Late players follow the same policy. Spectators stay outside the crews.
 5. Set spy mode to on or off. In spy mode, use the [spy victory conditions](spy-mode-and-playtest.md#how-the-spy-wins).

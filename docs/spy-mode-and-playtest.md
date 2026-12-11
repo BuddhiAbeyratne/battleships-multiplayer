@@ -91,6 +91,6 @@ Set the team size that gives Torpedoes and Missiles separate operators. Decide h
 
 ### How does spy mode stay fair?
 
-Choose the probability of a random malfunction on an eligible noncombat order. Decide whether both captains get a chance to respond to a spy clue in the final round of the five-minute game.
+Choose the probability of a random malfunction on an eligible noncombat order.
 
-If a crew starts with one Weps operator and its Pilot is ejected, who enters movement orders next turn? The existing first-ejection handoff uses a second Weps operator, who is available only in larger crews.
+If a crew starts with one weapons operator and its Pilot is ejected, who enters movement orders next turn? The existing first-ejection handoff uses a second weapons operator, who is available only in larger crews.
