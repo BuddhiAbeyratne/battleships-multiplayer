@@ -30,6 +30,7 @@ import {
 export interface Room {
   playMode?: PlayMode
   battle?: Battle
+  captainAbsences?: Map<string, number>
   crewSize: CrewSize
   spyMode: boolean
   spies: Set<string>
@@ -225,6 +226,29 @@ export function expireTurns(room: Room, now: number) {
     changed = true
   }
   return changed
+}
+
+export function scuttleIfCaptain(room: Room, key: string): boolean {
+  const member = room.members.get(key)
+  if (room.phase !== "playing" || !member?.captain || !member.team) return false
+  const team = member.team
+  const { battle } = room
+  if (battle) {
+    battle.fleets[team].damage[0] = Array.from({ length: lengths.submarine }, (_, i) => i)
+    battle.deadline = null
+    battle.orders = []
+  }
+  room.result = {
+    winner: opponent(team),
+    reason: "scuttle",
+    lostSub: team,
+    scores: {
+      HMS: battle ? damageScore(room, battle, "HMS") : { ships: 0, squares: 0 },
+      KMS: battle ? damageScore(room, battle, "KMS") : { ships: 0, squares: 0 },
+    },
+  }
+  room.phase = "finished"
+  return true
 }
 
 export function applyCommand(
@@ -486,27 +510,16 @@ export function applyCommand(
       }
     } else if (action === "leave") {
       if (member.kind === "gm") return "closed"
+      requireValue(
+        !(member.captain && room.phase === "playing" && data.phase === "setup"),
+        409,
+        "The match has started. Confirm before scuttling your submarine.",
+      )
       if (room.phase === "setup" && member.captain && member.team)
         room.deployments[member.team].ready = false
+      scuttleIfCaptain(room, key)
       for (const voter of room.members.values()) if (voter.vote === member.id) voter.vote = null
       room.members.delete(key)
-      if (room.phase === "playing" && room.battle && member.team && member.captain) {
-        const successor = [...room.members.values()].find((m) => m.team === member.team)
-        if (successor) successor.captain = true
-        else {
-          room.result = {
-            winner: opponent(member.team),
-            reason: "forfeit",
-            lostSub: null,
-            scores: {
-              HMS: damageScore(room, room.battle, "HMS"),
-              KMS: damageScore(room, room.battle, "KMS"),
-            },
-          }
-          room.battle.deadline = null
-          room.phase = "finished"
-        }
-      }
       return "left"
     } else throw new RequestError(404, "Unknown room action.")
   }

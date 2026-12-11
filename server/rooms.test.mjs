@@ -680,9 +680,10 @@ test("only the crew gets depth plan notifications before submission", {
   assert.deepEqual(sockets[1].messages, ["room-changed", "pong"])
 })
 
-test("a live crew inherits command and forfeits only when its last member leaves", async () => {
-  const { gm, watcher, path, hms } = await readyMatch()
-  await call(gm, path + "/start", {})
+test("a live captain leaving scuttles their submarine and discards the pending plan", async () => {
+  const { gm, watcher, path, hms, kms } = await readyMatch()
+  const { deployment } = await call(hms[0], path)
+  await call(gm, path + "/start", { seconds: 60 })
   const staged = await call(hms[2], path + "/stage", {
     turn: 1,
     revision: 0,
@@ -690,17 +691,25 @@ test("a live crew inherits command and forfeits only when its last member leaves
     target: null,
   })
   assert.equal(staged.turn.orders.length, 1)
-  await call(hms[0], path + "/leave", {})
-  const successor = await call(hms[1], path)
-  assert.equal(successor.members.find((m) => m.id === successor.me).captain, true)
-  assert.equal((await call(hms[1], path + "/submit", { turn: 1, revision: 1 })).turn.team, "KMS")
-  await call(hms[2], path + "/leave", {})
+  assert.equal((await call(hms[0], path + "/leave", { phase: "setup" })).status, 409)
+  assert.equal((await call(hms[2], path + "/leave", {})).status, 200)
   assert.equal((await call(watcher, path)).phase, "playing")
-  await call(hms[1], path + "/leave", {})
-  const { result, phase } = await call(watcher, path)
-  assert.equal(phase, "finished")
-  assert.equal(result.winner, "KMS")
-  assert.equal(result.reason, "forfeit")
+  assert.equal((await call(hms[0], path + "/leave", {})).status, 200)
+  const final = await call(watcher, path)
+  assert.equal(final.phase, "finished")
+  assert.equal(final.turn, null)
+  assert.deepEqual(final.executions, [])
+  assert.deepEqual(final.result, {
+    winner: "KMS",
+    reason: "scuttle",
+    lostSub: "HMS",
+    scores: { HMS: { ships: 0, squares: 0 }, KMS: { ships: 0, squares: 0 } },
+  })
+  assert.deepEqual(final.finalCharts.KMS.sunkHulls, [{ hull: "submarine", ...deployment.poses[0] }])
+  assert.deepEqual(final.finalCharts.HMS.sunkHulls, [])
+  assert.equal((await call(hms[1], path + "/submit", { turn: 1, revision: 1 })).status, 409)
+  assert.equal((await call(kms[0], path + "/leave", {})).status, 200)
+  assert.deepEqual((await call(gm, path)).result, final.result)
 })
 
 test("server alarm passes an expired turn and notifies the watching game master", {

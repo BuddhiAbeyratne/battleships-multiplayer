@@ -82,7 +82,7 @@ export interface MatchResult {
   scores: Record<Team, CrewScore>
   lostSub: Team | null
   winner: Team | null
-  reason: "submarine" | "convoy" | "ships" | "squares" | "draw" | "forfeit"
+  reason: "submarine" | "convoy" | "ships" | "squares" | "draw" | "forfeit" | "scuttle"
 }
 
 export interface OrderChoice {

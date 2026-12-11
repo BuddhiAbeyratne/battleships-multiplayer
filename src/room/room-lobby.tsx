@@ -79,6 +79,9 @@ export function RoomLobby({
   const captainsReady = captainsChosen(room.members)
   const crewsReady = teams.every((t) => crewReady(room.members, t, room.crewSize))
   const ownCrew = me.team ? room.members.filter((m) => m.team === me.team) : []
+  const scuttling = me.captain && room.phase === "playing"
+  const leaveLabel = scuttling ? "Scuttle and leave" : "Close room"
+  const leave = () => change(`/${code}/leave`, { phase: room.phase }, true)
   return (
     <section className="lobby">
       <header className="room-heading">
@@ -327,6 +330,8 @@ export function RoomLobby({
               <a
                 key={role}
                 className="tour-link"
+                target={me.captain ? "_blank" : undefined}
+                rel={me.captain ? "opener" : undefined}
                 href={
                   import.meta.env.BASE_URL +
                   "docs/board-and-sprite-plan.html" +
@@ -340,7 +345,7 @@ export function RoomLobby({
                   (room.spyMode ? "on" : "off")
                 }
               >
-                Open {role} walkthrough
+                Open {role} walkthrough{me.captain && " in a new tab"}
               </a>
             ))
           )}
@@ -352,38 +357,39 @@ export function RoomLobby({
             Test devices
           </Link>
         )}
-        {me.kind === "gm" && watch ? null : me.kind === "gm" ? (
+        {me.kind === "gm" && watch ? null : me.kind === "gm" || scuttling ? (
           <AlertDialog
             onOpenChange={(open, details) => {
-              if (!open && details.returnValue === "confirm")
-                void change("/" + code + "/leave", {}, true)
+              if (!open && details.returnValue === "confirm") void leave()
             }}
           >
             <AlertDialogTrigger disabled={busy} render={<Button variant="outline" />}>
-              Close room
+              {leaveLabel}
             </AlertDialogTrigger>
 
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Close this room for everyone?</AlertDialogTitle>
+                <AlertDialogTitle>
+                  {scuttling
+                    ? "Scuttle your submarine and leave?"
+                    : "Close this room for everyone?"}
+                </AlertDialogTitle>
                 <AlertDialogDescription>
-                  Everyone in the room will return to room entry.
+                  {scuttling
+                    ? `Your crew (${me.team}) will lose the match immediately. The other crew wins.`
+                    : "Everyone in the room will return to room entry."}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
                 <AlertDialogCancel variant="destructive" value="confirm">
-                  Close room
+                  {leaveLabel}
                 </AlertDialogCancel>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
         ) : (
-          <Button
-            variant="outline"
-            disabled={busy}
-            onClick={() => change("/" + code + "/leave", {}, true)}
-          >
+          <Button variant="outline" disabled={busy} onClick={leave}>
             Leave room
           </Button>
         )}

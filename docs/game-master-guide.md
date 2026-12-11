@@ -57,7 +57,9 @@ After both fleets lock, choose **First turn** and optionally enter a **Turn time
 
 In the live room, crew members add station orders to their team’s plan. The active captain reviews the plan, then selects **Submit turn** or **Pass turn**. A submission immediately resolves the legal orders and passes play to the other crew. If time expires, the room discards unsubmitted orders and passes automatically. The room also keeps score and publishes the winner.
 
-If a captain selects **Leave room** during play, the remaining crewmate who joined first takes command and inherits the current plan. If the last member of a crew leaves, the other crew wins by forfeit. Both damage charts stay visible with the final score.
+During play, a captain can select **Scuttle and leave**. Confirming scuttles that crew’s submarine and gives the opposing crew an immediate victory. If the captain loses their connection, they have about 60 seconds to reconnect in the same tab. If they are still disconnected when that period ends, their submarine scuttles.
+
+Everyone still in the room can see the final result and both damage charts as soon as the match ends, even during radio playback. In **Actions**, select **Skip playback** to skip all radio exchanges currently queued on your device. Other listeners keep their place.
 
 ### Tabletop and walkthrough playtest rules
 
