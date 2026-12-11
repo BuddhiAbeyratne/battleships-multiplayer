@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router"
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/react/collapsible"
 import { lazy, useState } from "react"
 import {
@@ -230,7 +231,12 @@ export function RoomLobby({
           )}
         </>
       )}
-      <footer>
+      <footer className="flex flex-wrap items-center gap-4">
+        {me.kind === "gm" && (
+          <Link to="/test-devices" className="text-sm text-primary underline">
+            Test devices
+          </Link>
+        )}
         {me.kind === "gm" ? (
           <AlertDialog
             onOpenChange={(open, details) => {

@@ -1,4 +1,3 @@
-import { Link } from "@tanstack/react-router"
 import { lazy, Suspense, useState } from "react"
 import boat from "../assets/sprites/submarine.png"
 import { useRoom } from "./hooks/use-room"
@@ -21,9 +20,6 @@ export function Rooms() {
       <header className="mast">
         <img src={boat} alt="" />
         <span>BattleShips</span>
-        <Link to="/game-master" className="ml-auto text-sm underline">
-          Game master controls
-        </Link>
       </header>
       <Suspense fallback={<p role="status">Loading room…</p>}>
         {!room || !me ? (

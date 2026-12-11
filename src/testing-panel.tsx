@@ -36,7 +36,7 @@ export function TestingPanel() {
   return (
     <section aria-labelledby="testing-title" className="mt-8 border-t border-border pt-5">
       <h2 id="testing-title" className="text-lg font-semibold">
-        Testing mode
+        Test both crews
       </h2>
       <p className="mt-2 text-muted-foreground">
         {session

@@ -4,13 +4,13 @@ Use the web view to set up the match. Each crew member uses a phone. Spectators 
 
 ## Test both crews in one browser
 
-Open **Game master → Testing mode → Start test session**. Select **Open HMS crew** and **Open KMS crew** to launch one tab per team. Toggle the signal lamp in either crew tab and watch that team's status update in the Game Master tab. You can refresh or reopen a crew tab during the same session.
+From your room lobby, select **Test devices**, then **Start test session**. Select **Open HMS crew** and **Open KMS crew** to launch one tab per team. Toggle the signal lamp in either crew tab and watch that team's status update in the Test devices tab. You can refresh or reopen a crew tab during the same session.
 
 Use **End test session** when finished. The open crew tabs become inactive, and the next session starts with both lamps off.
 
 ## Set up the match
 
-1. Open **Game master** and select **Local** for a shared table or **Remote** for separate locations. Select the map.
+1. Select **Create room** and enter your name. Creating the room makes you its game master.
 2. Choose a 6 × 6 or 10 × 10 grid and issue the corresponding missile supply to each crew.
 3. Choose three, four, or five players per crew. The game master and spectators do not occupy crew seats.
 4. Select a team assignment method. Share the room code. Guests join as players or spectators. When ready, assign waiting players to balanced random teams or open team selection. Late players follow the same policy. Spectators stay outside the crews.
