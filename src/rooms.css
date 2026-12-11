@@ -641,13 +641,11 @@
   }
 }
 @keyframes chart-impact {
-  0%,
-  50% {
+  from {
     opacity: 1;
     transform: scale(0.65);
   }
-  49%,
-  100% {
+  to {
     opacity: 0;
     transform: scale(2.1);
   }
