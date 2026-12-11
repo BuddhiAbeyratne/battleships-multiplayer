@@ -7,7 +7,7 @@ Use the web view to set up the match. Each crew member uses a phone. Spectators 
 1. Open **Game master** and select **Local** for a shared table or **Remote** for separate locations. Select the map.
 2. Set the grid size. The missile supply depends on this setting.
 3. Set the number of players per team.
-4. Select a team assignment method. The game can assign players at random when they join. Players can also select their team.
+4. Select a team assignment method. Share the room code. Guests join as players or spectators. When ready, assign waiting players to balanced random teams or open team selection. Late players follow the same policy. Spectators stay outside the crews.
 5. Set spy mode to on or off. In spy mode, use the [spy victory conditions](spy-mode-and-playtest.md#how-the-spy-wins).
 
 ## Timed convoy presets

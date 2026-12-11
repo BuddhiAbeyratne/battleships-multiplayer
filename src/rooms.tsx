@@ -1,0 +1,159 @@
+import { useEffect, useRef, useState } from "react"
+import type { FormEvent } from "react"
+import { stationNames } from "./room-types"
+import type { Member, RoomView, StationId, Team, TeamMode } from "./room-types"
+import petrel from "../assets/sprites/hms-pennant.png"
+import grebe from "../assets/sprites/kms-pennant.png"
+import boat from "../assets/sprites/submarine.png"
+import "./rooms.css"
+
+const crews = { HMS: { name: "HMS Petrel", flag: petrel }, KMS: { name: "KMS Grebe", flag: grebe } }
+const teams: Team[] = ["HMS", "KMS"]
+const seats = Object.entries(stationNames) as [StationId, string][]
+const invite = new URLSearchParams(location.search).get("room")?.toUpperCase() ?? ""
+const saved = sessionStorage.getItem("bs-room") ?? ""
+function identity() {
+  let value = sessionStorage.getItem("bs-guest")
+  if (!value) {
+    value = [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, "0")).join("")
+    sessionStorage.setItem("bs-guest", value)
+  }
+  return value
+}
+class RoomError extends Error {
+  constructor(readonly status: number, message: string) { super(message) }
+}
+async function request(path: string, data?: object, signal?: AbortSignal): Promise<RoomView> {
+  const response = await fetch("/api/rooms" + path, {
+    method: data ? "POST" : "GET", signal,
+    headers: { Authorization: "Bearer " + identity(), "Content-Type": "application/json" },
+    body: data ? JSON.stringify(data) : undefined,
+  })
+  const result = await response.json()
+  if (!response.ok) throw new RoomError(response.status, result.error)
+  return result
+}
+function remember(code: string) {
+  const url = new URL(location.href)
+  if (code) { url.searchParams.set("room", code); sessionStorage.setItem("bs-room", code) }
+  else { url.searchParams.delete("room"); sessionStorage.removeItem("bs-room") }
+  history.replaceState(null, "", url)
+}
+
+function ModePicker({ value, onChange }: { value: TeamMode; onChange: (mode: TeamMode) => void }) {
+  return <label>Team assignment<select value={value} onChange={e => onChange(e.target.value as TeamMode)}>
+    <option value="random">Random balanced teams</option><option value="choose">Players choose their team</option>
+  </select></label>
+}
+
+export function Rooms() {
+  const [code, setCode] = useState(saved && (!invite || invite === saved) ? saved : "")
+  const [room, setRoom] = useState<RoomView | null>(null)
+  const [creating, setCreating] = useState(false)
+  const [inputCode, setInputCode] = useState(invite)
+  const [name, setName] = useState(sessionStorage.getItem("bs-name") ?? "")
+  const [kind, setKind] = useState<"player" | "spectator">("player")
+  const [mode, setMode] = useState<TeamMode>("random")
+  const [openingMode, setOpeningMode] = useState<TeamMode | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+  const [copied, setCopied] = useState("")
+  const version = useRef(0)
+  const sending = useRef(false)
+
+  useEffect(() => {
+    if (!code) return
+    const controller = new AbortController()
+    let timer: ReturnType<typeof setTimeout>
+    const poll = async () => {
+      const start = version.current
+      try {
+        const next = await request("/" + code, undefined, controller.signal)
+        if (!controller.signal.aborted && start === version.current && !sending.current) {
+          setRoom(next); setError(previous => previous === "Reconnecting to room…" ? "" : previous)
+        }
+      } catch (err) {
+        if (!controller.signal.aborted && start === version.current && !sending.current) {
+          if (err instanceof RoomError && [403, 404].includes(err.status)) {
+            setRoom(null); setCode(""); remember(""); setError(err.message); return
+          }
+          setError("Reconnecting to room…")
+        }
+      }
+      if (!controller.signal.aborted) timer = setTimeout(poll, 1500)
+    }
+    void poll()
+    return () => { controller.abort(); clearTimeout(timer) }
+  }, [code])
+
+  async function change(path: string, payload: object, leaving = false) {
+    if (sending.current) return
+    sending.current = true; version.current++
+    setBusy(true); setError("")
+    try {
+      const next = await request(path, payload)
+      if (leaving) {
+        setRoom(null); setCode(""); remember(""); setCopied(""); setInputCode("")
+      } else {
+        if (next.code !== code) { remember(next.code); setCode(next.code); setCopied(""); setOpeningMode(null) }
+        setRoom(next)
+      }
+    } catch (err) { setError(err instanceof Error ? err.message : "Could not reach the room.") }
+    finally { version.current++; sending.current = false; setBusy(false) }
+  }
+
+  function enter(event: FormEvent) {
+    event.preventDefault()
+    sessionStorage.setItem("bs-name", name.trim())
+    void change(creating ? "" : "/" + inputCode.trim().toUpperCase() + "/join", creating ? { name, mode } : { name, kind })
+  }
+
+  async function copyInvite() {
+    try { await navigator.clipboard.writeText(location.href); setCopied("Invite link copied") }
+    catch { setCopied(location.href) }
+  }
+
+  const me = room?.members.find(m => m.id === room.me)
+  const waiting = room?.members.filter(m => m.kind === "player" && !m.team) ?? []
+  const spectators = room?.members.filter(m => m.kind === "spectator") ?? []
+  function names(members: Member[]) { return members.map(m => m.name + (m.id === me?.id ? " (you)" : "")).join(", ") }
+  return <main className="room-shell">
+    <header className="mast"><img src={boat} alt="" /><span>BattleShips</span></header>
+    {!room || !me ? <div className="entry">
+      <div className="fleet-art" aria-hidden="true">
+        <div className="fleet-flags"><img src={petrel} alt="" /><img src={grebe} alt="" /></div>
+        <img className="entry-boat" src={boat} alt="" />
+      </div>
+      <section className="entry-form">
+        <nav aria-label="Room entry"><button aria-pressed={!creating} onClick={() => { setCreating(false); setError("") }}>Join room</button><button aria-pressed={creating} onClick={() => { setCreating(true); setError("") }}>Create room</button></nav>
+        <h1>{creating ? "Create a room" : "Join a room"}</h1>
+        <form onSubmit={enter}><label>Your name<input autoComplete="nickname" required maxLength={32} value={name} onChange={e => setName(e.target.value)} /></label>
+          {creating ? <ModePicker value={mode} onChange={setMode} /> : <>
+            <label>Room code<input required minLength={6} maxLength={6} pattern="[A-Z2-9]{6}" autoCapitalize="characters" autoComplete="off" value={inputCode} onChange={e => setInputCode(e.target.value.toUpperCase().trim())} /></label>
+            <fieldset><legend>Join as</legend><div className="switch">{(["player", "spectator"] as const).map(k => <label key={k}><input type="radio" name="join-kind" checked={kind === k} onChange={() => setKind(k)} />{k === "player" ? "Player" : "Spectator"}</label>)}</div></fieldset>
+          </>}
+          <button className="primary" disabled={busy || Boolean(code)}>{code ? "Rejoining room…" : creating ? "Create as game master" : "Join room"}</button>
+        </form>
+      </section>
+    </div> : <section className="lobby">
+      <header className="room-heading"><div><p>Room code</p><h1>{room.code}</h1></div><button onClick={copyInvite}>Copy invite link</button></header>
+      {copied && <p role="status" className="notice">{copied}</p>}
+      <div className="roster-title"><h2>Room lobby</h2><span>{room.members.length} joined</span></div>
+      <div className="crew-list">{teams.map(team => {
+        const crew = room.members.filter(m => m.team === team)
+        return <section key={team}><div className="crew-name"><img src={crews[team].flag} alt="" /><h3>{crews[team].name}</h3></div>
+          {crew.length ? <ul>{crew.map(m => <li key={m.id}><span>{m.name}{m.id === me.id ? " (you)" : ""}</span><small>{m.station ? stationNames[m.station] : "Choosing station"}</small></li>)}</ul> : <p>Awaiting crew</p>}
+          {room.open && room.mode === "choose" && me.kind === "player" && me.team !== team && <button disabled={busy} onClick={() => change("/"+code+"/team",{team})}>Join {team}</button>}
+        </section>
+      })}</div>
+      <dl className="room-roll"><dt>Game master</dt><dd>{names(room.members.filter(m => m.kind === "gm"))}</dd>
+      {waiting.length > 0 && <><dt>Awaiting team</dt><dd>{names(waiting)}</dd></>}
+      {spectators.length > 0 && <><dt>Spectators</dt><dd>{names(spectators)}</dd></>}</dl>
+      {me.kind === "gm" && !room.open && <div className="open-teams"><ModePicker value={openingMode ?? room.mode} onChange={setOpeningMode} /><button className="primary" disabled={busy} onClick={() => change("/"+code+"/open",{mode: openingMode ?? room.mode})}>{(openingMode ?? room.mode) === "random" ? "Assign teams" : "Open team selection"}</button></div>}
+      {me.kind === "player" && !room.open && <p className="notice">Waiting for the game master to open teams.</p>}
+      {me.team && <div className="pick-seat"><label>Your station<select value={me.station ?? ""} disabled={busy} onChange={e => change("/"+code+"/station",{station:e.target.value})}><option value="" disabled>Select a station</option>{seats.map(([id,label])=><option key={id} value={id} disabled={room.members.some(m=>m.id!==me.id&&m.team===me.team&&m.station===id)}>{label}</option>)}</select></label></div>}
+      <footer><button disabled={busy} onClick={() => { if(me.kind !== "gm" || window.confirm("Close this room for everyone?")) void change("/"+code+"/leave",{},true) }}>{me.kind === "gm" ? "Close room" : "Leave room"}</button></footer>
+    </section>}
+    {error && <p className="notice" role="alert">{error}</p>}
+  </main>
+}
