@@ -69,6 +69,8 @@ export function playbackTimeline(executions: Execution[]) {
     end = start
     const beats: RadioBeat[] = []
     let equipmentEnd = start
+    // Seed the pauses from the recorded turn so reconnecting listeners hear the same timing.
+    let pauseSeed = execution.at + execution.turn
     function add(beat: Omit<RadioBeat, "start">, duration: number) {
       beats.push({ ...beat, start: end })
       end += duration
@@ -82,6 +84,11 @@ export function playbackTimeline(executions: Execution[]) {
       cue: Pick<RadioBeat, "action" | "order" | "execute"> = {},
       gap = 115,
     ) {
+      if (beats.length > 0) {
+        pauseSeed = (Math.imul(pauseSeed, 1664525) + 1013904223) >>> 0
+        const opensOrder = cue.action && phrase === exchanges[cue.action][0]
+        end += (opensOrder ? 325 : 125) + (pauseSeed % 281)
+      }
       const variant = (execution.turn + take + (execution.team === "HMS" ? 0 : 1)) % 3
       const clip = clipName(phrase, variant, voice)
       add(

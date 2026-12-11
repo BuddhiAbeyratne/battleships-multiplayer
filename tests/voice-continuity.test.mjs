@@ -129,7 +129,8 @@ test("convoy acknowledgements use the saved signal deck voice and legacy pilot t
   }
   const old = playbackTimeline([execution])[0]
   assert.equal(clips(old)[1], "comms/radio-aye-3-rex.mp3")
-  assert.equal(old.beats[2].start - old.beats[1].start, 912 + 115)
+  const explicitPilot = { ...execution, cast: { ...execution.cast, convoy: execution.cast.pilot } }
+  assert.deepEqual(old, playbackTimeline([explicitPilot])[0])
   const room = staffedRoom(5)
   order(room, "HMScommand", "move-1")
   order(room, "HMStorpedoes", "load-torpedoes")
