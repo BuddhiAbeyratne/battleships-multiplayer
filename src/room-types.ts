@@ -88,11 +88,14 @@ export interface OrderChoice {
   targets?: number[]
 }
 
+type ChartHull = Pose & { hull: Hull }
+
 export interface DamageChartView {
   hits: number[]
   misses: number[]
   wrecks: number[]
-  sunkHulls: (Pose & { hull: Hull })[]
+  sunkHulls: ChartHull[]
+  damagedHulls?: ChartHull[]
   impact?: { at: number; ageMs: number; cells: number[] }
 }
 

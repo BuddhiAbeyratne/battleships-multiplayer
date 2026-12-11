@@ -638,7 +638,7 @@
     var(--chart-water) 4px 5px
   );
 }
-.chart-wreck {
+.chart-hull {
   position: absolute;
   z-index: 1;
   top: 0;
@@ -648,9 +648,17 @@
   image-rendering: pixelated;
   transform-origin: top left;
 }
-.chart-wreck[data-vertical="true"] {
+.chart-hull[data-vertical="true"] {
   left: 100%;
   transform: rotate(90deg);
+}
+.chart-hull[data-damaged="true"],
+.chart-damaged-key {
+  opacity: 0.5;
+}
+.chart-square > .chart-wound {
+  position: relative;
+  z-index: 2;
 }
 .chart-wound,
 .impact-ring {

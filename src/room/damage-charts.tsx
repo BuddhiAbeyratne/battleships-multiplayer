@@ -15,6 +15,7 @@ import {
   type TurnView,
   teams,
 } from "../room-types"
+import { shipSprites } from "../ship-sprites"
 
 const wreckArt: Record<Hull, string> = {
   "cargo-liner": cargo,
@@ -93,6 +94,8 @@ function DamageChart({
               const cell = x + y * size
               const track = tracks?.find(({ cells }) => cells.includes(cell))
               const wreck = chart.sunkHulls.find((w) => w.x === x && w.y === y)
+              const damaged = chart.damagedHulls?.find((ship) => ship.x === x && ship.y === y)
+              const ship = wreck ?? damaged
               const mark = chart.wrecks.includes(cell)
                 ? "Wreck"
                 : chart.hits.includes(cell)
@@ -103,13 +106,14 @@ function DamageChart({
               return (
                 <td key={x} data-mark={mark}>
                   <div className="chart-square" data-tracked={track ? true : undefined}>
-                    {wreck && (
+                    {ship && (
                       <img
-                        className="chart-wreck"
-                        src={wreckArt[wreck.hull]}
+                        className="chart-hull"
+                        data-damaged={Boolean(damaged)}
+                        src={(wreck ? wreckArt : shipSprites)[ship.hull]}
                         alt=""
-                        data-vertical={wreck.vertical}
-                        style={{ width: lengths[wreck.hull] * 100 + "%" }}
+                        data-vertical={ship.vertical}
+                        style={{ width: lengths[ship.hull] * 100 + "%" }}
                       />
                     )}
                     {mark === "Hit" && <i className="chart-wound" aria-hidden="true" />}
@@ -119,7 +123,8 @@ function DamageChart({
                     )}
                     <span className="sr-only">
                       {track && `Tracked ${track.hull.replace("-", " ")}. `}
-                      {wreck ? "Sunk " + wreck.hull : (!track || mark !== "Fog") && mark}
+                      {ship ? (wreck ? "Sunk " : "Damaged ") + ship.hull + ". " : ""}
+                      {(!track || mark !== "Fog") && mark}
                     </span>
                   </div>
                 </td>
@@ -158,6 +163,11 @@ export function DamageCharts({
         <span>
           <i className="chart-wound" aria-hidden="true" /> Hit
         </span>
+        {charts.HMS.damagedHulls && (
+          <span>
+            <img src={shipSprites.freighter} className="chart-damaged-key" alt="" /> Damaged ship
+          </span>
+        )}
         <span>
           <img src={freighter} alt="" /> Wreck
         </span>
