@@ -39,6 +39,10 @@ export interface Member {
   vote: string | null
   station: StationId | null
 }
+export function isSeatedPlayer(member: Member): member is Member & { team: Team } {
+  return member.kind === "player" && member.team !== null
+}
+
 export type PlayMode = "local" | "remote"
 export type SonarReport = "sonarContact" | "sonarNoise"
 export interface Execution {

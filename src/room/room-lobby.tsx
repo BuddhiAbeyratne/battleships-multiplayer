@@ -22,6 +22,7 @@ import type { Team } from "../room-types"
 import {
   captainsChosen,
   crewReady,
+  isSeatedPlayer,
   type Member,
   type RoomView,
   type TeamMode,
@@ -79,8 +80,15 @@ export function RoomLobby({
   const captainsReady = captainsChosen(room.members)
   const crewsReady = teams.every((t) => crewReady(room.members, t, room.crewSize))
   const ownCrew = me.team ? room.members.filter((m) => m.team === me.team) : []
-  const scuttling = me.captain && room.phase === "playing"
-  const leaveLabel = scuttling ? "Scuttle and leave" : "Close room"
+  const forfeiting = room.phase === "playing" && isSeatedPlayer(me)
+  const leaveLabel =
+    me.kind === "gm" ? "Close room" : me.captain ? "Scuttle and leave" : "Forfeit and leave"
+  const leaveTitle =
+    me.kind === "gm"
+      ? "Close this room for everyone?"
+      : me.captain
+        ? "Scuttle your submarine and leave?"
+        : "Forfeit the match for your crew?"
   const leave = () => change(`/${code}/leave`, { phase: room.phase }, true)
   return (
     <section className="lobby">
@@ -357,7 +365,7 @@ export function RoomLobby({
             Test devices
           </Link>
         )}
-        {me.kind === "gm" && watch ? null : me.kind === "gm" || scuttling ? (
+        {me.kind === "gm" && watch ? null : me.kind === "gm" || forfeiting ? (
           <AlertDialog
             onOpenChange={(open, details) => {
               if (!open && details.returnValue === "confirm") void leave()
@@ -369,13 +377,9 @@ export function RoomLobby({
 
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>
-                  {scuttling
-                    ? "Scuttle your submarine and leave?"
-                    : "Close this room for everyone?"}
-                </AlertDialogTitle>
+                <AlertDialogTitle>{leaveTitle}</AlertDialogTitle>
                 <AlertDialogDescription>
-                  {scuttling
+                  {forfeiting
                     ? `Your crew (${me.team}) will lose the match immediately. The other crew wins.`
                     : "Everyone in the room will return to room entry."}
                 </AlertDialogDescription>

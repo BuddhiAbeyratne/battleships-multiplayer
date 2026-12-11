@@ -12,7 +12,7 @@ import type {
   Team,
   TeamMode,
 } from "../src/room-types.ts"
-import { captainsChosen, crewReady, stationsFor, teams } from "../src/room-types.ts"
+import { captainsChosen, crewReady, isSeatedPlayer, stationsFor, teams } from "../src/room-types.ts"
 
 import {
   type Battle,
@@ -30,6 +30,7 @@ import {
 export interface Room {
   playMode?: PlayMode
   battle?: Battle
+  // Persisted under its original name so running matches retain their reconnect deadlines.
   captainAbsences?: Map<string, number>
   crewSize: CrewSize
   spyMode: boolean
@@ -228,20 +229,21 @@ export function expireTurns(room: Room, now: number) {
   return changed
 }
 
-export function scuttleIfCaptain(room: Room, key: string): boolean {
+export function forfeitOnDeparture(room: Room, key: string): boolean {
   const member = room.members.get(key)
-  if (room.phase !== "playing" || !member?.captain || !member.team) return false
+  if (room.phase !== "playing" || !member || !isSeatedPlayer(member)) return false
   const team = member.team
   const { battle } = room
   if (battle) {
-    battle.fleets[team].damage[0] = Array.from({ length: lengths.submarine }, (_, i) => i)
+    if (member.captain)
+      battle.fleets[team].damage[0] = Array.from({ length: lengths.submarine }, (_, i) => i)
     battle.deadline = null
     battle.orders = []
   }
   room.result = {
     winner: opponent(team),
-    reason: "scuttle",
-    lostSub: team,
+    reason: member.captain ? "scuttle" : "forfeit",
+    lostSub: member.captain ? team : null,
     scores: {
       HMS: battle ? damageScore(room, battle, "HMS") : { ships: 0, squares: 0 },
       KMS: battle ? damageScore(room, battle, "KMS") : { ships: 0, squares: 0 },
@@ -511,13 +513,15 @@ export function applyCommand(
     } else if (action === "leave") {
       if (member.kind === "gm") return "closed"
       requireValue(
-        !(member.captain && room.phase === "playing" && data.phase === "setup"),
+        !(isSeatedPlayer(member) && room.phase === "playing" && data.phase === "setup"),
         409,
-        "The match has started. Confirm before scuttling your submarine.",
+        member.captain
+          ? "The match has started. Confirm before scuttling your submarine."
+          : "The match has started. Confirm before forfeiting for your crew.",
       )
       if (room.phase === "setup" && member.captain && member.team)
         room.deployments[member.team].ready = false
-      scuttleIfCaptain(room, key)
+      forfeitOnDeparture(room, key)
       for (const voter of room.members.values()) if (voter.vote === member.id) voter.vote = null
       room.members.delete(key)
       return "left"

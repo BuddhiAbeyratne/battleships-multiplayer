@@ -1,12 +1,9 @@
-import { expireTurns, type Room, scuttleIfCaptain } from "./rooms.ts"
+import { isSeatedPlayer } from "../src/room-types.ts"
+import { expireTurns, forfeitOnDeparture, type Room } from "./rooms.ts"
 
 export const reconnectGraceMs = 60_000
 
-export function updateCaptainPresence(
-  room: Room,
-  connected: (key: string) => boolean,
-  now: number,
-) {
+export function updateCrewPresence(room: Room, connected: (key: string) => boolean, now: number) {
   if (room.phase !== "playing") {
     if (!room.captainAbsences) return false
     delete room.captainAbsences
@@ -14,7 +11,7 @@ export function updateCaptainPresence(
   }
   let changed = false
   for (const [key, member] of room.members) {
-    if (!member.captain) continue
+    if (!isSeatedPlayer(member)) continue
     if (connected(key)) {
       if (room.captainAbsences?.delete(key)) changed = true
     } else if (!room.captainAbsences?.has(key)) {
@@ -41,6 +38,6 @@ export function expireMatchDeadlines(room: Room, now: number) {
     if (entry[1] <= now && (!first || entry[1] < first[1])) first = entry
   }
   const advanced = expireTurns(room, first?.[1] ?? now)
-  const scuttled = first && scuttleIfCaptain(room, first[0])
-  return advanced || Boolean(scuttled)
+  const forfeited = first && forfeitOnDeparture(room, first[0])
+  return advanced || Boolean(forfeited)
 }

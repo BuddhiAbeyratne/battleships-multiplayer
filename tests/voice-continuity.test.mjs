@@ -55,8 +55,8 @@ function clips(entry) {
 
 for (const legacy of [false, true]) {
   test(
-    "resolved turns keep each sailor’s voice across a station vacancy and reconnect" +
-      (legacy ? " in a legacy room" : ""),
+    "resolved turns keep each sailor’s voice across a reconnect" +
+      (legacy ? " in a legacy room with a vacant station" : ""),
     (t) => {
       let room = staffedRoom()
       // A random wrench drop would add a sonar callback.
@@ -92,10 +92,11 @@ for (const legacy of [false, true]) {
         "comms/radio-moveSub-3-leo.mp3",
       ])
       order(room, "HMSweapons", "load-missiles")
-      applyCommand(room, "HMSsonar", "leave", {})
+      // Older matches could continue with a vacant station.
+      if (legacy) room.members.delete("HMSsonar")
       room = structuredClone(room)
       order(room, "HMSpilot", "move-0")
-      order(room, "HMSpilot", "sonar-0-dive")
+      order(room, legacy ? "HMSpilot" : "HMSsonar", "sonar-0-dive")
       order(room, "HMSpilot")
       // A resuming player and a late spectator receive the exact same queued clips and clocks.
       applyCommand(room, "HMSweapons", "join", { kind: "player", name: "Returning" })
@@ -112,7 +113,7 @@ for (const legacy of [false, true]) {
         "comms/radio-aye-1-rex.mp3",
         "comms/radio-moveSub-2-rex.mp3",
         "comms/radio-sonarReady-2-rex.mp3",
-        "comms/radio-aye-3-rex.mp3",
+        legacy ? "comms/radio-aye-3-rex.mp3" : "comms/radio-aye-3-leo.mp3",
         "comms/radio-ping-1-rex.mp3",
       ])
     },

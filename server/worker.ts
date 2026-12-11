@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers"
 import { createHash, randomInt } from "node:crypto"
-import { expireMatchDeadlines, nextRoomAlarm, updateCaptainPresence } from "./captain-presence"
+import { expireMatchDeadlines, nextRoomAlarm, updateCrewPresence } from "./crew-presence"
 import {
   applyCommand,
   createRoom,
@@ -44,7 +44,7 @@ export class MatchRoom extends DurableObject<Env> {
     const pair = new WebSocketPair()
     this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"))
     this.ctx.acceptWebSocket(pair[1], [key, client])
-    if (room.phase === "playing") await this.refreshCaptainPresence()
+    if (room.phase === "playing") await this.refreshCrewPresence()
     return new Response(null, {
       status: 101,
       webSocket: pair[0],
@@ -57,27 +57,27 @@ export class MatchRoom extends DurableObject<Env> {
   }
 
   webSocketClose(socket: WebSocket) {
-    return this.refreshCaptainPresence(socket)
+    return this.refreshCrewPresence(socket)
   }
 
   webSocketError(socket: WebSocket) {
-    return this.refreshCaptainPresence(socket)
+    return this.refreshCrewPresence(socket)
   }
 
-  private captainConnected(key: string, closing?: WebSocket) {
+  private memberConnected(key: string, closing?: WebSocket) {
     return this.ctx
       .getWebSockets(key)
       .some((ws) => ws !== closing && ws.readyState === WebSocket.OPEN)
   }
 
-  private async refreshCaptainPresence(closing?: WebSocket) {
+  private async refreshCrewPresence(closing?: WebSocket) {
     const matchChanged = await this.ctx.storage.transaction(async (tx) => {
       const room = await tx.get<Room>("room")
       const expires = await tx.get<number>("expires")
       const now = Date.now()
       if (!room || !expires || expires <= now || room.phase !== "playing") return false
       const advanced = expireMatchDeadlines(room, now)
-      const changed = updateCaptainPresence(room, (key) => this.captainConnected(key, closing), now)
+      const changed = updateCrewPresence(room, (key) => this.memberConnected(key, closing), now)
       if (advanced || changed) {
         await tx.put("room", room)
         await tx.setAlarm(nextRoomAlarm(room, expires))
@@ -138,11 +138,7 @@ export class MatchRoom extends DurableObject<Env> {
           }
           left = result === "left"
         }
-        const presenceChanged = updateCaptainPresence(
-          room,
-          (key) => this.captainConnected(key),
-          now,
-        )
+        const presenceChanged = updateCrewPresence(room, (key) => this.memberConnected(key), now)
         if (action !== null || advanced || presenceChanged) await tx.put("room", room)
         const view = left ? {} : roomView(room, key)
         await tx.put("expires", now + lifetime)
@@ -188,11 +184,7 @@ export class MatchRoom extends DurableObject<Env> {
       const room = await tx.get<Room>("room")
       const changed = room && expireMatchDeadlines(room, now)
       if (room) {
-        const presenceChanged = updateCaptainPresence(
-          room,
-          (key) => this.captainConnected(key),
-          now,
-        )
+        const presenceChanged = updateCrewPresence(room, (key) => this.memberConnected(key), now)
         if (changed || presenceChanged) await tx.put("room", room)
       }
       await tx.setAlarm(room ? nextRoomAlarm(room, expires) : expires)
