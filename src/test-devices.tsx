@@ -6,20 +6,22 @@ import { Label } from "./components/ui/label"
 import { RadioGroup, RadioGroupItem } from "./components/ui/radio-group"
 import { useStoredValue, writeDeviceValue } from "./device-storage"
 import { useDocumentTitle } from "./hooks/use-document-title"
+import { LampTest } from "./station"
 import { TestingPanel } from "./testing-panel"
 
 type PlayMode = "local" | "remote"
 
 const modeKey = "battleships.game-master.play-mode"
 
-export function GameMaster() {
+export function TestDevices() {
+  const [lit, setLit] = useState(false)
   const storedMode = useStoredValue(modeKey)
   const [visitMode, setVisitMode] = useState<PlayMode | null>(null)
   const mode = visitMode ?? (storedMode === "remote" ? "remote" : "local")
   const [saveMessage, setSaveMessage] = useState("")
   const [testMessage, setTestMessage] = useState("")
 
-  useDocumentTitle("Game Master · BattleShips")
+  useDocumentTitle("Test devices · BattleShips")
 
   function selectMode(next: PlayMode) {
     setTestMessage("")
@@ -47,16 +49,17 @@ export function GameMaster() {
       <header className="mb-10 flex items-center gap-3 border-b border-border pb-5">
         <img src={icon} alt="" width="32" height="32" />
         <span className="font-semibold">BattleShips</span>
-        <Link to="/station" className="ml-auto text-sm text-primary underline">
-          Crew station
+        <Link to="/" className="ml-auto text-sm text-primary underline">
+          Back to room
         </Link>
       </header>
 
-      <h1 className="text-4xl font-semibold tracking-tight">Game master</h1>
+      <h1 className="text-4xl font-semibold tracking-tight">Test devices</h1>
+      <LampTest lit={lit} onToggle={() => setLit((value) => !value)} />
       <TestingPanel />
       <fieldset className="mt-8">
         <legend id="play-mode-label" className="mb-3 font-semibold">
-          Where are the crews playing?
+          Preview the turn cue
         </legend>
         <RadioGroup<PlayMode>
           aria-labelledby="play-mode-label"
@@ -91,7 +94,6 @@ export function GameMaster() {
         <h2 id="cue-title" className="text-lg font-semibold">
           Turn execution cue
         </h2>
-        <p className="mt-2">Both crews’ phones vibrate. Only the active captain’s phone chimes.</p>
         <p className="mt-2 text-muted-foreground">
           {mode === "local"
             ? "The shared display signals “Phones up” for everyone at the table."

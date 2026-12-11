@@ -6,6 +6,7 @@ import {
   lazyRouteComponent,
   Outlet,
   RouterProvider,
+  redirect,
 } from "@tanstack/react-router"
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
@@ -16,15 +17,23 @@ const Rooms = lazyRouteComponent(() => import("./rooms"), "Rooms")
 const TestStation = lazyRouteComponent(() => import("./station"), "TestStation")
 
 const rootRoute = createRootRoute({ component: Outlet })
+const testDevicesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/test-devices",
+  component: lazyRouteComponent(() => import("./test-devices"), "TestDevices"),
+})
+function redirectToDeviceTests() {
+  throw redirect({ to: "/test-devices", replace: true })
+}
 const stationRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/station",
-  component: lazyRouteComponent(() => import("./station"), "Station"),
+  beforeLoad: redirectToDeviceTests,
 })
 const gameMasterRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/game-master",
-  component: lazyRouteComponent(() => import("./game-master"), "GameMaster"),
+  beforeLoad: redirectToDeviceTests,
 })
 const testStationRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -47,7 +56,13 @@ const roomRoute = createRoute({
   ),
 })
 const router = createRouter({
-  routeTree: rootRoute.addChildren([roomRoute, stationRoute, gameMasterRoute, testStationRoute]),
+  routeTree: rootRoute.addChildren([
+    roomRoute,
+    testDevicesRoute,
+    stationRoute,
+    gameMasterRoute,
+    testStationRoute,
+  ]),
 })
 
 declare module "@tanstack/react-router" {
