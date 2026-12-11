@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from "react"
 
+export const playModeKey = "battleships.game-master.play-mode"
+
 const localChange = "battleships-device-storage-change"
 
 export function writeDeviceValue(key: string, value: string | null) {

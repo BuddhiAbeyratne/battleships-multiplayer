@@ -53,7 +53,11 @@ The turn clock is a deadline. Resolve the committed orders after confirmation or
 
 ## Start play
 
-Select the first team after both teams deploy.
+After both fleets lock, choose **First turn** and optionally enter a **Turn timer** in seconds (1–3600). Leave it blank to let each captain take as long as needed. Select **Start match**. You can watch the shared charts from this point through the final score.
+
+In the live room, crew members add station orders to their team’s plan. The active captain reviews the plan, then selects **Submit turn** or **Pass turn**. A submission immediately resolves the legal orders and passes play to the other crew. If time expires, the room discards unsubmitted orders and passes automatically. The room also keeps score and publishes the winner.
+
+### Tabletop and walkthrough playtest rules
 
 1. Give the active team four actions. The captain may allow a station load, authorize shots by tube, and request a move. Pilot chooses the submarine’s direction. In moving-convoy play the captain commands convoy ships directly. From round two in spy mode the captain may reserve one action for an arrest hearing.
 2. Lock the approved orders when the captain commits or the deadline arrives. Use the usual private confirmation in spy mode, including on a full pass. In spy mode, a captain who reserved an ejection action and named a suspect now opens the [one-minute judgment](spy-mode-and-playtest.md#eject-a-player).
@@ -66,3 +70,11 @@ In spy mode, give each captain two ejections for the match. When a captain eject
 ## Spectator view
 
 Show both crews’ fog-of-war charts side by side. Label each chart with the observing crew and the opposing waters. Show confirmed damage that follows a moving hull, the full wreck after sinking, and the crew’s latest misses. The remaining squares stay under fog. Keep queued targets, intact hull positions, pinger readings, private sound clues, and spy identities on the crew screens. The shared header shows the active crew, round, and actions remaining. Give the same **Phones up** cue after every resolved turn.
+
+### Watching and recording a live room
+
+Select **Spectate** as soon as you create the room to follow the boarding queue, teams, and station portraits. **Back to game controls** returns you to setup. Spectator guests enter this view automatically. Once the match starts, **Adjust turn timer** changes the current and future turns while preserving elapsed time.
+
+Choose **Local** for a shared screen or **Remote** for personal devices. Local plays voice and effects on the game master’s device only. Remote plays them for both crews, the game master, and spectators. Use **Enable comms audio** before recording if the browser needs a gesture. The synchronized transcript works with sound muted.
+
+Playback follows the order approved by the captain while the next crew plans. Each station has three radio exchanges voiced by Grok, with a consistent cast for the match. Loading a tube has a latch sound. An executed sabotage or random wrench drop produces a single anonymous metallic clank after all orders. The live playtest uses a 10% drop chance per submitted turn containing a non-firing order. Unsubmitted orders expire silently.

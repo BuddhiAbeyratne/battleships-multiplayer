@@ -5,18 +5,16 @@ import { FullscreenButton } from "./components/fullscreen-button"
 import { Button } from "./components/ui/button"
 import { Label } from "./components/ui/label"
 import { RadioGroup, RadioGroupItem } from "./components/ui/radio-group"
-import { useStoredValue, writeDeviceValue } from "./device-storage"
+import { playModeKey, useStoredValue, writeDeviceValue } from "./device-storage"
 import { useDocumentTitle } from "./hooks/use-document-title"
 import { LampTest } from "./station"
 import { TestingPanel } from "./testing-panel"
 
 type PlayMode = "local" | "remote"
 
-const modeKey = "battleships.game-master.play-mode"
-
 export function TestDevices() {
   const [lit, setLit] = useState(false)
-  const storedMode = useStoredValue(modeKey)
+  const storedMode = useStoredValue(playModeKey)
   const [visitMode, setVisitMode] = useState<PlayMode | null>(null)
   const mode = visitMode ?? (storedMode === "remote" ? "remote" : "local")
   const [saveMessage, setSaveMessage] = useState("")
@@ -27,7 +25,7 @@ export function TestDevices() {
   function selectMode(next: PlayMode) {
     setTestMessage("")
     try {
-      writeDeviceValue(modeKey, next)
+      writeDeviceValue(playModeKey, next)
       setVisitMode(null)
       setSaveMessage("Saved on this device.")
     } catch {

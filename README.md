@@ -2,7 +2,7 @@
 
 # BattleShips
 
-BattleShips is an online game for two crews. Each fleet has several surface ships and one submarine. **Win by sinking all enemy surface ships or by sinking the enemy submarine.** Each player uses a phone to operate a crew station. The game master runs the match from the web view. Spectators watch the match there.
+BattleShips is an online game for two crews. Each fleet has several surface ships and one submarine. **Win by sinking all enemy surface ships or by sinking the enemy submarine.** Each player uses a phone to operate a crew station. The game master starts the match and can watch it from the web view. Spectators watch the match there.
 
 **[Open the one-page game brief (PDF)](docs/game-brief.pdf)** for the roles, an example turn, and a diagram of what the opposing crew can hear.
 
@@ -16,7 +16,7 @@ Run `pnpm install` and `pnpm dev --host 0.0.0.0`. Open the displayed network add
 
 The game master chooses a 6 × 6 or 10 × 10 board. Each captain opens **Deploy fleet**, chooses a ship and orientation, and taps its starting square. Only that captain receives the crew’s positions. Both captains lock their fleets before the game master starts the match.
 
-At match end the game master records convoy ships sunk, distinct enemy convoy squares damaged, and any submarine loss. The room publishes the winning crew or draw and the deciding rule to players and spectators. These totals are entered by the game master while the station walkthrough is a separate practice board.
+Before selecting **Start match**, the game master chooses the first crew and can enter a turn timer in seconds. Leave it blank for untimed play. During a turn, operators can add their station’s orders to a private crew plan. The active captain can add orders, undo the last one, and submit up to four together or pass. The room validates orders, applies them immediately on submission, and opens the next turn. At the deadline, any unsubmitted plan expires and the crew passes. The game master can select **Spectate** from room creation onward and **Adjust turn timer** during play. Local comms play on the game master’s device. Remote comms play on every connected device. The action replay and transcript run while the next crew plans. Everyone can watch confirmed hits, wrecks, and recent misses. The room publishes the result after a decisive sinking or the final round (four rounds on 6 × 6, nine on 10 × 10).
 
 Each match lives in a SQLite-backed Cloudflare Durable Object. A stateless Worker routes requests by the six-character room code. Browsers send commands over HTTP and subscribe to room changes over a hibernatable WebSocket. TanStack Query refreshes each tab’s private view when another tab changes the room or its socket reconnects. Refreshing the same tab restores its seat. Rooms expire after 12 hours of inactivity, and closing a room as game master ends it immediately.
 

@@ -3,6 +3,7 @@ import { createHash, randomInt } from "node:crypto"
 import {
   applyCommand,
   createRoom,
+  expireTurns,
   hostSettings,
   RequestError,
   type Room,
@@ -82,18 +83,19 @@ export class MatchRoom extends DurableObject<Env> {
         const now = Date.now()
         const deadline = await tx.get<number>("expires")
         let room = deadline && deadline > now ? await tx.get<Room>("room") : undefined
+        const previousTurnDeadline = room?.battle?.deadline
+        const creating = !room && host?.pending
         if (host?.pending) {
           if (room) requireValue(room.members.get(key)?.kind === "gm", 409, "Room code in use.")
           else {
             room = createRoom(code, key, data, host.settings)
             await tx.put("room", room)
-            await tx.setAlarm(now + lifetime)
           }
         }
         requireValue(room, 404, missing)
         if (host && !host.pending) requireValue(room.members.get(key)?.kind === "gm", 403, missing)
         if (action !== null) {
-          const result = applyCommand(room, key, action, data)
+          const result = applyCommand(room, key, action, data, now)
           if (result === "closed") {
             await tx.delete(["room", "expires"])
             await tx.deleteAlarm()
@@ -104,6 +106,8 @@ export class MatchRoom extends DurableObject<Env> {
         }
         const view = roomView(room, key)
         await tx.put("expires", now + lifetime)
+        if (creating || previousTurnDeadline !== room.battle?.deadline)
+          await tx.setAlarm(Math.min(now + lifetime, room.battle?.deadline ?? Infinity))
         return {
           response: json(view),
           outcome: host?.pending && deadline && deadline <= now ? ("closed" as const) : undefined,
@@ -121,15 +125,20 @@ export class MatchRoom extends DurableObject<Env> {
   }
 
   async alarm() {
-    const expired = await this.ctx.storage.transaction(async (tx) => {
+    const outcome = await this.ctx.storage.transaction(async (tx) => {
       const expires = await tx.get<number>("expires")
-      if (expires && expires > Date.now()) await tx.setAlarm(expires)
-      else {
+      const now = Date.now()
+      if (!expires || expires <= now) {
         await tx.delete(["room", "expires"])
-        return true
+        return "closed"
       }
+      const room = await tx.get<Room>("room")
+      const changed = room && expireTurns(room, now)
+      if (changed) await tx.put("room", room)
+      await tx.setAlarm(Math.min(expires, room?.battle?.deadline ?? Infinity))
+      return changed ? "changed" : null
     })
-    if (expired) this.notify("", "", "closed")
+    if (outcome) this.notify("", "", outcome === "closed" ? "closed" : undefined)
   }
 }
 

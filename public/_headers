@@ -1,0 +1,6 @@
+/assets/radio-*
+  Cache-Control: public, max-age=31536000, immutable
+/assets/tube-load-*
+  Cache-Control: public, max-age=31536000, immutable
+/assets/wrench-*
+  Cache-Control: public, max-age=31536000, immutable

@@ -1,3 +1,4 @@
+import type { CommsAction, RadioCast } from "./comms.ts"
 import type { BoardSize, Deployment } from "./fleet.ts"
 export const stationNames = {
   weapons: "Weapons",
@@ -38,7 +39,19 @@ export interface Member {
   vote: string | null
   station: StationId | null
 }
+export type PlayMode = "local" | "remote"
+export interface Execution {
+  at: number
+  cast: RadioCast
+  turn: number
+  team: Team
+  actions: CommsAction[]
+  clanks: number
+  summary: string
+}
 export interface RoomView {
+  playMode: PlayMode
+  executions: Execution[]
   code: string
   mode: TeamMode
   crewSize: CrewSize
@@ -51,6 +64,7 @@ export interface RoomView {
   ready: Record<Team, boolean>
   deployment?: Deployment
   fixedTeam: Team | null
+  turn: TurnView | null
   result: MatchResult | null
   me: string
 }
@@ -64,4 +78,29 @@ export interface MatchResult {
   lostSub: Team | null
   winner: Team | null
   reason: "submarine" | "convoy" | "ships" | "squares" | "draw"
+}
+
+export interface OrderChoice {
+  id: string
+  label: string
+  targets?: number[]
+}
+
+export interface TurnView {
+  number: number
+  team: Team
+  seconds: number
+  roundLimit: number
+  deadline: number | null
+  revision: number
+  lastTurn: string | null
+  charts: Record<Team, { hits: number[]; misses: number[]; wrecks: number[] }>
+  orders?: { id: number; label: string }[]
+  choices?: OrderChoice[]
+  sonar?: string
+  canSabotage?: boolean
+}
+
+export function gridLabel(cell: number, size: BoardSize) {
+  return String.fromCharCode(65 + (cell % size)) + (Math.floor(cell / size) + 1)
 }

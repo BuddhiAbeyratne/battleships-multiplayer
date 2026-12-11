@@ -481,3 +481,319 @@
     grid-template-columns: minmax(180px, 0.8fr) minmax(200px, 1fr);
   }
 }
+
+.turn-start,
+.turn-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 12px;
+  align-items: end;
+}
+.turn-start p {
+  grid-column: 1 / -1;
+}
+.turn-start button[type="submit"] {
+  justify-self: start;
+}
+.live-turn {
+  margin: 1.5rem 0;
+}
+.turn-heading,
+.turn-buttons {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.turn-heading {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: 0.6rem;
+  margin-bottom: 0.6rem;
+}
+.turn-heading p,
+.chart-key,
+.turn-start p {
+  color: var(--color-muted-foreground);
+  font-size: 0.875rem;
+}
+.turn-clock {
+  font-size: 2rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.turn-plan {
+  margin: 1rem 0;
+  display: grid;
+  gap: 0.75rem;
+}
+.turn-plan ol {
+  list-style: decimal inside;
+}
+.turn-plan li {
+  display: list-item;
+}
+.turn-controls button,
+.turn-buttons button {
+  min-height: 2.5rem;
+}
+.turn-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 1.25rem;
+  margin: 1rem 0 0.4rem;
+}
+.damage-chart {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+.damage-chart caption {
+  text-align: left;
+  font-size: 1rem;
+  font-weight: 650;
+}
+.damage-chart th {
+  color: var(--chart-tick);
+  font-weight: 500;
+  text-align: center;
+}
+.damage-chart tbody td {
+  text-align: center;
+  height: 1.5rem;
+  line-height: 1;
+  border: 1px solid var(--color-border);
+  background: var(--chart-water);
+}
+.damage-chart [data-mark="Hit"],
+.damage-chart [data-mark="Wreck"] {
+  color: var(--chart-hit);
+  font-weight: 750;
+}
+
+.watch-switch,
+.watch-heading,
+.watch-teams header,
+.execution-title {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.watch-switch {
+  justify-content: end;
+}
+.watch-heading,
+.execution-title {
+  justify-content: space-between;
+}
+.watch-heading span,
+.watch-teams small,
+.watch-queue p,
+.execution-panel > p,
+.timer-editor p {
+  color: var(--color-muted-foreground);
+  font-size: 0.875rem;
+}
+.watch-lobby,
+.execution-panel,
+.timer-editor {
+  margin: 1.4rem 0;
+}
+.watch-teams {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.watch-teams > section,
+.watch-queue {
+  background: var(--chart-frame);
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+.watch-queue {
+  margin: 0.7rem 0;
+}
+.watch-queue ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.watch-teams header img {
+  width: 42px;
+  image-rendering: pixelated;
+}
+.watch-teams header {
+  margin-bottom: 0.5rem;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid var(--color-border);
+}
+.lobby .watch-seat {
+  justify-content: start;
+  gap: 0.65rem;
+  min-width: 0;
+  padding: 0.25rem 0;
+}
+.watch-seat > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.watch-seat strong,
+.watch-seat small {
+  display: block;
+}
+.watch-seat img {
+  image-rendering: pixelated;
+  width: 44px;
+  height: 44px;
+  background: var(--chart-water);
+  border-radius: 6px;
+  flex: none;
+}
+.watch-lobby .watch-heading {
+  margin-bottom: 0.65rem;
+}
+.timer-editor summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.timer-editor form {
+  display: grid;
+  grid-template-columns: minmax(5rem, 10rem) max-content;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+.timer-editor label,
+.timer-editor p {
+  grid-column: 1 / -1;
+}
+.execution-columns {
+  margin-top: 0.7rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  background: var(--chart-frame);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.execution-plot,
+.radio-log {
+  padding: 1rem;
+  min-width: 0;
+}
+.execution-title span {
+  font-variant-numeric: tabular-nums;
+  color: var(--color-muted-foreground);
+}
+.execution-stage {
+  background: var(--chart-water);
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  height: 6.5rem;
+  margin: 0.5rem 0;
+  border-block: 1px solid var(--color-border);
+}
+.execution-stage img {
+  image-rendering: pixelated;
+  width: 32%;
+  height: 70%;
+  object-fit: contain;
+}
+.execution-orders li {
+  font-size: 0.875rem;
+  justify-content: start;
+  gap: 0.75rem;
+  padding: 0.2rem 0.4rem;
+  color: var(--color-muted-foreground);
+}
+.execution-orders li[aria-current] {
+  color: var(--color-primary);
+  background: var(--color-secondary);
+}
+.radio-log {
+  border-inline-start: 1px solid var(--color-border);
+}
+.radio-log ol {
+  overflow: auto;
+  max-height: 16rem;
+  scrollbar-width: thin;
+}
+.lobby .radio-log li {
+  display: grid;
+  gap: 0.1rem;
+  justify-content: start;
+  padding: 0.4rem 0;
+}
+.radio-log li small {
+  font-size: 0.72rem;
+  font-weight: 650;
+  color: var(--chart-echo);
+}
+.radio-log li[data-speaker="Captain"] small {
+  color: var(--chart-warning);
+}
+.radio-log li[data-speaker="Hydrophone"] {
+  color: var(--chart-warning);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .watch-seat img {
+    animation: board-crew 0.28s ease-out both;
+  }
+  .execution-stage[data-active="true"] img {
+    animation: execute-move 0.85s ease-in-out both;
+  }
+  .execution-stage[data-action^="load"][data-active="true"] img {
+    animation: seat-tube 0.65s ease-out both;
+  }
+  .execution-stage[data-action="dive"][data-active="true"] img {
+    animation: dive-sub 0.8s ease-out both;
+  }
+  .execution-stage[data-action="rise"][data-active="true"] img {
+    animation: dive-sub 0.8s ease-in reverse both;
+  }
+}
+@keyframes board-crew {
+  from {
+    opacity: 0.3;
+    transform: translateY(5px);
+  }
+}
+@keyframes execute-move {
+  from {
+    transform: translateX(-85%);
+  }
+  to {
+    transform: translateX(85%);
+  }
+}
+@keyframes seat-tube {
+  from {
+    transform: translateX(-40%);
+  }
+  80% {
+    transform: translateX(4%);
+  }
+}
+@keyframes dive-sub {
+  from {
+    transform: translate(-20%, -15%);
+  }
+  to {
+    transform: translate(20%, 30%);
+  }
+}
+@media (max-width: 540px) {
+  .execution-columns,
+  .watch-teams {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .radio-log {
+    border-inline-start: 0;
+    border-top: 1px solid var(--color-border);
+  }
+}

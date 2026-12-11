@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router"
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/react/collapsible"
-import { lazy, useState } from "react"
+import { lazy, useMemo, useState } from "react"
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -12,9 +12,13 @@ import {
   AlertDialogTrigger,
 } from "../components/ui/alert-dialog"
 import { Button } from "../components/ui/button"
+import { ChoiceSelect } from "../components/ui/choice-select"
+import { Input } from "../components/ui/input"
+import { Label } from "../components/ui/label"
 import type { RoomConnection } from "../hooks/use-room"
 import { ResultForm, ResultScreen } from "../match-result"
-
+import { hearsComms, lobbyAudioFiles } from "../radio-playback"
+import type { Team } from "../room-types"
 import {
   captainsChosen,
   crewReady,
@@ -24,7 +28,11 @@ import {
   teams,
 } from "../room-types"
 import { CrewRoster } from "./crew-roster"
+import { ExecutionPanel } from "./execution-panel"
+import { LiveTurn } from "./live-turn"
+import { SpectatorLobby } from "./spectator-lobby"
 import { TeamModePicker } from "./team-mode-picker"
+import { TurnTimerEditor } from "./turn-timer-editor"
 
 const RoleDeck = lazy(async () => ({ default: (await import("../role-deck")).RoleDeck }))
 
@@ -46,8 +54,13 @@ export function RoomLobby({
   onDeploy: () => void
 }) {
   const code = room.code
+  const preload = useMemo(() => lobbyAudioFiles(code, room.members), [code, room.members])
+  const [watch, setWatch] = useState(false)
+  const spectating = me.kind === "spectator" || (me.kind === "gm" && watch)
   const [copied, setCopied] = useState("")
   const [openingMode, setOpeningMode] = useState<TeamMode | null>(null)
+  const [seconds, setSeconds] = useState("")
+  const [first, setFirst] = useState<Team>("HMS")
   async function copyInvite() {
     const link = new URL(location.href)
     link.searchParams.set("room", code)
@@ -69,26 +82,73 @@ export function RoomLobby({
           <p>Room code</p>
           <h1>{room.code}</h1>
         </div>
-        <Button variant="outline" onClick={copyInvite}>
-          Copy invite link
-        </Button>
+        <div className="watch-switch">
+          {me.kind === "gm" && (
+            <Button
+              variant={watch ? "secondary" : "default"}
+              aria-pressed={watch}
+              onClick={() => setWatch((v) => !v)}
+            >
+              {watch ? "Back to game controls" : "Spectate"}
+            </Button>
+          )}
+          <Button variant="outline" onClick={copyInvite}>
+            Copy invite link
+          </Button>
+        </div>
       </header>
       {copied && (
         <p role="status" className="notice">
           {copied}
         </p>
       )}
+      {spectating && room.phase === "setup" && <SpectatorLobby room={room} />}
+      {(room.phase !== "setup" || hearsComms(room.playMode, me.kind)) && (
+        <ExecutionPanel
+          preload={preload}
+          history={room.executions}
+          audible={hearsComms(room.playMode, me.kind)}
+        />
+      )}
       {room.result ? (
         <ResultScreen result={room.result} />
       ) : (
         <>
-          <CrewRoster
-            room={room}
-            me={me}
-            busy={busy}
-            onJoin={(team) => change(`/${code}/team`, { team })}
-          />
-          {me.kind === "gm" && !room.open && (
+          {room.turn && (
+            <LiveTurn
+              key={room.turn.number}
+              turn={room.turn}
+              size={room.size}
+              me={me}
+              busy={busy}
+              command={(action, data) => change("/" + code + "/" + action, data)}
+            />
+          )}
+          {me.kind === "gm" && room.turn && (
+            <TurnTimerEditor
+              key={room.turn.number + "-" + room.turn.seconds}
+              turn={room.turn}
+              busy={busy}
+              save={(seconds) =>
+                change("/" + code + "/timer", {
+                  seconds,
+                  turn: room.turn?.number,
+                  deadline: room.turn?.deadline,
+                })
+              }
+            />
+          )}
+          {spectating ? (
+            room.phase === "playing" && <SpectatorLobby room={room} />
+          ) : (
+            <CrewRoster
+              room={room}
+              me={me}
+              busy={busy}
+              onJoin={(team) => change(`/${code}/team`, { team })}
+            />
+          )}
+          {!spectating && me.kind === "gm" && !room.open && (
             <div className="open-teams">
               <TeamModePicker value={openingMode ?? room.mode} onChange={setOpeningMode} />
               <Button
@@ -156,7 +216,7 @@ export function RoomLobby({
               </CollapsiblePanel>
             </Collapsible>
           )}
-          {room.open && room.phase === "setup" && (
+          {!spectating && room.open && room.phase === "setup" && (
             <section className="fleet-ready">
               <h3>
                 Fleet deployment · {room.size} × {room.size}
@@ -173,20 +233,61 @@ export function RoomLobby({
                 <p>Fill both crews, elect both captains, and claim every station to start.</p>
               )}
               {me.kind === "gm" && (
-                <Button
-                  className="min-h-10"
-                  disabled={busy || !crewsReady || !room.ready.HMS || !room.ready.KMS}
-                  onClick={() => change("/" + code + "/start", {})}
+                <form
+                  className="turn-start"
+                  onSubmit={(event) => {
+                    event.preventDefault()
+                    void change("/" + code + "/start", { first, seconds: Number(seconds) })
+                  }}
                 >
-                  Start match
-                </Button>
+                  <ChoiceSelect
+                    label="Play mode"
+                    value={room.playMode}
+                    disabled={busy}
+                    options={[
+                      { value: "local", label: "Local · game master audio" },
+                      { value: "remote", label: "Remote · audio on every device" },
+                    ]}
+                    onChange={(mode) => change("/" + code + "/playmode", { mode })}
+                  />
+                  <ChoiceSelect<Team>
+                    label="First turn"
+                    value={first}
+                    options={teams.map((team) => ({ value: team, label: team }))}
+                    onChange={setFirst}
+                  />
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="turn-seconds">Turn timer (seconds)</Label>
+                    <Input
+                      id="turn-seconds"
+                      type="number"
+                      min="0"
+                      max="3600"
+                      step="1"
+                      placeholder="Off"
+                      value={seconds}
+                      onValueChange={setSeconds}
+                      aria-describedby="turn-limit-hint"
+                    />
+                  </div>
+                  <p id="turn-limit-hint">
+                    Leave blank for untimed play. When time runs out, the crew passes.
+                  </p>
+                  <Button
+                    type="submit"
+                    className="min-h-10"
+                    disabled={busy || !crewsReady || !room.ready.HMS || !room.ready.KMS}
+                  >
+                    Start match
+                  </Button>
+                </form>
               )}
             </section>
           )}
-          {room.phase === "playing" && me.kind === "gm" && (
+          {!spectating && room.phase === "playing" && !room.turn && me.kind === "gm" && (
             <ResultForm busy={busy} publish={(entry) => change("/" + code + "/finish", entry)} />
           )}
-          {me.kind === "gm" ? (
+          {spectating ? null : me.kind === "gm" ? (
             <Collapsible className="room-help">
               <CollapsibleTrigger render={<Button variant="link" className="px-0" />}>
                 Game master guide
@@ -202,7 +303,8 @@ export function RoomLobby({
                     claims a station. Start once both crews are staffed and their fleets are locked.
                   </li>
                   <li>
-                    At match end, record convoy totals and any submarine loss to publish the result.
+                    Choose the first crew and an optional turn timer. Once play starts, follow the
+                    charts as captains submit orders. The room keeps score and announces the winner.
                   </li>
                 </ol>
               </CollapsiblePanel>
@@ -232,12 +334,12 @@ export function RoomLobby({
         </>
       )}
       <footer className="flex flex-wrap items-center gap-4">
-        {me.kind === "gm" && (
+        {me.kind === "gm" && !watch && (
           <Link to="/test-devices" className="text-sm text-primary underline">
             Test devices
           </Link>
         )}
-        {me.kind === "gm" ? (
+        {me.kind === "gm" && watch ? null : me.kind === "gm" ? (
           <AlertDialog
             onOpenChange={(open, details) => {
               if (!open && details.returnValue === "confirm")

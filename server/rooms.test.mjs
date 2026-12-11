@@ -318,3 +318,126 @@ test("concurrent creates share a room, which survives a runtime restart and can 
   assert.equal(replacement.status, 200)
   assert.notEqual(replacement.code, first.code)
 })
+
+async function readyMatch() {
+  const gm = guest(),
+    watcher = guest()
+  const path = "/" + (await call(gm, "", { name: "Observer", mode: "choose", crewSize: 3 })).code
+  await call(gm, path + "/open", { mode: "choose" })
+  await call(watcher, path + "/join", { name: "Watch", kind: "spectator" })
+  const hms = await staffCrew(call, path, "HMS", 3),
+    kms = await staffCrew(call, path, "KMS", 3)
+  for (const crew of [hms, kms]) {
+    await assignStations(call, path, crew)
+    const { deployment } = await call(crew[0], path)
+    assert.equal(
+      (await call(crew[0], path + "/deploy", { ...deployment, ready: true })).status,
+      200,
+    )
+  }
+  return { gm, watcher, path, hms, kms }
+}
+
+test("active captain submits the reviewed station orders exactly once and wins live", async () => {
+  const { gm, watcher, path, hms, kms } = await readyMatch()
+  const start = await call(gm, path + "/start", {})
+  assert.equal(start.turn.team, "HMS")
+  assert.equal(start.turn.deadline, null)
+  const { deployment } = await call(kms[0], path)
+  const sub = deployment.poses[0],
+    head = sub.y * 6 + sub.x,
+    step = sub.vertical ? 6 : 1
+  const cmd = (key, action, turn, revision, choice, target = null) =>
+    call(key, path + "/" + action, { turn, revision, choice, target })
+  for (const key of [gm, watcher, kms[0], hms[1]])
+    assert.equal((await cmd(key, "submit", 1, 0)).status, 403)
+  assert.equal((await cmd(hms[1], "stage", 1, 0, "load-torpedoes")).status, 400)
+  assert.equal((await cmd(hms[2], "stage", 1, 0, "torpedoes-0-periscope", head)).status, 400)
+  assert.equal((await cmd(hms[2], "stage", 1, 0, "load-torpedoes")).turn.orders.length, 1)
+  assert.equal((await cmd(hms[0], "submit", 1, 0)).status, 409)
+  assert.equal((await cmd(hms[2], "stage", 1, 1, "torpedoes-0-periscope", 36)).status, 400)
+  assert.equal((await cmd(hms[2], "stage", 1, 1, "torpedoes-0-periscope", head)).status, 200)
+  assert.equal((await cmd(hms[2], "stage", 1, 2, "torpedoes-0-dive", head)).status, 400)
+  assert.equal((await cmd(hms[0], "stage", 1, 2, "torpedoes-1-periscope", head + step)).status, 200)
+  assert.equal((await cmd(hms[0], "stage", 1, 3, "load-missiles")).turn.choices.length, 0)
+  assert.equal((await cmd(hms[0], "stage", 1, 4, "depth")).status, 400)
+  const watching = await call(watcher, path)
+  assert.deepEqual(watching.turn.charts.HMS.hits, [])
+  assert.equal(watching.turn.orders, undefined)
+  assert.equal(watching.turn.choices, undefined)
+  const replies = await Promise.all([cmd(hms[0], "submit", 1, 4), cmd(hms[0], "submit", 1, 4)])
+  assert.deepEqual(replies.map((r) => r.status).sort(), [200, 403])
+  const next = (await call(watcher, path)).turn
+  assert.equal(next.team, "KMS")
+  assert.deepEqual(next.charts.HMS.hits, [head, head + step])
+  await cmd(kms[0], "submit", 2, 0)
+  assert.equal((await cmd(hms[0], "submit", 1, 4)).status, 409)
+  await cmd(hms[2], "stage", 3, 0, "load-torpedoes")
+  await cmd(hms[2], "stage", 3, 1, "torpedoes-0-periscope", head + 2 * step)
+  const final = await cmd(hms[0], "submit", 3, 2)
+  assert.equal(final.result.winner, "HMS")
+  assert.equal(final.result.reason, "submarine")
+  assert.deepEqual((await call(watcher, path)).result, final.result)
+})
+
+test("server alarm passes an expired turn and notifies the watching game master", {
+  timeout: 20000,
+}, async (t) => {
+  const { gm, path, kms } = await readyMatch()
+  for (const seconds of [-1, 1.5, "15", 3601])
+    assert.equal((await call(gm, path + "/start", { seconds })).status, 400)
+  const started = await call(gm, path + "/start", { seconds: 2, first: "KMS" })
+  assert.equal(started.turn.team, "KMS")
+  assert.ok(started.turn.deadline > Date.now())
+  const order = await call(kms[0], path + "/stage", {
+    turn: 1,
+    revision: 0,
+    choice: "depth",
+    target: null,
+  })
+  assert.equal(order.status, 200)
+  const url = new URL("/api/rooms" + path + "/events", origin)
+  url.protocol = "ws:"
+  const socket = new WebSocket(url, [
+    "room-events",
+    "guest." + gm + "." + randomBytes(16).toString("hex"),
+  ])
+  t.after(() => socket.close())
+  const message = await new Promise((resolve) =>
+    socket.addEventListener("message", resolve, { once: true }),
+  )
+  assert.equal(message.data, "room-changed")
+  const view = await call(gm, path)
+  assert.equal(view.turn.team, "HMS")
+  assert.equal(view.turn.number, 2)
+  assert.ok(view.turn.deadline > started.turn.deadline)
+  assert.match(view.turn.lastTurn, /KMS ran out of time/)
+  assert.equal((await call(kms[0], path + "/submit", { turn: 1, revision: 1 })).status, 403)
+  await call(gm, path + "/leave", {})
+})
+
+test("only the game master can change play mode and adjust a live timer without resetting elapsed time", async () => {
+  const { gm, watcher, path, hms } = await readyMatch()
+  assert.equal((await call(watcher, path + "/playmode", { mode: "remote" })).status, 403)
+  assert.equal((await call(gm, path + "/playmode", { mode: "remote" })).playMode, "remote")
+  assert.equal((await call(watcher, path)).playMode, "remote")
+  const { turn } = await call(gm, path + "/start", { seconds: 40 })
+  const update = { turn: 1, deadline: turn.deadline, seconds: 90 }
+  assert.equal((await call(hms[0], path + "/timer", update)).status, 403)
+  assert.equal((await call(gm, path + "/timer", { ...update, seconds: -2 })).status, 400)
+  const adjusted = (await call(gm, path + "/timer", update)).turn
+  assert.equal(adjusted.seconds, 90)
+  assert.equal(adjusted.deadline, turn.deadline + 50000)
+  assert.equal((await call(gm, path + "/timer", update)).status, 409)
+  const off = await call(gm, path + "/timer", {
+    ...update,
+    deadline: adjusted.deadline,
+    seconds: 0,
+  })
+  assert.equal(off.turn.deadline, null)
+  const pass = await call(hms[0], path + "/submit", { turn: 1, revision: 0 })
+  assert.equal(pass.turn.deadline, null)
+  assert.deepEqual(pass.executions[0].actions, [])
+  assert.equal(pass.executions[0].clanks, 0)
+  await call(gm, path + "/leave", {})
+})
