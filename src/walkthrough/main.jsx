@@ -91,7 +91,7 @@ function Hearing() {
   )
 }
 
-function CrewView({ onPanelChange }) {
+function CrewView({ onPanelChange, commitButton }) {
   const role = game.station
   const cover = game.operators[role]
   return (
@@ -125,7 +125,13 @@ function CrewView({ onPanelChange }) {
           <span>
             {game.opponentTurn ? "Standing by" : game.freeActions() + " / 4 actions free"}
           </span>
-          <Button id="resolve" disabled={game.opponentTurn} onClick={game.commitTurn}>
+          <Button
+            ref={commitButton}
+            id="resolve"
+            disabled={game.opponentTurn}
+            focusableWhenDisabled
+            onClick={game.commitTurn}
+          >
             {game.opponentTurn ? "KMS Grebe turn" : "Commit turn →"}
           </Button>
         </footer>
@@ -140,6 +146,8 @@ function Walkthrough() {
   const [role, setRole] = useState(initialRole)
   const [step, setStep] = useState(guided ? 0 : null)
   const trigger = useRef(null)
+  const commitButton = useRef(null)
+  const wasHearing = useRef(false)
   const snapshot = game.publicSnapshot()
   const display = useSpectatorWindow(snapshot)
   function switchRole(next) {
@@ -163,6 +171,8 @@ function Walkthrough() {
   const hearing = !!game.hearing
   useLayoutEffect(() => {
     if (hearing) setStep(null)
+    else if (wasHearing.current) commitButton.current?.focus()
+    wasHearing.current = hearing
   }, [hearing])
   return (
     <main>
@@ -217,7 +227,7 @@ function Walkthrough() {
               <span role="status">{display.status}</span>
             </>
           ) : (
-            <CrewView onPanelChange={selectPanel} />
+            <CrewView onPanelChange={selectPanel} commitButton={commitButton} />
           )}
         </>
       )}

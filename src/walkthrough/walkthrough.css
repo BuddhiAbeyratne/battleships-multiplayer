@@ -16,6 +16,7 @@ select:focus-visible {
   outline-offset: 2px;
 }
 button:disabled,
+button[aria-disabled="true"],
 select:disabled {
   opacity: 0.58;
   cursor: default;
