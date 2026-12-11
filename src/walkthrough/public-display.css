@@ -1,8 +1,10 @@
 /* biome-ignore-all lint/style/noDescendingSpecificity: Shared spectator chart and animation styling is grouped by component and motion preference. */
+@import "../palette.css";
+
 :root {
   color-scheme: dark;
-  background: #0d1e24;
-  color: #e3eee9;
+  background: var(--fleet-background);
+  color: var(--fleet-foreground);
 }
 * {
   box-sizing: border-box;
@@ -16,11 +18,11 @@ p {
 .public-board,
 .layout,
 #hearing {
-  --ink: #e3eee9;
-  --soft: #a3b9b8;
-  --line: #345155;
-  --sea: #142b32;
-  --mint: #b5e3bf;
+  --ink: var(--fleet-foreground);
+  --soft: var(--fleet-muted-foreground);
+  --line: var(--fleet-border);
+  --sea: var(--fleet-card);
+  --signal: var(--fleet-primary);
   --mono: var(--font-mono, ui-monospace, monospace);
   font: 14px / 1.35 var(--font-sans, system-ui, sans-serif);
   color: var(--ink);
@@ -41,7 +43,7 @@ p {
 .public-line,
 .bridge-head {
   justify-content: space-between;
-  background: #10242b;
+  background: var(--chart-frame);
   border-bottom: 1px solid var(--line);
   padding: 9px 16px;
 }
@@ -53,7 +55,7 @@ p {
   font: 11px var(--mono);
 }
 .match-line [data-count] {
-  color: var(--mint);
+  color: var(--signal);
 }
 .public-line h1,
 .bridge-head h1 {
@@ -100,7 +102,7 @@ p {
   font-size: 11px;
 }
 [data-active="true"] .crew-id small {
-  color: var(--mint);
+  color: var(--signal);
 }
 .fog-chart {
   display: block;
@@ -118,7 +120,7 @@ p {
   flex-wrap: wrap;
   gap: 5px 13px;
   padding: 8px;
-  color: #b8c9c6;
+  color: var(--fleet-muted-foreground);
   font: 11px var(--mono);
 }
 .chart-key span {
@@ -128,25 +130,29 @@ p {
   width: 11px;
   height: 9px;
   display: inline-block;
-  background: #304f56;
-  border: 1px solid #749296;
+  background: var(--chart-water);
+  border: 1px solid var(--chart-tick);
 }
 .chart-key .key-fog {
-  background: repeating-linear-gradient(135deg, #213e45 0 2px, #506366 2px 3px);
+  background: repeating-linear-gradient(
+    135deg,
+    var(--chart-fog) 0 2px,
+    var(--fleet-border) 2px 3px
+  );
 }
 .chart-key .key-contact {
-  background: #3a695c;
-  border-color: #a5dbb4;
+  background: var(--fleet-secondary);
+  border-color: var(--chart-contact);
 }
 .chart-key .key-clear {
-  background: #55676c;
-  border: 1px dashed #bbcaca;
+  background: var(--chart-water-hover);
+  border: 1px dashed var(--fleet-muted-foreground);
 }
 .chart-key .key-hit {
   border-radius: 50%;
-  background: #ad555b;
-  border-color: #ff9b96;
-  box-shadow: inset 0 0 0 2px #54363e;
+  background: var(--chart-hit);
+  border-color: var(--fleet-destructive);
+  box-shadow: inset 0 0 0 2px var(--chart-hit-shadow);
 }
 .public-signal {
   border-top: 1px solid var(--line);
@@ -154,7 +160,7 @@ p {
   padding: 7px 16px;
 }
 .public-signal strong {
-  color: var(--mint);
+  color: var(--signal);
 }
 .public-signal img {
   width: 20px;
@@ -227,7 +233,7 @@ p {
 }
 .splash {
   animation-name: splash;
-  stroke: #b8d4cf;
+  stroke: var(--fleet-muted-foreground);
   stroke-width: 0.8;
   fill: none;
   pointer-events: none;

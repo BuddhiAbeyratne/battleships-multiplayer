@@ -1,30 +1,31 @@
 @import "@ui-sdk/core/layer.css";
 @import "tailwindcss" source(".");
+@import "./palette.css";
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme static {
-  --color-background: #0d1e24;
-  --color-foreground: #e3eee9;
-  --color-card: #182f35;
-  --color-popover: var(--color-card);
-  --color-popover-foreground: var(--color-foreground);
-  --color-accent: var(--color-secondary);
-  --color-accent-foreground: var(--color-secondary-foreground);
-  --color-primary: #b5e3bf;
-  --color-primary-foreground: #132b28;
-  --color-muted: #213b41;
-  --color-muted-foreground: #b3c8c6;
-  --color-secondary: #284a48;
-  --color-secondary-foreground: #d9ece4;
-  --color-border: #425e62;
-  --color-input: #728f90;
-  --color-ring: #9edbd1;
-  --color-destructive: #ffa4a1;
+  --color-background: var(--fleet-background);
+  --color-foreground: var(--fleet-foreground);
+  --color-card: var(--fleet-card);
+  --color-popover: var(--fleet-card);
+  --color-popover-foreground: var(--fleet-foreground);
+  --color-accent: var(--fleet-secondary);
+  --color-accent-foreground: var(--fleet-secondary-foreground);
+  --color-primary: var(--fleet-primary);
+  --color-primary-foreground: var(--fleet-primary-foreground);
+  --color-muted: var(--fleet-muted);
+  --color-muted-foreground: var(--fleet-muted-foreground);
+  --color-secondary: var(--fleet-secondary);
+  --color-secondary-foreground: var(--fleet-secondary-foreground);
+  --color-border: var(--fleet-border);
+  --color-input: var(--fleet-input);
+  --color-ring: var(--fleet-ring);
+  --color-destructive: var(--fleet-destructive);
 }
 :root {
   color-scheme: dark;
-  background: var(--color-background);
-  color: var(--color-foreground);
+  background: var(--fleet-background);
+  color: var(--fleet-foreground);
   font-family: system-ui, sans-serif;
 }
 body {

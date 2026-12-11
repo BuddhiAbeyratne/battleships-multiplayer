@@ -1,0 +1,28 @@
+:root {
+  --fleet-background: #090c0b;
+  --fleet-foreground: #e9eee9;
+  --fleet-card: #151a18;
+  --fleet-primary: #5de49b;
+  --fleet-primary-foreground: #0c2115;
+  --fleet-muted: #1e2521;
+  --fleet-muted-foreground: #adb9b1;
+  --fleet-secondary: #233e2e;
+  --fleet-secondary-foreground: #def5e4;
+  --fleet-border: #37463d;
+  --fleet-input: #718479;
+  --fleet-ring: #8ff2b7;
+  --fleet-destructive: #ff9e91;
+  --chart-hit: #ff8579;
+  --chart-hit-shadow: #542c2d;
+  --chart-warning: #efbf82;
+  --chart-contact: #87e9ad;
+  --chart-deep: #111a21;
+  --chart-echo: #84b297;
+  --chart-fog: #101612;
+  --chart-frame: #101412;
+  --chart-sonar: #13231a;
+  --chart-tick: #82998a;
+  --chart-underside: #24322b;
+  --chart-water: #17211c;
+  --chart-water-hover: #354b3c;
+}

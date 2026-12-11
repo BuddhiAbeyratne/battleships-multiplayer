@@ -1,7 +1,5 @@
 /* biome-ignore-all lint/style/noDescendingSpecificity: Entry, lobby, and deployment selectors style distinct component trees. Preserve their cascade. */
 .room-shell {
-  --deep: #112d34;
-  --sea: #21444a;
   max-width: 900px;
   margin: auto;
   padding: clamp(12px, 3vw, 34px);
@@ -30,13 +28,34 @@
 .fleet-art {
   position: relative;
   min-height: 240px;
-  background-color: var(--deep);
+  isolation: isolate;
+  overflow: hidden;
+  background-color: var(--chart-water);
   background-image:
-    linear-gradient(90deg, #335154 1px, transparent 1px),
-    linear-gradient(#335154 1px, transparent 1px);
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--color-border) 55%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(color-mix(in srgb, var(--color-border) 55%, transparent) 1px, transparent 1px);
   background-size: 32px 32px;
   display: grid;
   place-items: center;
+}
+.fleet-art::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 83%;
+  aspect-ratio: 1;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle closest-side,
+    transparent 64%,
+    var(--color-border) 65%,
+    transparent 66%
+  );
 }
 .fleet-flags {
   position: absolute;
@@ -51,7 +70,9 @@
   image-rendering: pixelated;
 }
 .entry-boat {
-  width: 58%;
+  width: 76%;
+  transform: rotate(-29deg);
+  filter: drop-shadow(0 5px 3px #06090780);
   image-rendering: pixelated;
 }
 .entry-form,
@@ -117,8 +138,8 @@
   margin: 20px 0 10px;
 }
 .crew-list {
-  background: var(--deep);
-  color: #e4efdf;
+  background: var(--chart-frame);
+  color: var(--color-foreground);
   border-radius: 8px;
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -310,7 +331,7 @@
   position: relative;
   display: grid;
   aspect-ratio: 1;
-  background: #193a43;
+  background: var(--chart-water);
   border-radius: 4px;
   overflow: hidden;
   width: 100%;
@@ -324,17 +345,17 @@
   position: relative;
   min-height: 0;
   min-width: 0;
-  border-right: 1px solid #526a6c;
-  border-bottom: 1px solid #526a6c;
+  border-right: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
 }
 .room-shell .deploy-plot button:disabled {
   opacity: 1;
 }
 .deploy-plot button[data-selected="true"] {
-  background: #436253;
+  background: var(--color-secondary);
 }
 .deploy-plot button:hover:enabled {
-  background: #466871;
+  background: var(--chart-water-hover);
 }
 .card-flip:focus-visible,
 .deploy-plot button:focus-visible {

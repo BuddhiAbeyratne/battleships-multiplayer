@@ -45,7 +45,7 @@ function previewMove(ship, delta) {
     box.y,
     box.w,
     box.h,
-    'fill="#cce6bb" fill-opacity=".14" stroke="#d6ecc3" stroke-width="1" stroke-dasharray="3 1.4"',
+    'fill="var(--fleet-primary)" fill-opacity=".14" stroke="var(--fleet-primary)" stroke-width="1" stroke-dasharray="3 1.4"',
   )
 }
 function shape(x, y, w, h, attrs) {
@@ -84,7 +84,7 @@ function wound(x, y) {
     (pad + unit * x + 8) +
     " " +
     (pad + unit * y + 8) +
-    ')"><circle r="5.5" fill="#4e1e2c" fill-opacity=".65"/><g fill="none" stroke="#ff8b88"><circle class="track-pulse" r="5.9" stroke-width=".7"/><circle r="3.7" stroke-width=".9"/></g><circle r="1.7" fill="#ff6f6d"/></g>'
+    ')"><circle r="5.5" fill="var(--chart-hit-shadow)" fill-opacity=".65"/><g fill="none" stroke="var(--fleet-destructive)"><circle class="track-pulse" r="5.9" stroke-width=".7"/><circle r="3.7" stroke-width=".9"/></g><circle r="1.7" fill="var(--chart-hit)"/></g>'
   )
 }
 function underside(x, y, length, vertical = false) {
@@ -102,9 +102,9 @@ function underside(x, y, length, vertical = false) {
     (w - 2) +
     " 8 L" +
     (w - 10) +
-    ' 13 H6 L2 11Z" fill="#142f3a" stroke="#79b4b1" stroke-width=".85"/><path d="M6 8H' +
+    ' 13 H6 L2 11Z" fill="var(--chart-underside)" stroke="var(--chart-tick)" stroke-width=".85"/><path d="M6 8H' +
     (w - 6) +
-    '" stroke="#58898c" stroke-width=".8"/></g>'
+    '" stroke="var(--chart-echo)" stroke-width=".8"/></g>'
   )
 }
 // Effects share the resolution clock, including when a chart redraws mid-animation.
@@ -133,7 +133,7 @@ function wreck(id, x, y, vertical = false, at = 0) {
     cx +
     " " +
     cy +
-    ')"><g class="bubbles" stroke="#b5d4cd" fill="none" stroke-width=".65"><circle cx="-4" cy="0" r="1.5"/><circle cx="0" cy="-2" r="1"/><circle cx="3" cy="1" r=".75"/></g></g></g>'
+    ')"><g class="bubbles" stroke="var(--fleet-muted-foreground)" fill="none" stroke-width=".65"><circle cx="-4" cy="0" r="1.5"/><circle cx="0" cy="-2" r="1"/><circle cx="3" cy="1" r=".75"/></g></g></g>'
   )
 }
 function movingMark(mark, motion) {
@@ -188,9 +188,9 @@ function grid(prefix = "station", tone = station, size = n) {
   let s =
     '<defs><pattern id="' +
     prefix +
-    'grain" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M1 6l2 -2m3 -3l1 -1" stroke="#81a8a4" opacity=".28" stroke-width=".8"/></pattern><pattern id="' +
+    'grain" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M1 6l2 -2m3 -3l1 -1" stroke="var(--chart-tick)" opacity=".15" stroke-width=".6"/></pattern><pattern id="' +
     prefix +
-    'hatch" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 5l5 -5" stroke="#b8e5bf" opacity=".6" stroke-width=".6"/></pattern></defs>'
+    'hatch" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 5l5 -5" stroke="var(--fleet-primary)" opacity=".6" stroke-width=".6"/></pattern></defs>'
   s += shape(
     0,
     0,
@@ -198,12 +198,12 @@ function grid(prefix = "station", tone = station, size = n) {
     size,
     'fill="' +
       (tone === "fog"
-        ? "#1b343b"
+        ? "var(--chart-fog)"
         : stationDepth[tone] === "dive" && tone !== "captain"
-          ? "#1d3047"
+          ? "var(--chart-deep)"
           : acoustic
-            ? "#244749"
-            : "#28505e") +
+            ? "var(--chart-sonar)"
+            : "var(--chart-water)") +
       '"',
   )
   s += shape(0, 0, size, size, 'fill="url(#' + prefix + 'grain)"')
@@ -223,11 +223,11 @@ function grid(prefix = "station", tone = station, size = n) {
       "h" +
       b +
       '" fill="none" stroke="' +
-      (acoustic ? "#71a38c" : "#80a7b2") +
+      (acoustic ? "var(--chart-echo)" : "var(--chart-tick)") +
       '" opacity=".55" stroke-width=".4"/>'
     if (i < size)
       s +=
-        '<g font-family="monospace" text-anchor="middle" fill="#c1d9d2" font-size="5.4"><text x="' +
+        '<g font-family="monospace" text-anchor="middle" fill="var(--fleet-muted-foreground)" font-size="5.4"><text x="' +
         (p + 8) +
         '" y="8">' +
         letter(i) +
@@ -246,7 +246,13 @@ function sonar(readout) {
   const result = report?.stale ? "Last known · " + reading : reading
   const target =
     t.x !== null && (t.loaded || t.loading) && (!t.firing || t.depth === stationDepth.sonar)
-      ? shape(t.x, t.y, t.span, t.span, 'fill="none" stroke="#ffcf89" stroke-dasharray="2 1"')
+      ? shape(
+          t.x,
+          t.y,
+          t.span,
+          t.span,
+          'fill="none" stroke="var(--chart-warning)" stroke-dasharray="2 1"',
+        )
       : ""
   if (!report || stationDepth.sonar !== report.depth) {
     readout("Hydrophone", "Listening", "Passive sonar online.", "Passive listening", depthName())
@@ -255,7 +261,11 @@ function sonar(readout) {
   const { x, y, span } = report
   const area = coord(x, y) + "–" + coord(x + span - 1, y + span - 1)
   readout(result, area, result + " inside the marked area.", "Pinger return", depthName())
-  const tint = report.stale ? "#d7ac72" : report.type === "clear" ? "#a8b4b6" : "#86dda7"
+  const tint = report.stale
+    ? "var(--chart-warning)"
+    : report.type === "clear"
+      ? "var(--fleet-muted-foreground)"
+      : "var(--chart-contact)"
   return (
     shape(
       x,
@@ -320,7 +330,7 @@ function weaponPlot(readout) {
           patch.y,
           t.span,
           t.span,
-          'fill="#f2be7c" fill-opacity=".16" stroke="#ffd291" stroke-width="1.15"',
+          'fill="var(--chart-warning)" fill-opacity=".16" stroke="var(--chart-warning)" stroke-width="1.15"',
         )
       : "")
   )
@@ -336,7 +346,7 @@ function captain(readout) {
         y,
         v ? 1 : hulls[id],
         v ? hulls[id] : 1,
-        'fill="none" stroke="#d6eabf" stroke-width="1"',
+        'fill="none" stroke="var(--fleet-primary)" stroke-width="1"',
       )
     if (i === 0) mark += wound(x + (v ? 0 : 1), y + (v ? 1 : 0))
     s += movingMark(mark, convoyMotions.get(i))
@@ -375,7 +385,7 @@ function missOverlay(misses) {
               y,
               span,
               span,
-              'fill="none" stroke="#9eafb2" stroke-width=".7" stroke-dasharray="2 2"',
+              'fill="none" stroke="var(--fleet-muted-foreground)" stroke-width=".7" stroke-dasharray="2 2"',
             )
           : ""
       const age = effectAge(at)
@@ -399,7 +409,7 @@ function missOverlay(misses) {
         (cx - 2) +
         " " +
         (cy - 2) +
-        'l4 4m0 -4l-4 4" stroke="#bac8c7" stroke-width=".9"/></g>'
+        'l4 4m0 -4l-4 4" stroke="var(--fleet-muted-foreground)" stroke-width=".9"/></g>'
       )
     })
     .join("")

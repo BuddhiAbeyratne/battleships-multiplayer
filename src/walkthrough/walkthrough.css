@@ -9,7 +9,7 @@ body {
 button[role="radio"]:focus-visible,
 summary:focus-visible,
 select:focus-visible {
-  outline: 2px solid #7bb89f;
+  outline: 2px solid var(--color-ring);
   outline-offset: 2px;
 }
 button[role="radio"]:disabled,
@@ -48,8 +48,8 @@ footer,
   border-radius: 5px;
 }
 .stations [aria-checked="true"] {
-  background: #284a48;
-  color: #d9ece4;
+  background: var(--color-secondary);
+  color: var(--color-secondary-foreground);
 }
 .settings {
   position: relative;
@@ -60,8 +60,8 @@ footer,
   top: 100%;
   z-index: 5;
   min-width: 145px;
-  border: 1px solid #728f90;
-  background: #182f35;
+  border: 1px solid var(--color-input);
+  background: var(--color-card);
   padding: 10px;
   border-radius: 6px;
 }
@@ -84,16 +84,16 @@ footer,
 .bridge-head > div span {
   font-size: 13px;
   font-weight: 600;
-  color: #c3d6d3;
+  color: var(--color-muted-foreground);
 }
 .bridge-head b {
-  color: #678584;
+  color: var(--chart-tick);
   font-weight: 400;
 }
 .lamp {
   width: 6px;
   height: 6px;
-  background: #a5deb7;
+  background: var(--chart-contact);
   border-radius: 50%;
 }
 .console,
@@ -105,19 +105,19 @@ aside {
   align-items: stretch;
   flex-direction: column;
   padding: 10px 14px;
-  background: #142d35;
+  background: var(--color-card);
   border-right: 1px solid var(--line);
 }
 .console[data-tone="sonar"] {
-  background: #15332f;
+  background: var(--chart-sonar);
 }
 .console[data-layer="dive"] {
-  background: #172b39;
+  background: var(--chart-deep);
 }
 .topline,
 .status {
   font: 10px / 1.2 var(--mono);
-  color: #b6ceca;
+  color: var(--color-muted-foreground);
   justify-content: space-between;
   gap: 6px;
 }
@@ -148,7 +148,7 @@ aside {
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: #506a68 transparent;
+  scrollbar-color: var(--color-input) transparent;
 }
 aside :is([data-slot="button"], [data-slot="toggle"]) {
   max-width: 100%;
@@ -159,9 +159,9 @@ aside :is([data-slot="button"], [data-slot="toggle"]) {
 aside button[role="radio"],
 .depth-strip button,
 #hearing button[role="radio"] {
-  background: #203c42;
-  color: #e3efea;
-  border: 1px solid #496467;
+  background: var(--color-muted);
+  color: var(--color-foreground);
+  border: 1px solid var(--color-input);
   padding: 5px 9px;
   border-radius: 5px;
   min-height: 32px;
@@ -170,13 +170,13 @@ aside button[role="radio"],
 }
 aside button[role="radio"]:hover:enabled,
 .depth-strip button:hover:enabled {
-  border-color: #a9cbbb;
+  border-color: var(--color-ring);
 }
 aside :is([aria-pressed="true"], [aria-checked="true"]),
 .depth-strip [aria-pressed="true"] {
-  color: #132b28;
-  background: #b5e3bf;
-  border-color: #b5e3bf;
+  color: var(--color-primary-foreground);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
 }
 h3,
 label.field,
@@ -212,12 +212,12 @@ aside section + section:not([hidden]) {
 #captain-tabs button {
   border-color: transparent;
   background: transparent;
-  color: #aec4bf;
+  color: var(--color-muted-foreground);
   min-height: 29px;
 }
 #captain-tabs [aria-checked="true"] {
-  background: #2e4d4e;
-  color: #e6f4e5;
+  background: var(--color-secondary);
+  color: var(--color-foreground);
 }
 #weapon-permissions fieldset {
   border: 0;
@@ -229,7 +229,7 @@ aside section + section:not([hidden]) {
 }
 #weapon-permissions legend {
   font-weight: 550;
-  color: #b6ceca;
+  color: var(--color-muted-foreground);
 }
 #weapon-permissions button {
   min-height: 30px;
@@ -281,9 +281,9 @@ aside section + section:not([hidden]) {
   height: 17px;
   overflow: hidden;
   margin-left: 5px;
-  border: 1px solid #607477;
+  border: 1px solid var(--color-input);
   border-radius: 10px;
-  background: #182b31;
+  background: var(--color-muted);
 }
 .tube-slot img {
   image-rendering: pixelated;
@@ -354,7 +354,7 @@ aside section + section:not([hidden]) {
 .signal-summary i {
   width: 9px;
   height: 9px;
-  border: 1px solid #99ceae;
+  border: 1px solid var(--color-primary);
   border-radius: 50%;
 }
 .signal-summary span {
@@ -367,7 +367,7 @@ footer {
   border-top: 1px solid var(--line);
   padding: 5px 14px;
   font: 11px var(--mono);
-  color: #c5d8cb;
+  color: var(--color-muted-foreground);
 }
 #results {
   white-space: pre-line;
@@ -473,9 +473,9 @@ footer {
   }
 }
 #role-guide {
-  background: #182f35;
-  color: #e3eee9;
-  border: 1px solid #425e62;
+  background: var(--color-card);
+  color: var(--color-foreground);
+  border: 1px solid var(--color-border);
   border-radius: 8px;
   padding: 10px 14px;
   margin-bottom: 8px;
@@ -493,7 +493,7 @@ footer {
   font-size: 13px;
 }
 #guide-position {
-  color: #b3c8c6;
+  color: var(--color-muted-foreground);
 }
 .guide-actions {
   display: flex;
@@ -510,7 +510,7 @@ footer {
 }
 
 .guide-target {
-  outline: 2px solid #edc878;
+  outline: 2px solid var(--color-ring);
   outline-offset: -2px;
 }
 #room-return {
@@ -538,8 +538,8 @@ footer {
 
 #hearing [aria-checked="true"],
 .depth-strip [aria-checked="true"] {
-  background: #b5e3bf;
-  color: #132b28;
+  background: var(--color-primary);
+  color: var(--color-primary-foreground);
 }
 
 #directions {

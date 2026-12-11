@@ -21,13 +21,14 @@ export function SignalLamp({ lit }: { lit: boolean }) {
       }
 
       const pixels = new Container()
+      const signal = getComputedStyle(target).getPropertyValue("--fleet-primary").trim()
       for (let row = 0; row < 5; row++) {
         for (let col = 0; col < 5; col++) {
           if (Math.hypot(row - 2, col - 2) > 2.5) continue
           const pixel = new Sprite(Texture.WHITE)
           pixel.position.set(5 + col * 8, 5 + row * 8)
           pixel.setSize(6, 6)
-          pixel.tint = 0x77e6cf
+          pixel.tint = signal
           pixels.addChild(pixel)
         }
       }
