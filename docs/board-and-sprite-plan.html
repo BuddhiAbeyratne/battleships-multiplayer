@@ -2,9 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="dark">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>BattleShips · Crew stations</title>
 <style id="public-style">
+:root{color-scheme:dark;background:#0d1e24;color:#e3eee9}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 h1,h2,h3,p{margin:0}
@@ -47,16 +49,16 @@ h1,h2,h3,p{margin:0}
 @media(prefers-reduced-motion:reduce){.convoy-shift{animation:none}.slipping,.bubbles,.splash{display:none}.sinking .settling{animation:none}.track-pulse,.cue-arrives{animation:none}}
 </style>
 <style>
-body{margin:0;font:14px/1.4 var(--font-sans,system-ui,sans-serif);color:var(--foreground,#192f38)}
+body{margin:0;font:14px/1.4 var(--font-sans,system-ui,sans-serif)}
 button,select,summary{font:inherit;cursor:pointer}
 button:focus-visible,summary:focus-visible,select:focus-visible{outline:2px solid #7bb89f;outline-offset:2px}
 button:disabled,select:disabled{opacity:.58;cursor:default}
 .controls,.stations,.pair,.topline,.status,.bridge-head>div,footer,.settings label{display:flex;align-items:center}
 .controls{justify-content:space-between;gap:5px;margin:0 0 7px}.stations{gap:2px;flex-wrap:wrap}
 .stations button,.settings summary,#open-display{border:0;background:transparent;color:inherit;font-size:12px;font-weight:600;padding:7px 9px;border-radius:5px}
-.stations [aria-pressed=true]{background:var(--secondary,#d8e5df);color:var(--secondary-foreground,#172d28)}
+.stations [aria-pressed=true]{background:#284a48;color:#d9ece4}
 .settings{position:relative}.settings summary{font-weight:450;white-space:nowrap}
-.settings>div{position:absolute;right:0;top:100%;z-index:5;min-width:145px;border:1px solid var(--border,#80928e);background:var(--card,#eef3f0);padding:10px;border-radius:6px}.settings label{justify-content:space-between;gap:6px}
+.settings>div{position:absolute;right:0;top:100%;z-index:5;min-width:145px;border:1px solid #728f90;background:#182f35;padding:10px;border-radius:6px}.settings label{justify-content:space-between;gap:6px}
 .layout{--plot-height:var(--sea-size,230px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.97fr);grid-template-rows:auto auto auto}
 .bridge-head{grid-column:1/-1}.bridge-head>div{gap:9px}.bridge-head>div span{font-size:13px;font-weight:600;color:#c3d6d3}.bridge-head b{color:#678584;font-weight:400}.lamp{width:6px;height:6px;background:#a5deb7;border-radius:50%}
 .console,aside{min-width:0}.console{display:flex;align-items:stretch;flex-direction:column;padding:10px 14px;background:#142d35;border-right:1px solid var(--line)}
@@ -105,8 +107,8 @@ footer{grid-column:1/-1;justify-content:space-between;border-top:1px solid var(-
 @media(max-width:390px){.controls{align-items:start}.stations{gap:0}.layout{grid-template-columns:minmax(0,.9fr) minmax(0,1fr)}.crew-id{gap:3px}.crew-id strong{font-size:13px}.crew-id img{width:24px;height:auto}.public-team{padding:5px}.chart-key{gap:5px}.bridge-head>div{gap:5px}}
 </style>
 <style>
-#role-guide{background:#edf2df;color:#193637;border:1px solid #9ab59e;border-radius:8px;padding:10px 14px;margin-bottom:8px;display:flex;align-items:center;gap:12px;justify-content:space-between}
-#role-guide h2{font-size:17px;font-weight:680}#role-guide p{max-width:64ch;font-size:13px}#guide-position{color:#4a695c}
+#role-guide{background:#182f35;color:#e3eee9;border:1px solid #425e62;border-radius:8px;padding:10px 14px;margin-bottom:8px;display:flex;align-items:center;gap:12px;justify-content:space-between}
+#role-guide h2{font-size:17px;font-weight:680}#role-guide p{max-width:64ch;font-size:13px}#guide-position{color:#b3c8c6}
 .guide-actions{display:flex;gap:4px;flex-shrink:0}.guide-actions button,#guide-open,#room-return{border:0;border-radius:4px;padding:6px 8px;font:600 12px system-ui;background:transparent;color:inherit}
 #guide-next{background:#264e46;color:#f5fae9}.guide-target{outline:2px solid #edc878;outline-offset:-2px}
 #room-return{text-decoration:underline}#guide-open{margin-left:auto}.guide-actions button:disabled{opacity:.45}

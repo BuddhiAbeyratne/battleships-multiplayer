@@ -60,7 +60,7 @@ export function GameMaster() {
         <div className="grid gap-3 sm:grid-cols-2">
           {(["local", "remote"] as const).map(option => (
             <label key={option}
-              className="flex cursor-pointer items-center gap-3 rounded-lg border border-border bg-white p-4 has-checked:border-primary has-checked:bg-secondary">
+              className="flex cursor-pointer items-center gap-3 rounded-lg border border-border bg-card p-4 has-checked:border-primary has-checked:bg-secondary">
               <input type="radio" name="play-mode" value={option} checked={mode === option}
                 onChange={() => selectMode(option)} className="accent-primary" />
               <span>
@@ -76,7 +76,7 @@ export function GameMaster() {
       <section aria-labelledby="cue-title" className="mt-8 border-t border-border pt-5">
         <h2 id="cue-title" className="text-lg font-semibold">Turn execution cue</h2>
         <p className="mt-2">Both crews’ phones vibrate. Only the active captain’s phone chimes.</p>
-        <p className="mt-2 text-slate-700">{mode === "local"
+        <p className="mt-2 text-muted-foreground">{mode === "local"
           ? "The shared display signals “Phones up” for everyone at the table."
           : "Each player sees “Phones up” on their own phone."}</p>
         <Button type="button" className="mt-4 min-h-11" onClick={testVibration}>Test this device’s vibration</Button>
