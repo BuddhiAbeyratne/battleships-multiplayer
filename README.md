@@ -8,6 +8,8 @@ BattleShips is an online game for two crews. Each fleet has several surface ship
 
 ## Run a room
 
+On iPhone, add BattleShips to the Home Screen before joining a room to play without Safari’s toolbar. In Safari, tap **Share → Add to Home Screen**, enable **Open as Web App** if shown, and tap **Add**. Open the icon and turn the phone sideways.
+
 Run `pnpm install` and `pnpm dev --host 0.0.0.0`. Open the displayed network address on phones sharing the network. The game master selects **Create room** and shares the six-character code or invite link. Guests enter a display name and join as a player or spectator. Players wait together until the game master assigns balanced random teams or opens team selection. Each crew votes for its captain. Both captains must be elected before anyone can claim a station. Flip a station card to read its abilities, then use the claim button to take it. Players and spectators can open a short walkthrough of their own view. It uses a practice board and returns to the same lobby.
 
 The game master chooses a 6 × 6 or 10 × 10 board. Each captain opens **Deploy fleet**, chooses a ship and orientation, and taps its starting square. Only that captain receives the crew’s positions. Both captains lock their fleets before the game master starts the match.

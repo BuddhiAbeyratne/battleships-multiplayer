@@ -157,6 +157,10 @@ export function RoomEntry({ code, busy, setError, change }: RoomConnection) {
             </form>
           </TabsContent>
         </Tabs>
+        <p className="iphone-launch-tip">
+          To play without Safari’s toolbar, use Share → Add to Home Screen, enable Open as Web App
+          if shown, then join from the Home Screen icon.
+        </p>
       </section>
     </div>
   )

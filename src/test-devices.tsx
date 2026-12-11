@@ -45,7 +45,7 @@ export function TestDevices() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-xl px-6 py-12 sm:py-20">
+    <main className="station-page mx-auto w-full max-w-xl px-6 py-12 sm:py-20">
       <header className="mb-10 flex items-center gap-3 border-b border-border pb-5">
         <img src={icon} alt="" width="32" height="32" />
         <span className="font-semibold">BattleShips</span>
