@@ -112,14 +112,16 @@ export function RoomLobby({
           preload={preload}
           history={room.executions}
           audible={hearsComms(room.playMode, me.kind)}
-        />
+        >
+          {room.result && (
+            <>
+              <ResultScreen result={room.result} />
+              {room.finalCharts && <DamageCharts size={room.size} charts={room.finalCharts} />}
+            </>
+          )}
+        </ExecutionPanel>
       )}
-      {room.result ? (
-        <>
-          <ResultScreen result={room.result} />
-          {room.finalCharts && <DamageCharts size={room.size} charts={room.finalCharts} />}
-        </>
-      ) : (
+      {!room.result && (
         <>
           {room.turn && (
             <LiveTurn
