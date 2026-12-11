@@ -27,10 +27,10 @@ after(async () => {
   if (state) await rm(state, { recursive: true, force: true })
 })
 
-async function call(key, path, body) {
+async function call(key, path, body, headers = {}) {
   const response = await fetch(new URL("/api/rooms" + path, origin), {
     method: body ? "POST" : "GET",
-    headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+    headers: { Authorization: "Bearer " + key, "Content-Type": "application/json", ...headers },
     body: body ? JSON.stringify(body) : undefined,
   })
   return { status: response.status, ...(await response.json()) }
@@ -59,6 +59,56 @@ async function assignStations(call, path, keys) {
     assert.equal((await call(key, path + "/station", { station: roles[i] })).status, 200)
   }
 }
+
+test("room events notify other tabs after a command and revoke closed subscriptions", {
+  timeout: 45000,
+}, async (t) => {
+  const gm = guest()
+  const player = guest()
+  const path = "/" + (await call(gm, "", { name: "GM", mode: "choose" })).code
+  const url = new URL("/api/rooms" + path + "/events", origin)
+  url.protocol = "ws:"
+  function connect(key, client) {
+    const socket = new WebSocket(url, ["room-events", `guest.${key}.${client}`])
+    t.after(() => socket.close())
+    return socket
+  }
+  const event = (socket, type) =>
+    new Promise((resolve) => socket.addEventListener(type, resolve, { once: true }))
+  const client = randomBytes(16).toString("hex")
+  await event(connect(player, client), "error")
+  const sender = connect(gm, client)
+  await event(sender, "open")
+  const other = connect(gm, randomBytes(16).toString("hex"))
+  await event(other, "open")
+  const pong = event(other, "message")
+  other.send("ping")
+  assert.equal((await pong).data, "pong")
+  const received = []
+  sender.onmessage = (e) => received.push(e.data)
+  const changed = event(other, "message")
+  await call(gm, path + "/open", { mode: "choose" }, { "X-Room-Client": client })
+  assert.equal((await changed).data, "room-changed")
+  assert.equal((await call(gm, path)).open, true)
+  assert.deepEqual(received, [])
+  await call(player, path + "/join", { name: "Player", kind: "player" })
+  const seat = connect(player, client)
+  await event(seat, "open")
+  const seatClosed = event(seat, "close")
+  const left = event(seat, "message")
+  await call(player, path + "/leave", {})
+  assert.equal((await left).data, "room-changed")
+  assert.equal((await call(player, path)).status, 403)
+  const roomClosed = event(other, "close")
+  const closed = event(other, "message")
+  await call(gm, path + "/leave", {})
+  assert.equal((await closed).data, "room-changed")
+  assert.deepEqual(
+    (await Promise.all([seatClosed, roomClosed])).map((e) => e.code),
+    [4001, 4001],
+  )
+  assert.equal((await call(gm, path)).status, 404)
+})
 
 for (const mode of ["random", "choose"]) {
   test(mode + " room admits guests before assignment and protects reserved seats", async () => {

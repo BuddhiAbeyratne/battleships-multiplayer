@@ -31,15 +31,54 @@ function failure(error: unknown) {
 }
 
 export class MatchRoom extends DurableObject<Env> {
+  async fetch(request: Request) {
+    const key = request.headers.get("X-Room-Member")
+    const client = request.headers.get("X-Room-Client")
+    const records = await this.ctx.storage.get<Room | number>(["room", "expires"])
+    const room = records.get("room") as Room | undefined
+    if (!room || Number(records.get("expires") ?? 0) <= Date.now())
+      return json({ error: missing }, 404)
+    if (!key || !client || !room.members.has(key))
+      return json({ error: "Join the room first." }, 403)
+    const pair = new WebSocketPair()
+    this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"))
+    this.ctx.acceptWebSocket(pair[1], [key, client])
+    return new Response(null, {
+      status: 101,
+      webSocket: pair[0],
+      headers: { "Sec-WebSocket-Protocol": "room-events" },
+    })
+  }
+
+  webSocketMessage(socket: WebSocket) {
+    socket.close(1008, "Room events are receive-only.")
+  }
+
+  private notify(key: string, client: string, outcome?: "closed" | "left") {
+    for (const socket of this.ctx.getWebSockets()) {
+      if (socket.readyState !== WebSocket.OPEN) continue
+      const tags = this.ctx.getTags(socket)
+      const ended = outcome === "closed" || (outcome === "left" && tags.includes(key))
+      if (!ended && tags.includes(key) && tags.includes(client)) continue
+      try {
+        socket.send("room-changed")
+        if (ended) socket.close(4001, "Room subscription ended.")
+      } catch {
+        // A disconnected subscriber must not fail a committed move or skip other tabs.
+      }
+    }
+  }
+
   async handle(
     code: string,
     key: string,
     action: string | null,
     data: Data,
+    client = "",
     host?: { settings: ReturnType<typeof hostSettings>; pending: boolean },
   ) {
     try {
-      return await this.ctx.storage.transaction(async (tx) => {
+      const { response, outcome } = await this.ctx.storage.transaction(async (tx) => {
         const now = Date.now()
         const deadline = await tx.get<number>("expires")
         let room = deadline && deadline > now ? await tx.get<Room>("room") : undefined
@@ -58,15 +97,20 @@ export class MatchRoom extends DurableObject<Env> {
           if (result === "closed") {
             await tx.delete(["room", "expires"])
             await tx.deleteAlarm()
-            return json({})
+            return { response: json({}), outcome: result } as const
           }
           await tx.put("room", room)
-          if (result === "left") return json({})
+          if (result === "left") return { response: json({}), outcome: result } as const
         }
         const view = roomView(room, key)
         await tx.put("expires", now + lifetime)
-        return json(view)
+        return {
+          response: json(view),
+          outcome: host?.pending && deadline && deadline <= now ? ("closed" as const) : undefined,
+        }
       })
+      if (action || outcome) this.notify(key, client, outcome)
+      return response
     } catch (error) {
       return failure(error)
     }
@@ -77,11 +121,15 @@ export class MatchRoom extends DurableObject<Env> {
   }
 
   async alarm() {
-    await this.ctx.storage.transaction(async (tx) => {
+    const expired = await this.ctx.storage.transaction(async (tx) => {
       const expires = await tx.get<number>("expires")
       if (expires && expires > Date.now()) await tx.setAlarm(expires)
-      else await tx.delete(["room", "expires"])
+      else {
+        await tx.delete(["room", "expires"])
+        return true
+      }
     })
+    if (expired) this.notify("", "", "closed")
   }
 }
 
@@ -104,7 +152,7 @@ export class RoomHost extends DurableObject<Env> {
           })
         }
         const room = this.env.ROOMS.getByName(allocation.code)
-        const response = await room.handle(allocation.code, key, null, data, {
+        const response = await room.handle(allocation.code, key, null, data, "", {
           settings,
           pending: allocation.pending,
         })
@@ -158,16 +206,48 @@ export default {
       const path = new URL(request.url).pathname
       const route = /^\/api\/rooms(?:\/([A-Z2-9]{6})(?:\/([a-z]+))?)?$/.exec(path)
       requireValue(route, 404, missing)
+      const [, code, action] = route
+      if (action === "events" && request.method === "GET") {
+        requireValue(
+          request.headers.get("Upgrade")?.toLowerCase() === "websocket",
+          426,
+          "WebSocket upgrade required.",
+        )
+        const protocols = request.headers
+          .get("Sec-WebSocket-Protocol")
+          ?.split(",")
+          .map((p) => p.trim())
+        const credentials = protocols
+          ?.find((p) => p.startsWith("guest."))
+          ?.match(/^guest\.([a-f0-9]{48})\.([a-f0-9]{32})$/)
+        requireValue(
+          protocols?.includes("room-events") && credentials,
+          401,
+          "Rejoin this room to continue.",
+        )
+        return await env.ROOMS.getByName(code).fetch(request.url, {
+          headers: {
+            Upgrade: "websocket",
+            "X-Room-Member": createHash("sha256").update(credentials[1]).digest("hex"),
+            "X-Room-Client": credentials[2],
+          },
+        })
+      }
       const token = request.headers.get("Authorization")?.match(/^Bearer ([a-f0-9]{48})$/)?.[1]
       requireValue(token, 401, "Rejoin this room to continue.")
       const key = createHash("sha256").update(token).digest("hex")
       const post = request.method === "POST"
       requireValue(post || request.method === "GET", 405, "Unsupported room request.")
-      const [, code, action] = route
       const data = post ? await readBody(request) : {}
       if (!code && post) return await env.HOSTS.getByName(key).create(key, data, hostSettings(data))
       requireValue(code && post === Boolean(action), 404, "Unknown room action.")
-      return await env.ROOMS.getByName(code).handle(code, key, action ?? null, data)
+      return await env.ROOMS.getByName(code).handle(
+        code,
+        key,
+        action ?? null,
+        data,
+        request.headers.get("X-Room-Client") ?? "",
+      )
     } catch (error) {
       return failure(error)
     }

@@ -12,6 +12,7 @@ export function useRoom(onLeave?: () => void) {
   const [code, setCode] = useState(roomClient.resumableRoom)
   const [message, setError] = useState("")
   const sending = useRef(false)
+  const refreshAfterCommand = useRef(false)
   const mutation = useMutation({
     mutationFn: ({ path, payload }: { path: string; payload: object }) =>
       roomClient.requestRoom(path, payload),
@@ -22,11 +23,24 @@ export function useRoom(onLeave?: () => void) {
     queryKey: roomKey(code),
     queryFn: ({ signal }) => roomClient.requestRoom("/" + code, undefined, signal),
     enabled: Boolean(code) && !mutation.isPending,
-    refetchInterval: 1500,
-    refetchIntervalInBackground: true,
-    retry: false,
+    staleTime: Infinity,
+    refetchOnWindowFocus: "always",
+    retry: (_attempt, error) => !(error instanceof roomClient.RoomError && error.status < 500),
     networkMode: "always",
   })
+
+  useEffect(() => {
+    if (!code) return
+    const query = { queryKey: roomKey(code), exact: true }
+    return roomClient.subscribeRoom(code, () => {
+      if (sending.current) {
+        refreshAfterCommand.current = true
+      } else {
+        // Replace even an initial, still-pending read when a newer event arrives.
+        void cache.cancelQueries(query).then(() => cache.invalidateQueries(query))
+      }
+    })
+  }, [cache, code])
 
   useEffect(() => {
     const error = snapshot.error
@@ -67,9 +81,15 @@ export function useRoom(onLeave?: () => void) {
         }
       }
     } catch (error) {
+      if (!(error instanceof roomClient.RoomError) || error.status >= 500)
+        refreshAfterCommand.current = true
       setError(error instanceof Error ? error.message : "Could not reach the room.")
     } finally {
       sending.current = false
+      if (refreshAfterCommand.current) {
+        refreshAfterCommand.current = false
+        void cache.invalidateQueries(query)
+      }
     }
   }
 
