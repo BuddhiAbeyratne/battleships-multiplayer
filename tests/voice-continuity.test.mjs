@@ -8,7 +8,12 @@ function staffedRoom(size = 3) {
     size === 5 ? ["pilot", "torpedoes", "missiles", "sonar"] : ["pilot", "weapons", "sonar"]
   const seats = size === 3 ? stations : ["command", ...stations]
   const captain = seats[0]
-  const room = createRoom("AAAAAA", "gm", { crewSize: size }, { name: "GM", mode: "choose" })
+  const room = createRoom(
+    "AAAAAA",
+    "gm",
+    { crewSize: size, size: 10 },
+    { name: "GM", mode: "choose" },
+  )
   applyCommand(room, "gm", "open", { mode: "choose" })
   for (const team of ["HMS", "KMS"]) {
     for (const station of seats) {
@@ -54,11 +59,11 @@ for (const legacy of [false, true]) {
       (legacy ? " in a legacy room" : ""),
     () => {
       let room = staffedRoom()
-      order(room, "HMSpilot", "depth")
+      order(room, "HMSpilot", "move-0")
       order(room, "HMSweapons", "load-torpedoes")
       order(room, "HMSsonar", "load-sonar")
       order(room, "HMSpilot")
-      order(room, "KMSpilot", "depth")
+      order(room, "KMSpilot", "move-0")
       order(room, "KMSpilot")
       const history = room.battle.executions
       if (legacy) {
@@ -67,11 +72,11 @@ for (const legacy of [false, true]) {
         for (const execution of history) delete execution.cast.convoy
         room.battle.casts = { HMS: history[0].cast, KMS: history[1].cast }
       }
-      const original = playbackTimeline(history)
+      const original = playbackTimeline(roomView(room, "gm").executions)
       assert.deepEqual(clips(original[0]), [
         "comms/radio-helmReady-2-rex.mp3",
         "comms/radio-aye-3-rex.mp3",
-        "comms/radio-dive-1-rex.mp3",
+        "comms/radio-moveSub-1-rex.mp3",
         "comms/radio-tubesReady-1-rex.mp3",
         "comms/radio-aye-2-ara.mp3",
         "comms/radio-loadTorpedoes-3-rex.mp3",
@@ -82,12 +87,12 @@ for (const legacy of [false, true]) {
       assert.deepEqual(clips(original[1]), [
         "comms/radio-helmReady-1-leo.mp3",
         "comms/radio-aye-2-leo.mp3",
-        "comms/radio-dive-3-leo.mp3",
+        "comms/radio-moveSub-3-leo.mp3",
       ])
       order(room, "HMSweapons", "load-missiles")
       applyCommand(room, "HMSpilot", "leave", {})
       room = structuredClone(room)
-      order(room, "HMSweapons", "depth")
+      order(room, "HMSweapons", "move-0")
       order(room, "HMSweapons", "sonar-0-dive")
       order(room, "HMSweapons")
       // A resuming player and a late spectator receive the exact same queued clips and clocks.
@@ -103,7 +108,7 @@ for (const legacy of [false, true]) {
         "comms/radio-loadMissile-3-ara.mp3",
         "comms/radio-helmReady-3-ara.mp3",
         "comms/radio-aye-1-ara.mp3",
-        "comms/radio-rise-2-ara.mp3",
+        "comms/radio-moveSub-2-ara.mp3",
         "comms/radio-sonarReady-2-ara.mp3",
         "comms/radio-aye-3-leo.mp3",
         "comms/radio-ping-1-ara.mp3",

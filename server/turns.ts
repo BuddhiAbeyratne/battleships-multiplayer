@@ -11,6 +11,7 @@ import {
 import {
   type CrewScore,
   type DamageChartView,
+  type Depth,
   type Execution,
   gridLabel,
   type Member,
@@ -21,7 +22,6 @@ import {
 } from "../src/room-types.ts"
 
 type Bank = "torpedoes" | "missiles" | "sonar"
-type Depth = "periscope" | "dive"
 type Action =
   | { kind: "load"; bank: Bank }
   | { kind: "fire"; bank: Bank; tube: number; depth: Depth }
@@ -304,21 +304,51 @@ export function battleCharts(board: Board, battle: Battle): TurnView["charts"] {
   return { HMS: chart(board, battle, "HMS"), KMS: chart(board, battle, "KMS") }
 }
 
-export function turnView(board: Board, battle: Battle, member: Member, spy: boolean): TurnView {
+function sharedExecution(execution: Execution, team: Team | null): Execution {
+  const depthChange = execution.actions.find((action) => action === "dive" || action === "rise")
+  const actions = execution.actions.filter((action) => action !== "dive" && action !== "rise")
+  // A quiet depth change and a voluntary pass have the same shared watch log.
+  const summary =
+    actions.length === 0 && (depthChange || execution.summary === execution.team + " passed.")
+      ? execution.team + " ended its turn."
+      : execution.summary.replace(
+          /played \d+ orders?/,
+          `reported ${actions.length} ${actions.length === 1 ? "order" : "orders"}`,
+        )
+  return {
+    ...execution,
+    actions,
+    ...(depthChange && execution.team === team ? { ownDepthChange: depthChange } : {}),
+    summary,
+  }
+}
+
+export function executionHistory(battle: Battle | undefined, team: Team | null): Execution[] {
+  return (battle?.executions ?? []).map((entry) => sharedExecution(entry, team))
+}
+
+export function turnView(
+  board: Board,
+  battle: Battle,
+  member: Member,
+  spy: boolean,
+  lastTurn: string | null,
+): TurnView {
   return {
     number: battle.number,
     seconds: battle.seconds,
     team: battle.team,
     roundLimit: roundLimit(board.size),
     deadline: battle.deadline,
-    revision: battle.revision,
-    lastTurn: battle.lastTurn,
+    lastTurn,
+    ...(member.team ? { ownDepth: battle.fleets[member.team].depth } : {}),
     charts: battleCharts(board, battle),
     ...(member.team === battle.team
       ? {
           ...(spy && battle.number >= 3 && !battle.orders.some((o) => o.sabotage)
             ? { canSabotage: true }
             : {}),
+          revision: battle.revision,
           orders: battle.orders.map(({ id, label }) => ({ id, label })),
           choices: legalChoices(board, battle, member).map(({ id, label, targets }) => ({
             id,

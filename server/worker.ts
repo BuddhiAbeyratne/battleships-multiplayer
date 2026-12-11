@@ -55,10 +55,11 @@ export class MatchRoom extends DurableObject<Env> {
     socket.close(1008, "Room events are receive-only.")
   }
 
-  private notify(key: string, client: string, outcome?: "closed" | "left") {
+  private notify(key: string, client: string, outcome?: "closed" | "left", crewKeys?: string[]) {
     for (const socket of this.ctx.getWebSockets()) {
       if (socket.readyState !== WebSocket.OPEN) continue
       const tags = this.ctx.getTags(socket)
+      if (crewKeys && !tags.some((tag) => crewKeys.includes(tag))) continue
       const ended = outcome === "closed" || (outcome === "left" && tags.includes(key))
       if (!ended && tags.includes(key) && tags.includes(client)) continue
       try {
@@ -79,7 +80,7 @@ export class MatchRoom extends DurableObject<Env> {
     host?: { settings: ReturnType<typeof hostSettings>; pending: boolean },
   ) {
     try {
-      const { response, outcome } = await this.ctx.storage.transaction(async (tx) => {
+      const { response, outcome, crewKeys } = await this.ctx.storage.transaction(async (tx) => {
         const now = Date.now()
         const deadline = await tx.get<number>("expires")
         let room = deadline && deadline > now ? await tx.get<Room>("room") : undefined
@@ -110,10 +111,17 @@ export class MatchRoom extends DurableObject<Env> {
           await tx.setAlarm(Math.min(now + lifetime, room.battle?.deadline ?? Infinity))
         return {
           response: json(view),
+          // Private plan edits must not expose the number of helm orders to other seats.
+          crewKeys:
+            action === "stage" || action === "undo"
+              ? [...room.members]
+                  .filter(([, member]) => member.team === room.battle?.team)
+                  .map(([key]) => key)
+              : undefined,
           outcome: host?.pending && deadline && deadline <= now ? ("closed" as const) : undefined,
         }
       })
-      if (action || outcome) this.notify(key, client, outcome)
+      if (action || outcome) this.notify(key, client, outcome, crewKeys)
       return response
     } catch (error) {
       return failure(error)

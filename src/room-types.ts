@@ -41,6 +41,7 @@ export interface Member {
 }
 export type PlayMode = "local" | "remote"
 export interface Execution {
+  ownDepthChange?: "dive" | "rise"
   at: number
   cast: RadioCast
   turn: number
@@ -95,13 +96,16 @@ export interface DamageChartView {
   impact?: { at: number; ageMs: number; cells: number[] }
 }
 
+export type Depth = "periscope" | "dive"
+
 export interface TurnView {
+  ownDepth?: Depth
   number: number
   team: Team
   seconds: number
   roundLimit: number
   deadline: number | null
-  revision: number
+  revision?: number
   lastTurn: string | null
   charts: Record<Team, DamageChartView>
   orders?: { id: number; label: string }[]

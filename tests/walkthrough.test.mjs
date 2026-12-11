@@ -63,3 +63,36 @@ test("a crew can retain a nominee at a timed hearing and return to the match", a
   assert.equal(game.ejected.has(nominee), false)
   assert.match(game.results, /retained/)
 })
+
+test("practice pilot holds current depth until the captain resolves the queued change", async (t) => {
+  const game = await openWalkthrough(t)
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 10000 })
+  game.resetSize(6)
+  for (const [from, to] of [
+    ["periscope", "dive"],
+    ["dive", "periscope"],
+  ]) {
+    game.chooseStation("pilot")
+    game.choosePilotDepth(true)
+    assert.equal(game.pendingDepth, null)
+    game.chooseStation("captain")
+    game.requestDepth()
+    game.chooseStation("pilot")
+    assert.equal(game.nextDepth(), to)
+    game.choosePilotDepth(true)
+    game.choosePilotDepth(false)
+    assert.equal(game.pendingDepth, null)
+    game.choosePilotDepth(true)
+    game.choosePilotDepth(true)
+    assert.equal(game.pendingDepth, to)
+    assert.equal(game.stationDepth.pilot, from)
+    assert.equal(game.queuedOrders().length, 1)
+    game.chooseStation("captain")
+    game.commitTurn()
+    game.commitTurn()
+    assert.equal(game.stationDepth.pilot, to)
+    assert.equal(game.pendingDepth, null)
+    assert.equal(game.publicSnapshot().ownDepth, undefined)
+    t.mock.timers.tick(4500)
+  }
+})

@@ -13,7 +13,7 @@ import { PilotControls, SonarControls, WeaponControls } from "./crew-controls"
 import { guides } from "./guides"
 import * as game from "./practice-game"
 import { RoleGuide } from "./role-guide"
-import { stations } from "./scenario"
+import { depthLabel, stations } from "./scenario"
 import { SpectatorDisplay, useSpectatorWindow } from "./spectator-display"
 import { StationConsole } from "./station-console"
 import { usePhoneLayout } from "./use-phone-layout"
@@ -118,6 +118,9 @@ function CrewView({ onPanelChange, commitButton }) {
       </header>
       <StationConsole station={role} pingerReading={game.pingerReading} />
       <aside inert={game.opponentTurn}>
+        {role !== "pilot" && (
+          <p className="note">Your submarine · {depthLabel(game.stationDepth.pilot)}</p>
+        )}
         {cover && cover !== role && <p className="note">Covered by {stations[cover][0]}</p>}
         {role === "captain" ? (
           <CaptainControls onPanelChange={onPanelChange} />
