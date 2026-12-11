@@ -10,6 +10,10 @@ BattleShips is an online game for two submarine crews. Each player uses a phone 
 
 Run `pnpm install` and `pnpm dev --host 0.0.0.0`. Open the displayed network address on phones sharing the network. The game master selects **Create room** and shares the six-character code or invite link. Guests enter a display name and join as a player or spectator. Players wait together until the game master assigns balanced random teams or opens team selection. Once on a team, each player can claim an available station. Crews elect their captain before claiming that station. Players and spectators can open a short walkthrough of their own view. It uses a practice board and returns to the same lobby.
 
+The game master chooses a 6 × 6 or 10 × 10 board. Each captain opens **Deploy fleet**, chooses a ship and orientation, and taps its starting square. Only that captain receives the crew’s positions. Both captains lock their fleets before the game master starts the match.
+
+At match end the game master records convoy ships sunk, distinct enemy convoy squares damaged, and any submarine loss. The room publishes the winning crew or draw and the deciding rule to players and spectators. These totals are entered by the game master while the station walkthrough is a separate practice board.
+
 The room roster is shared across devices through the Vite development or preview server. Refreshing the same tab restores its seat. Rooms live in server memory and expire after 12 hours of inactivity. Static file hosting alone does not provide the room service.
 
 ## How a match works

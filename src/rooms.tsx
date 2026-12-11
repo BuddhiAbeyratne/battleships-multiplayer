@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react"
 import type { FormEvent } from "react"
+import { DeploymentScreen } from "./deployment"
+import { ResultForm, ResultScreen } from "./match-result"
+import type { BoardSize } from "./fleet"
 import { stationNames } from "./room-types"
 import type { Member, RoomView, StationId, Team, TeamMode } from "./room-types"
 import stationBoard from "../docs/board-and-sprite-plan.html?url"
@@ -61,6 +64,8 @@ export function Rooms() {
   const [name, setName] = useState(sessionStorage.getItem("bs-name") ?? "")
   const [kind, setKind] = useState<"player" | "spectator">("player")
   const [mode, setMode] = useState<TeamMode>("random")
+  const [size, setSize] = useState<BoardSize>(6)
+  const [deploying, setDeploying] = useState(false)
   const [openingMode, setOpeningMode] = useState<TeamMode | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
@@ -100,7 +105,7 @@ export function Rooms() {
     try {
       const next = await request(path, payload)
       if (leaving) {
-        setRoom(null); setCode(""); remember(""); setCopied(""); setInputCode("")
+        setRoom(null); setCode(""); remember(""); setCopied(""); setInputCode(""); setDeploying(false)
       } else {
         if (next.code !== code) { remember(next.code); setCode(next.code); setCopied(""); setOpeningMode(null) }
         setRoom(next)
@@ -112,7 +117,7 @@ export function Rooms() {
   function enter(event: FormEvent) {
     event.preventDefault()
     sessionStorage.setItem("bs-name", name.trim())
-    void change(creating ? "" : "/" + inputCode.trim().toUpperCase() + "/join", creating ? { name, mode } : { name, kind })
+    void change(creating ? "" : "/" + inputCode.trim().toUpperCase() + "/join", creating ? { name, mode, size } : { name, kind })
   }
 
   async function copyInvite() {
@@ -137,22 +142,26 @@ export function Rooms() {
         <nav aria-label="Room entry"><button aria-pressed={!creating} onClick={() => { setCreating(false); setError("") }}>Join room</button><button aria-pressed={creating} onClick={() => { setCreating(true); setError("") }}>Create room</button></nav>
         <h1>{creating ? "Create a room" : "Join a room"}</h1>
         <form onSubmit={enter}><label>Your name<input autoComplete="nickname" required maxLength={32} value={name} onChange={e => setName(e.target.value)} /></label>
-          {creating ? <ModePicker value={mode} onChange={setMode} /> : <>
+          {creating ? <><ModePicker value={mode} onChange={setMode} /><label>Board size<select value={size} onChange={e=>setSize(Number(e.target.value) as BoardSize)}><option value={6}>6 × 6</option><option value={10}>10 × 10</option></select></label></> : <>
             <label>Room code<input required minLength={6} maxLength={6} pattern="[A-Z2-9]{6}" autoCapitalize="characters" autoComplete="off" value={inputCode} onChange={e => setInputCode(e.target.value.toUpperCase().trim())} /></label>
             <fieldset><legend>Join as</legend><div className="switch">{(["player", "spectator"] as const).map(k => <label key={k}><input type="radio" name="join-kind" checked={kind === k} onChange={() => setKind(k)} />{k === "player" ? "Player" : "Spectator"}</label>)}</div></fieldset>
           </>}
           <button className="primary" disabled={busy || Boolean(code)}>{code ? "Rejoining room…" : creating ? "Create as game master" : "Join room"}</button>
         </form>
       </section>
-    </div> : <section className="lobby">
+    </div> : deploying && room.phase==="setup" && room.deployment && me.team ? <DeploymentScreen size={room.size} team={me.team}
+      deployment={room.deployment} busy={busy} back={()=>setDeploying(false)}
+      save={(poses,ready)=>change("/"+code+"/deploy",{ poses,ready,revision:room.deployment!.revision })} />
+    : <section className="lobby">
       <header className="room-heading"><div><p>Room code</p><h1>{room.code}</h1></div><button onClick={copyInvite}>Copy invite link</button></header>
       {copied && <p role="status" className="notice">{copied}</p>}
-      <div className="roster-title"><h2>Room lobby</h2><span>{room.members.length} joined</span></div>
+      {room.result ? <ResultScreen result={room.result} /> : <>
+      <div className="roster-title"><h2>{room.phase==="playing"?"Match in progress":"Room lobby"}</h2><span>{room.members.length} joined</span></div>
       <div className="crew-list">{teams.map(team => {
         const crew = room.members.filter(m => m.team === team)
         return <section key={team}><div className="crew-name"><img src={crews[team].flag} alt="" /><h3>{crews[team].name}</h3></div>
           {crew.length ? <ul>{crew.map(m => <li key={m.id}><span>{m.name}{m.id === me.id ? " (you)" : ""}</span><small>{m.station ? stationNames[m.station] : "Choosing station"}</small></li>)}</ul> : <p>Awaiting crew</p>}
-          {room.open && room.mode === "choose" && me.kind === "player" && me.team !== team && <button disabled={busy} onClick={() => change("/"+code+"/team",{team})}>Join {team}</button>}
+          {room.phase==="setup" && !room.fixedTeam && room.open && room.mode === "choose" && me.kind === "player" && me.team !== team && <button disabled={busy} onClick={() => change("/"+code+"/team",{team})}>Join {team}</button>}
         </section>
       })}</div>
       <dl className="room-roll"><dt>Game master</dt><dd>{names(room.members.filter(m => m.kind === "gm"))}</dd>
@@ -160,12 +169,20 @@ export function Rooms() {
       {spectators.length > 0 && <><dt>Spectators</dt><dd>{names(spectators)}</dd></>}</dl>
       {me.kind === "gm" && !room.open && <div className="open-teams"><ModePicker value={openingMode ?? room.mode} onChange={setOpeningMode} /><button className="primary" disabled={busy} onClick={() => change("/"+code+"/open",{mode: openingMode ?? room.mode})}>{(openingMode ?? room.mode) === "random" ? "Assign teams" : "Open team selection"}</button></div>}
       {me.kind === "player" && !room.open && <p className="notice">Waiting for the game master to open teams.</p>}
-      {me.team && <div className="pick-seat"><label>Your station<select value={me.station ?? ""} disabled={busy} onChange={e => change("/"+code+"/station",{station:e.target.value})}><option value="" disabled>Select a station</option>{seats.map(([id,label])=><option key={id} value={id} disabled={room.members.some(m=>m.id!==me.id&&m.team===me.team&&m.station===id)}>{label}</option>)}</select></label></div>}
+      {me.team && room.phase==="setup" && <div className="pick-seat"><label>Your station<select value={me.station ?? ""} disabled={busy} onChange={e => change("/"+code+"/station",{station:e.target.value})}><option value="" disabled>Select a station</option>{seats.map(([id,label])=><option key={id} value={id} disabled={room.members.some(m=>m.id!==me.id&&m.team===me.team&&m.station===id)}>{label}</option>)}</select></label></div>}
+      {room.open && room.phase==="setup" && <section className="fleet-ready"><h3>Fleet deployment · {room.size} × {room.size}</h3>
+        <p>{teams.map(t=>t+" "+(room.ready[t]?"ready":"preparing")).join(" · ")}</p>
+        {me.station==="captain" && <button className="primary" onClick={()=>setDeploying(true)}>{room.deployment?.ready?"Review deployment":"Deploy fleet"}</button>}
+        {me.kind==="gm" && <button className="primary" disabled={busy||!room.ready.HMS||!room.ready.KMS} onClick={()=>change("/"+code+"/start",{})}>Start match</button>}
+      </section>}
+      {room.phase==="playing" && me.kind==="gm" && <ResultForm busy={busy} publish={entry=>change("/"+code+"/finish",entry)} />}
       {me.kind === "gm" ? <details className="room-help"><summary>Game master guide</summary><ol>
         <li>Share the invite and wait for players and spectators to join.</li>
         <li>Open team selection or assign balanced teams. Spectators stay outside the crews.</li>
-        <li>Have each team elect its captain and claim its stations. Players can open their station walkthrough from this lobby.</li>
-      </ol></details> : (me.kind === "spectator" || me.station) && <a className="tour-link" href={stationBoard + "#guide=" + (me.station ?? "spectator") + "&room=" + code}>Open {me.station ? stationNames[me.station] : "spectator"} walkthrough</a>}
+        <li>Have each crew elect a captain and claim stations. Start once both captains lock their fleets.</li>
+        <li>At match end, record convoy totals and any submarine loss to publish the result.</li>
+      </ol></details> : (me.kind === "spectator" || me.station) && <a className="tour-link" href={stationBoard + "#guide=" + (me.station ?? "spectator") + "&room=" + code + "&size=" + room.size}>Open {me.station ? stationNames[me.station] : "spectator"} walkthrough</a>}
+      </>}
       <footer><button disabled={busy} onClick={() => { if(me.kind !== "gm" || window.confirm("Close this room for everyone?")) void change("/"+code+"/leave",{},true) }}>{me.kind === "gm" ? "Close room" : "Leave room"}</button></footer>
     </section>}
     {error && <p className="notice" role="alert">{error}</p>}

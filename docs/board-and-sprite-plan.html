@@ -1191,8 +1191,9 @@ $('guide-close').onclick=closeGuide
 $('guide-back').onclick=()=>{if(guideStep>0){guideStep--;render()}}
 $('guide-next').onclick=()=>{if(guideStep+1===guides[guideRole].length){closeGuide();return}guideStep++;render()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&guideRole) closeGuide()})
-resetSize()
 const launch=new URLSearchParams(location.hash.slice(1))
+if(['6','10'].includes(launch.get('size'))) $('size').value=launch.get('size')
+resetSize()
 const requestedGuide=launch.get('guide')
 if(Object.hasOwn(guides,requestedGuide)){
   publicPreview=requestedGuide==='spectator'
