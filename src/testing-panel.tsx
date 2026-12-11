@@ -9,7 +9,7 @@ function TeamRow({ session, team }: { session: string, team: Team }) {
     <li className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-3">
       <div>
         <strong>{team}</strong>
-        <p role="status" aria-label={`${team} signal lamp`} className="text-sm text-slate-700">
+        <p role="status" aria-label={`${team} signal lamp`} className="text-sm text-muted-foreground">
           Signal lamp {lit ? "on" : "off"}
         </p>
       </div>
@@ -37,7 +37,7 @@ export function TestingPanel() {
   return (
     <section aria-labelledby="testing-title" className="mt-8 border-t border-border pt-5">
       <h2 id="testing-title" className="text-lg font-semibold">Testing mode</h2>
-      <p className="mt-2 text-slate-700">{session
+      <p className="mt-2 text-muted-foreground">{session
         ? "Open each crew in a separate tab. Toggle a crew’s signal lamp to see its status here."
         : "Try both crew stations in separate tabs in this browser. Keep this tab open to monitor their signals."}</p>
       {session && <ul className="mt-3">{teams.map(team => <TeamRow key={team} team={team} session={session} />)}</ul>}
