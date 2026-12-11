@@ -20,13 +20,13 @@ Choose a slot before deployment. Have both crews connected, briefed and in their
 | 15 min | 6 × 6 | 3, 3, 4, 4, 5 | 2 | 3 min | 4 | 90 |
 | 30 min | 10 × 10 | 2, 3, 3, 4, 5 | 4 | 3 min | 9 | 90 |
 
-For the five-minute slot, have a ready-made layout available for each crew to accept during setup. All three presets use stationary convoys and unlimited torpedoes. Each crew also operates a submarine. It occupies three squares and stays underwater at periscope or dive depth. Track its damage separately from convoy points.
+For the five-minute slot, have a ready-made layout available for each crew to accept during setup. All three presets allow each captain to order a convoy ship to move on their own turn and provide unlimited torpedoes. Each crew also operates a submarine. It occupies three squares and stays underwater at periscope or dive depth. Track its damage separately from convoy points.
 
 In spy mode, lock spy actions and accusations through both turns of round one. From round two, allow the active crew’s spy one sabotage attached to an approved station action they carry out. Add one minute whenever a captain calls a hearing. Before starting another round, budget both crew turns and a minute for each captain who can still call judgment. If time is tight, captains may privately waive their hearing for that round. Start only if the complete round fits. Unused hearing time stays on the match clock.
 
 The five-minute slot fits two rounds without hearings. For a five-minute spy demo with one hearing, deploy before starting the clock and have one captain waive judgment for round two. With the standard one-minute deployment included, allow six minutes for one hearing or seven for two. In the 15-minute slot, one hearing leaves room for three complete rounds (13 minutes total). In the 30-minute slot it leaves room for eight (28 minutes total).
 
-Resolve orders at the end of each fixed turn, or at the verdict if a hearing is called, and treat unused actions as passes. If an attack sinks the enemy submarine, the attacking crew wins when the orders resolve. If both submarines are afloat and either convoy is wiped out, finish the current round. Otherwise score at the round limit. Most enemy ships sunk wins, then most distinct enemy hull squares damaged. Equal scores after both comparisons are a draw. See the [timing simulations and firing rules](../lean/README.md).
+Treat the turn clock as a deadline. A captain can finish early with zero to four actions. Resolve the committed orders after confirmation, or after the verdict if a hearing is called. Unused actions expire. If an attack sinks the enemy submarine, the attacking crew wins when the orders resolve. If both submarines are afloat and either convoy is wiped out, finish the current round. Otherwise score at the round limit. Most enemy ships sunk wins, then most distinct enemy hull squares damaged. Equal scores after both comparisons are a draw. See the [timing simulations and firing rules](../lean/README.md).
 
 ## Prepare the crews
 
@@ -41,10 +41,10 @@ Resolve orders at the end of each fixed turn, or at the verdict if a hearing is 
 
 Select the first team after both teams deploy.
 
-1. Give the active team four actions.
-2. At the turn deadline, lock the crew’s orders. In spy mode, a captain who reserved an ejection action and named a suspect now opens the [one-minute judgment](spy-mode-and-playtest.md#eject-a-player).
-3. Resolve all four actions at the same time. On resolution, send one short vibration to every player phone on both crews and one chime from the active captain’s phone only. In Local mode show **Phones up** on the shared display. In Remote mode show it on each player’s phone so players can follow the cue even with vibration unavailable. Keep the chime identical on every turn and distinct from any wrench or sonar sound. Give this cue once per executed turn, including turns with passes. If judgment was called, the cue follows the verdict.
-4. Give each side its results together. For a sound report, show opposing sonar the 4 × 4 area and its depth. Keep the exact square and player hidden.
+1. Give the active crew a fresh allowance of four team actions.
+2. Lock the approved orders when the captain commits or the deadline arrives. Use the usual private confirmation in spy mode, including on a full pass. In spy mode, a captain who reserved an ejection action and named a suspect now opens the [one-minute judgment](spy-mode-and-playtest.md#eject-a-player).
+3. Resolve the committed orders together. On resolution, send one short vibration to every player phone on both crews and one chime from the active captain’s phone only. In Local mode show **Phones up** on the shared display. In Remote mode show it on each player’s phone so players can follow the cue even with vibration unavailable. Keep the chime identical on every turn and distinct from any wrench or sonar sound. Give this cue once per executed turn, including turns with passes. If judgment was called, the cue follows the verdict.
+4. Give each side its results together. For sabotage or a malfunction, play the anonymous sound for the active captain. Show the 4 × 4 area and depth to every opposing crew member. Keep the exact square and player hidden. For a pinger launch, send the reading only to the launching Sonar operator. Apply the [display timing for each clue](crew-rules.md#what-each-crew-sees), including on a full pass.
 5. Record a qualifying submarine hit privately if this was the enemy’s first turn after deliberate sabotage. If the match is still live, give the other team its turn.
 
 In spy mode, give each captain two ejections for the match. When a captain ejects a player, subtract one team action and one ejection. Allow at most one ejection on that team’s turn. Reveal the ejected player’s role and continue the match. Carry the remaining ejection count into the next turn. Apply the [station changes](spy-mode-and-playtest.md#eject-a-player) after each ejection.

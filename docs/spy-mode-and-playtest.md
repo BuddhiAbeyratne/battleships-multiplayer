@@ -21,7 +21,7 @@ Fantasy Flight Games uses a similar opening in *Mafia*. The Mafia members identi
 
 Starting in round two, each spy may sabotage once on each of their own crew’s turns. The spy chooses one station action the captain approved and the spy actually carries out that turn. Skipping a turn does not bank an extra use. The station action pays its usual cost. Sabotage costs zero additional crew actions. Passive listening alone does not qualify.
 
-Only when the active crew’s spy did not sabotage may the GM roll for an accidental malfunction on an eligible noncombat order, such as loading a bay. A malfunction is random and earns no sabotage credit. Either source produces the same anonymous sound for the captain and the same area-and-depth report for opposing Sonar.
+Only when the active crew’s spy did not sabotage may the GM roll for an accidental malfunction on an eligible noncombat order, such as loading a bay. A malfunction is random and earns no sabotage credit. Either source produces the same anonymous sound for the captain and the same area-and-depth report for the entire opposing crew.
 
 ### What can give the spy away at the table?
 
@@ -30,9 +30,9 @@ Only when the active crew’s spy did not sabotage may the GM roll for an accide
 - **Pressure to prove innocence.** Checking a neighbor’s screen or demanding a visible hold would let the captain prevent sabotage altogether. Treat private confirmation as part of play for the whole table.
 - **Only one plausible suspect.** If just one non-captain carried out an approved order, the captain can narrow the source of deliberate sabotage from the orders alone. Keep accidental malfunctions and deliberate sabotage indistinguishable in the sound, sonar report, and public turn history. In playtesting, record whether accusations cite a game clue or an observed gesture.
 
-## What the opposing sonar operator sees
+## What the opposing crew sees
 
-Opposing sonar marks one 4 × 4 area. The report gives the depth where the sound occurred. The depth is either periscope depth or dive depth.
+At resolution every opposing crew member, including the captain and Sonar operator, sees the same 4 × 4 area on their phone. The report gives the depth where the sound occurred. The depth is either periscope depth or dive depth.
 
 In this example, the sound came from one of the 16 marked squares at dive depth.
 
@@ -45,18 +45,18 @@ Dive depth
 6   X X X X
 ```
 
-Keep the report visible until the receiving crew registers its first action, then clear the marker. This display duration can be tuned in playtesting. The GM still checks all attacks resolved on that enemy turn for sabotage credit.
+Clear the marker when the receiving crew registers its first action, or when it passes its whole turn. The [pinger reading](crew-rules.md#what-each-crew-sees) has its own audience and timing. The GM still checks all attacks resolved on that enemy turn for sabotage credit.
 
 ## Eject a player
 
-Starting in round two, the active captain may name one member of their own crew and reserve one of the four actions for an ejection. Lock the other three orders before the hearing. Keep the suspect’s role hidden and give any accused player the same chance to answer.
+Starting in round two, the active captain may name one member of their own crew and reserve one of the four actions for an ejection. Lock any other approved orders before the hearing. They can cost up to three actions in total. Keep the suspect’s role hidden and give any accused player the same chance to answer.
 
 | Judgment clock | Speaker and decision |
 | --- | --- |
 | First 30 seconds | The captain names the suspect, cites the order or sound that raised suspicion, and explains the accusation. |
 | Next 30 seconds | The accused explains their actions. At the bell the captain signals **eject** or **retain**. Silence means retain. |
 
-The GM runs this separate 60-second clock only when the captain calls a hearing. Then resolve all four orders together. A confirmed ejection spends one action and one of the captain’s two ejections. Reveal whether the ejected player was a spy or loyal crew. Play continues in either case. An ejected player takes no new station or spy actions. On retention the reserved action passes and the captain keeps the ejection. A player’s locked order still resolves if they are ejected. Apply station changes for the crew’s next turn. Each captain can call at most one hearing on their turn and loses the option once both ejections are spent.
+The GM runs this separate 60-second clock only when the captain calls a hearing. Then resolve the committed orders together. A confirmed ejection spends one action and one of the captain’s two ejections. Reveal whether the ejected player was a spy or loyal crew. Play continues in either case. An ejected player takes no new station or spy actions. On retention the reserved action passes and the captain keeps the ejection. A player’s locked order still resolves if they are ejected. Apply station changes for the crew’s next turn. Each captain can call at most one hearing on their turn and loses the option once both ejections are spent.
 
 | Ejection | Change to the crew |
 | --- | --- |
@@ -89,9 +89,25 @@ Can the crew load and fire the same bay in one turn?
 
 ### What changes with the map or crew size?
 
-The timed presets specify grid sizes, convoy lengths and missile supply. Decide how to deploy the submarine relative to convoy ships at the two depths. Define the pinger report, torpedo depth selection, and map-edge effects.
+The timed presets specify grid sizes, convoy lengths and missile supply. Decide how to deploy the submarine relative to convoy ships at the two depths. Choose the pinger settings below, torpedo depth selection, and map-edge effects.
 
 Set the team size that enables Weps 2. Decide how to break a captain vote tie and how two operators confirm a joint load.
+
+### Pinger and noise playtest options
+
+The following settings are proposed for the first test. The audience and [display timing](crew-rules.md#what-each-crew-sees) are settled.
+
+| Board | Proposed pinger search at one chosen depth | Existing noise area at the actual depth |
+| --- | --- | --- |
+| 5 × 5 | 2 × 2 (4 of 25 squares) | 4 × 4 (16 of 25) |
+| 6 × 6 | 2 × 2 (4 of 36 squares) | 4 × 4 (16 of 36) |
+| 10 × 10 | 3 × 3 (9 of 100 squares) | 4 × 4 (16 of 100) |
+
+For the test, let Sonar spend one action to release a loaded pinger with captain approval. Allow a load and release from the same bay in one turn for two actions. Before committing, choose periscope or dive depth and a full patch anywhere inside the enemy grid. At resolution, return **Contact** if any enemy submarine hull square occupies that patch at the selected depth, including a damaged square. Otherwise return **Clear**. The pinger deals zero damage. Try submarine-only returns first and decide after testing whether a convoy should also produce a contact.
+
+For noise, try drawing one of the noisy submarine’s three hull squares at random after movement, then drawing a random full 4 × 4 area containing it. Use the same procedure for sabotage and malfunctions, including at edges and corners. The rest of the hull may extend outside the area.
+
+On 5 × 5, all four possible noise areas include the middle nine squares. Ask whether the actual depth changed the crew’s shot and whether the area changed its aim. A positive pinger puts at least one hull square in a patch of four. A clear reading rules out only that patch at the chosen depth.
 
 ### How does spy mode stay fair?
 

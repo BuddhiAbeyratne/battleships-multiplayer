@@ -32,7 +32,7 @@ For station changes after an ejection, see [Eject a player](spy-mode-and-playtes
 
 ## One crew turn
 
-The active crew selects orders for its four actions. The captain gives the required approvals. Once the crew commits all four actions, they take effect at the same time. Each side then receives the results it can see or hear. The other team takes its turn. Passive sonar stays on throughout.
+The captain chooses orders costing up to four team actions and can finish early, even with zero actions. Station players carry out the approved orders. Committed orders take effect together. Unused actions expire and the crew gets a fresh allowance of four next turn. Each side then receives the results it can see or hear. The other team takes its turn. Passive sonar stays on throughout.
 
 A captain who names a suspect at commitment opens a separate one-minute judgment before orders resolve. The captain has 30 seconds to accuse and the suspect has 30 seconds to answer. [Judgment and verdict](spy-mode-and-playtest.md#eject-a-player)
 
@@ -55,7 +55,7 @@ Both bays start empty. For this example, each move costs one action. Approvals c
 | Pilot | Move the submarine. |
 | Captain | Command a convoy ship to move. |
 
-Both loads and both moves take effect together. The captain hears a dropped wrench. The sound could come from either load. The spy could also have made it on purpose. The captain can use this clue when planning the crew’s next turn.
+Here the captain uses all four actions. Both loads and both moves take effect together. The captain hears a dropped wrench. The sound could come from either load. The spy could also have made it on purpose. The captain can use this clue when planning the crew’s next turn.
 
 ## Damage at each depth
 
@@ -68,4 +68,13 @@ Both loads and both moves take effect together. The captain hears a dropped wren
 
 The pilot moves the submarine. The captain commands a convoy ship to move. The movement pattern, distance, and cost still need a playtest decision.
 
-A loaded pinger is available for reconnaissance. Its release cost, range, and report still need a decision. Listening with passive sonar does not use a pinger.
+### What each crew sees
+
+| Event | Who gets the clue | How long it lasts |
+| --- | --- | --- |
+| A pinger launches | Only the launching Sonar operator sees the reading when the launch turn resolves. | When the enemy turn resolves, the original reading changes color and gains the **Last known** label, even if the enemy passed. It stays visible through planning and clears when the launching crew’s next turn resolves. A new launch then supplies a fresh reading. |
+| Sabotage or a malfunction makes a sound | The active captain hears an anonymous sound. Every player on the opposing crew, including its captain and Sonar, sees the same 4 × 4 area and depth. | The area clears when the receiving crew registers its first action, or when it passes its whole turn. |
+
+For example, Blue launches a pinger. Red can move a convoy ship on its reply. When Red’s turn resolves, Blue Sonar still sees the original reading, now marked **Last known**. Blue can consult it while planning any number of actions up to four. Even if Blue passes, the reading clears when that turn resolves.
+
+Passive listening uses no pinger. The [playtest options](spy-mode-and-playtest.md#pinger-and-noise-playtest-options) cover release cost, search area, and what can produce a contact.
