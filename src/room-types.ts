@@ -1,5 +1,5 @@
 import type { CommsAction, RadioCast } from "./comms.ts"
-import type { BoardSize, Deployment } from "./fleet.ts"
+import type { BoardSize, Deployment, Hull, Pose } from "./fleet.ts"
 export const stationNames = {
   weapons: "Weapons",
   pilot: "Pilot",
@@ -87,6 +87,14 @@ export interface OrderChoice {
   targets?: number[]
 }
 
+export interface DamageChartView {
+  hits: number[]
+  misses: number[]
+  wrecks: number[]
+  sunkHulls: (Pose & { hull: Hull })[]
+  impact?: { at: number; ageMs: number; cells: number[] }
+}
+
 export interface TurnView {
   number: number
   team: Team
@@ -95,7 +103,7 @@ export interface TurnView {
   deadline: number | null
   revision: number
   lastTurn: string | null
-  charts: Record<Team, { hits: number[]; misses: number[]; wrecks: number[] }>
+  charts: Record<Team, DamageChartView>
   orders?: { id: number; label: string }[]
   choices?: OrderChoice[]
   sonar?: string

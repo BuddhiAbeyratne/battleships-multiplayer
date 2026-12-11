@@ -10,6 +10,7 @@ import {
 } from "../src/fleet.ts"
 import {
   type CrewScore,
+  type DamageChartView,
   type Execution,
   gridLabel,
   type Member,
@@ -46,6 +47,7 @@ interface BattleFleet {
   reading: string | null
 }
 export interface Battle {
+  lastImpact?: { team: Team; at: number; cells: number[] }
   executions?: Execution[]
   playerVoices?: Record<string, Voice>
   // Opening station casts persisted by older rooms.
@@ -266,16 +268,36 @@ export function stageOrder(
   return true
 }
 
-function chart(board: Board, battle: Battle, team: Team) {
+function chart(board: Board, battle: Battle, team: Team): DamageChartView {
   const enemy = opponent(team)
   const hits: number[] = [],
     wrecks: number[] = []
+  const sunkHulls: DamageChartView["sunkHulls"] = []
   for (const [i, offsets] of battle.fleets[enemy].damage.entries()) {
-    const cells = squares(board.deployments[enemy].poses[i], fleets[board.size][i])
-    const marks = offsets.length === cells.length ? wrecks : hits
+    const pose = board.deployments[enemy].poses[i]
+    const hull = fleets[board.size][i]
+    const cells = squares(pose, hull)
+    const sunk = offsets.length === cells.length
+    if (sunk) sunkHulls.push({ hull, x: pose.x, y: pose.y, vertical: pose.vertical })
+    const marks = sunk ? wrecks : hits
     for (const offset of offsets) marks.push(cells[offset].y * board.size + cells[offset].x)
   }
-  return { hits, wrecks, misses: battle.fleets[team].misses }
+  const impact = battle.lastImpact
+  return {
+    hits,
+    wrecks,
+    sunkHulls,
+    misses: battle.fleets[team].misses,
+    ...(impact?.team === team
+      ? {
+          impact: {
+            at: impact.at,
+            ageMs: Math.max(0, Date.now() - impact.at),
+            cells: impact.cells,
+          },
+        }
+      : {}),
+  }
 }
 
 export function battleCharts(board: Board, battle: Battle): TurnView["charts"] {
@@ -345,7 +367,7 @@ export function resolveTurn(
   own.misses = []
   const orders = expired ? [] : battle.orders
   const actions: CommsAction[] = []
-  let hits = 0
+  const newHits: number[] = []
   for (const order of orders) {
     actions.push(commsAction(order.action, own.depth))
     applyOwnOrder(own, board.deployments[team].poses, order, size)
@@ -367,7 +389,7 @@ export function resolveTurn(
         contact = true
         if (action.bank !== "sonar" && !other.damage[i].includes(offset)) {
           other.damage[i].push(offset)
-          hits++
+          newHits.push(p.y * size + p.x)
         }
       }
     }
@@ -381,6 +403,8 @@ export function resolveTurn(
         " depth"
     else own.misses.push(...affected)
   }
+  const hits = newHits.length
+  battle.lastImpact = hits ? { team, at, cells: newHits } : undefined
   battle.lastTurn = expired
     ? team + " ran out of time and passed."
     : !orders.length

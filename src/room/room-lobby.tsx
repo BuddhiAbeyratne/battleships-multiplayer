@@ -28,8 +28,9 @@ import {
   teams,
 } from "../room-types"
 import { CrewRoster } from "./crew-roster"
+import { DamageCharts } from "./damage-charts"
 import { ExecutionPanel } from "./execution-panel"
-import { DamageCharts, LiveTurn } from "./live-turn"
+import { LiveTurn } from "./live-turn"
 import { SpectatorLobby } from "./spectator-lobby"
 import { TeamModePicker } from "./team-mode-picker"
 import { TurnTimerEditor } from "./turn-timer-editor"
