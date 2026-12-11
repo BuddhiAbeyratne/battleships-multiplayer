@@ -270,17 +270,26 @@ export function stageOrder(
   return true
 }
 
-function chart(board: Board, battle: Battle, team: Team): DamageChartView {
+function chart(
+  board: Board,
+  battle: Battle,
+  team: Team,
+  showDamagedHulls: boolean,
+): DamageChartView {
   const enemy = opponent(team)
   const hits: number[] = [],
     wrecks: number[] = []
   const sunkHulls: DamageChartView["sunkHulls"] = []
+  const damagedHulls: DamageChartView["sunkHulls"] = []
   for (const [i, offsets] of battle.fleets[enemy].damage.entries()) {
+    if (!offsets.length) continue
     const pose = board.deployments[enemy].poses[i]
     const hull = fleets[board.size][i]
     const cells = squares(pose, hull)
     const sunk = offsets.length === cells.length
-    if (sunk) sunkHulls.push({ hull, x: pose.x, y: pose.y, vertical: pose.vertical })
+    if (sunk) sunkHulls.push({ hull, ...pose })
+    else if (showDamagedHulls && offsets.length * 2 >= cells.length)
+      damagedHulls.push({ hull, ...pose })
     const marks = sunk ? wrecks : hits
     for (const offset of offsets) marks.push(cells[offset].y * board.size + cells[offset].x)
   }
@@ -289,6 +298,7 @@ function chart(board: Board, battle: Battle, team: Team): DamageChartView {
     hits,
     wrecks,
     sunkHulls,
+    ...(showDamagedHulls ? { damagedHulls } : {}),
     misses: battle.fleets[team].misses,
     ...(impact?.team === team
       ? {
@@ -302,8 +312,16 @@ function chart(board: Board, battle: Battle, team: Team): DamageChartView {
   }
 }
 
-export function battleCharts(board: Board, battle: Battle): TurnView["charts"] {
-  return { HMS: chart(board, battle, "HMS"), KMS: chart(board, battle, "KMS") }
+export function battleCharts(
+  board: Board,
+  battle: Battle,
+  kind: Member["kind"],
+): TurnView["charts"] {
+  const showDamagedHulls = kind === "spectator" || kind === "gm"
+  return {
+    HMS: chart(board, battle, "HMS", showDamagedHulls),
+    KMS: chart(board, battle, "KMS", showDamagedHulls),
+  }
 }
 
 function surfaceTracks(board: Board, battle: Battle, enemy: Team): SurfaceTrack[] {
@@ -363,7 +381,7 @@ export function turnView(
     deadline: battle.deadline,
     lastTurn,
     ...(member.team ? { ownDepth: battle.fleets[member.team].depth } : {}),
-    charts: battleCharts(board, battle),
+    charts: battleCharts(board, battle, member.kind),
     ...(member.kind === "player" && member.team && member.station === "sonar"
       ? { surfaceTracks: surfaceTracks(board, battle, opponent(member.team)) }
       : {}),
