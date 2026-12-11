@@ -12,9 +12,9 @@ Use **End test session** when finished. The open crew tabs become inactive, and 
 
 1. Open **Game master** and select **Local** for a shared table or **Remote** for separate locations. Select the map.
 2. Choose a 6 × 6 or 10 × 10 grid and issue the corresponding missile supply to each crew.
-3. Set the number of players per team.
+3. Choose three, four, or five players per crew. The game master and spectators do not occupy crew seats.
 4. Select a team assignment method. Share the room code. Guests join as players or spectators. When ready, assign waiting players to balanced random teams or open team selection. Late players follow the same policy. Spectators stay outside the crews.
-5. Set spy mode to on or off. In spy mode, use the [spy victory conditions](spy-mode-and-playtest.md#how-the-spy-wins).
+5. Set spy mode during room creation. Three-player crews play with it off. Four- and five-player crews can enable it. In spy mode, use the [spy victory conditions](spy-mode-and-playtest.md#how-the-spy-wins).
 
 ## Timed convoy presets
 
@@ -44,10 +44,10 @@ The turn clock is a deadline. Resolve the committed orders after confirmation or
 
 ## Prepare the crews
 
-1. Ask each team to vote for its captain.
-2. Have the other players select and lock their stations. Each crew needs Weps, Pilot, and Sonar.
+1. Each player votes for a member of their own crew in the lobby. A majority of the configured crew size elects the captain. Players can change their votes to break a tie.
+2. Once both captains are elected, flip station cards to inspect their abilities, then claim a station. A three-player captain also takes a card. Larger crews have a dedicated captain.
 3. Assign Torpedoes and Missiles to separate operators when team size permits. Otherwise one Weps operator covers both.
-4. If spy mode is on, randomly give one non-captain player on each crew the spy role in private.
+4. At match start, spy mode privately assigns one randomly selected non-captain on each crew. Players can reveal their own assignment in the room.
 5. Ask each captain to name the submarine. Assign HMS to one team at random. Assign KMS to the other team.
 6. Have each team deploy its submarine and convoy on separate squares. Check all hull segments at both depths.
 
