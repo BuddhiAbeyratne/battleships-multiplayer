@@ -20,9 +20,10 @@ function RoleCard({ id, owner, me, busy, claim }: {
   const [flipped, setFlipped] = useState(false)
   const detail = dossiers[id], name = stationNames[id]
   const yours = owner?.id === me.id
+  const descriptionId = "station-abilities-" + id
   return <article className="role-card" data-station={id} data-selected={yours}>
     <button type="button" className="card-flip" aria-pressed={flipped}
-      aria-label={flipped ? "Show " + name + " artwork" : "Read " + name + " abilities"} onClick={() => setFlipped(!flipped)}>
+      aria-label={"Read " + name + " abilities"} aria-describedby={flipped ? descriptionId : undefined} onClick={() => setFlipped(!flipped)}>
       <span className="card-leaf">
         <span className="card-face card-front" aria-hidden={flipped}>
           <span className="card-art"><img src={detail.art} alt="" /></span>
@@ -35,6 +36,7 @@ function RoleCard({ id, owner, me, busy, claim }: {
         </span>
       </span>
     </button>
+    <span id={descriptionId} className="sr-only" role="status">{flipped ? detail.info : ""}</span>
     <button type="button" className="card-claim" disabled={busy || Boolean(owner)} onClick={claim}
       aria-label={name + " · " + (owner ? "claimed by " + owner.name : "claim station")}>
       {yours ? "✓ Your station" : owner ? owner.name : "Claim " + name}
