@@ -1,10 +1,18 @@
 import { randomInt, randomUUID } from "node:crypto"
 import type { IncomingMessage, ServerResponse } from "node:http"
 import type { Plugin } from "vite"
-import type { Member, RoomView, Team, TeamMode } from "../src/room-types.ts"
+import type { Member, RoomView, Team, TeamMode, CrewScore, MatchResult } from "../src/room-types.ts"
 import { stationNames } from "../src/room-types.ts"
 
+import { fleets, lengths, startingLayout, legalLayout } from "../src/fleet.ts"
+import type { BoardSize, Deployment } from "../src/fleet.ts"
+
 interface Room {
+  size: BoardSize
+  phase: RoomView["phase"]
+  deployments: Record<Team, Deployment>
+  fixedTeams: Map<string, Team>
+  result: MatchResult | null
   code: string
   mode: TeamMode
   open: boolean
@@ -37,6 +45,29 @@ function balancedTeam(room: Room): Team {
   }
   if (difference === 0) return randomInt(2) === 0 ? "HMS" : "KMS"
   return difference < 0 ? "HMS" : "KMS"
+}
+
+function checkedScore(value: unknown, size: BoardSize): CrewScore {
+  requireValue(value && typeof value === "object" && "ships" in value && "squares" in value, 400, "Enter both convoy totals.")
+  const { ships, squares } = value
+  const sizes = fleets[size].slice(1).map(h => lengths[h]).sort((a,b) => a-b)
+  requireValue(typeof ships === "number" && Number.isInteger(ships) && ships >= 0 && ships <= sizes.length, 400, "Check the number of ships sunk.")
+  const minimum = sizes.slice(0,ships).reduce((a,b) => a+b, 0)
+  const maximum = sizes.reduce((a,b) => a+b, 0) - (sizes.length-ships)
+  requireValue(typeof squares === "number" && Number.isInteger(squares) && squares >= minimum && squares <= maximum, 400, "Damaged convoy squares must agree with ships sunk.")
+  return { ships, squares }
+}
+
+function matchResult(data: Record<string, unknown>, size: BoardSize): MatchResult {
+  const HMS = checkedScore(data.HMS,size), KMS = checkedScore(data.KMS,size)
+  const lostSub = data.lostSub
+  requireValue(lostSub === null || lostSub === "HMS" || lostSub === "KMS", 400, "Select the submarine outcome.")
+  const scores = { HMS, KMS }
+  if (lostSub) return { scores, lostSub, winner:lostSub === "HMS" ? "KMS" : "HMS", reason:"submarine" }
+  for (const reason of ["ships","squares"] as const) {
+    if (HMS[reason] !== KMS[reason]) return { scores, lostSub, winner:HMS[reason] > KMS[reason] ? "HMS" : "KMS", reason }
+  }
+  return { scores, lostSub, winner:null, reason:"draw" }
 }
 
 async function readBody(req: IncomingMessage): Promise<Record<string, unknown>> {
@@ -76,7 +107,10 @@ export function roomsPlugin(): Plugin {
           let code: string
           do { code = Array.from({ length: 6 }, () => alphabet[randomInt(alphabet.length)]).join("") } while (rooms.has(code))
           const gm: Member = { id: randomUUID(), name, kind: "gm", team: null, station: null }
-          room = { code, mode, open: false, members: new Map([[key, gm]]), touched: Date.now() }
+          const size = data.size ?? 6
+          requireValue(size === 6 || size === 10, 400, "Choose a 6 × 6 or 10 × 10 board.")
+          const deployment = () => ({ poses: startingLayout(size), revision:0, ready:false })
+          room = { code, mode, size, phase:"setup", result:null, deployments:{ HMS:deployment(), KMS:deployment() }, fixedTeams:new Map(), open: false, members: new Map([[key, gm]]), touched: Date.now() }
           rooms.set(code, room)
         }
       } else {
@@ -87,7 +121,9 @@ export function roomsPlugin(): Plugin {
           if (!room.members.has(key)) {
             const kind = data.kind
             requireValue(kind === "player" || kind === "spectator", 400, "Choose Player or Spectator.")
-            const team = kind === "player" && room.open && room.mode === "random" ? balancedTeam(room) : null
+            requireValue(room.phase === "setup" || kind === "spectator", 409, "A match is underway or finished. Join as a spectator.")
+            const fixedTeam = room.fixedTeams.get(key)
+            const team = kind === "player" && fixedTeam ? fixedTeam : kind === "player" && room.open && room.mode === "random" ? balancedTeam(room) : null
             room.members.set(key, { id: randomUUID(), name: nameOf(data.name), kind, team, station: null })
           }
         } else {
@@ -104,24 +140,54 @@ export function roomsPlugin(): Plugin {
               }
             }
           } else if (post && action === "team") {
-            requireValue(member.kind === "player" && room.open && room.mode === "choose", 403, "Team selection is unavailable.")
+            requireValue(room.phase === "setup" && member.kind === "player" && room.open && room.mode === "choose", 403, "Team selection is unavailable.")
             requireValue(data.team === "HMS" || data.team === "KMS", 400, "Select a team.")
+            const fixed = room.fixedTeams.get(key)
+            requireValue(!fixed || fixed === data.team, 409, "Your crew is locked after seeing its deployment.")
             if (member.team !== data.team) { member.team = data.team; member.station = null }
           } else if (post && action === "station") {
-            requireValue(member.kind === "player" && member.team, 403, "Join a team first.")
+            requireValue(room.phase === "setup" && member.kind === "player" && member.team, 403, "Choose a team and station before the match starts.")
             requireValue(typeof data.station === "string" && Object.hasOwn(stationNames, data.station), 400, "Choose a station.")
             const station = data.station as keyof typeof stationNames
             requireValue(![...room.members.values()].some(m => m.id !== member.id && m.team === member.team && m.station === station), 409, "Another player just claimed that station.")
+            if (station === "captain") room.fixedTeams.set(key, member.team)
+            if (member.station === "captain" && station !== "captain") room.deployments[member.team].ready = false
             member.station = station
+          } else if (post && action === "deploy") {
+            requireValue(room.phase === "setup" && member.station === "captain" && member.team, 403, "Only your captain can deploy before the match.")
+            const current = room.deployments[member.team]
+            requireValue(data.revision === current.revision, 409, "The deployment changed. Review the latest board and try again.")
+            requireValue(typeof data.ready === "boolean", 400, "Choose a deployment status.")
+            requireValue(legalLayout(room.size, data.poses), 400, "Keep every hull inside the grid and clear of other hulls.")
+            room.deployments[member.team] = { poses: data.poses.map(({x,y,vertical})=>({x,y,vertical})), ready:data.ready, revision:current.revision+1 }
+          } else if (post && action === "start") {
+            requireValue(member.kind === "gm", 403, "Only the game master can start the match.")
+            requireValue(room.phase !== "finished" && room.deployments.HMS.ready && room.deployments.KMS.ready, 409, "Both captains must lock their deployments.")
+            room.phase = "playing"
+          } else if (post && action === "finish") {
+            requireValue(member.kind === "gm", 403, "Only the game master can publish the result.")
+            requireValue(room.phase !== "setup", 409, "Start the match first.")
+            if (room.phase === "playing") {
+              room.result = matchResult(data, room.size)
+              room.phase = "finished"
+            }
           } else if (post && action === "leave") {
             if (member.kind === "gm") rooms.delete(room.code)
-            else room.members.delete(key)
+            else {
+              if (room.phase === "setup" && member.station === "captain" && member.team) room.deployments[member.team].ready = false
+              room.members.delete(key)
+            }
             res.end("{}"); return
           } else requireValue(!post && !action, 404, "Unknown room action.")
         }
       }
       room.touched = Date.now()
-      const view: RoomView = { code: room.code, mode: room.mode, open: room.open, members: [...room.members.values()], me: room.members.get(key)!.id }
+      const self = room.members.get(key)!
+      const view: RoomView = { size:room.size, phase:room.phase, result:room.result,
+        ready:{ HMS:room.deployments.HMS.ready, KMS:room.deployments.KMS.ready },
+        fixedTeam:room.fixedTeams.get(key) ?? null,
+        ...(self.station === "captain" && self.team ? { deployment:room.deployments[self.team] } : {}),
+        code: room.code, mode: room.mode, open: room.open, members: [...room.members.values()], me: room.members.get(key)!.id }
       res.end(JSON.stringify(view))
     } catch (err) {
       res.statusCode = err instanceof RequestError ? err.status : 500

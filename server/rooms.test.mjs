@@ -52,3 +52,63 @@ for (const mode of ["random", "choose"]) {
     assert.equal((await call(watcher, room)).status, 404)
   })
 }
+
+for (const size of [6,10]) {
+  test(size+" × "+size+" deployment is private, collision-free and revision checked through publication",async () => {
+    const call=roomService(), gm=guest(), red=guest(), blue=guest(), watcher=guest()
+    const path="/"+(await call(gm,"",{name:"GM",mode:"choose",size})).code
+    await call(gm,path+"/open",{mode:"choose"})
+    await call(watcher,path+"/join",{name:"Observer",kind:"spectator"})
+    for (const [key,team] of [[red,"HMS"],[blue,"KMS"]]) {
+      await call(key,path+"/join",{name:team,kind:"player"})
+      await call(key,path+"/team",{team})
+      assert.equal((await call(key,path)).deployment,undefined)
+      const captain=await call(key,path+"/station",{station:"captain"})
+      const fleet=captain.deployment.poses
+      assert.equal((await call(key,path+"/team",{team:team==="HMS"?"KMS":"HMS"})).status,409)
+      assert.equal((await call(watcher,path+"/deploy",{poses:fleet,revision:0,ready:true})).status,403)
+      for (const invalid of [[{...fleet[0],x:size},...fleet.slice(1)], [{...fleet[1]},...fleet.slice(1)]]) {
+        assert.equal((await call(key,path+"/deploy",{poses:invalid,revision:0,ready:true})).status,400)
+      }
+      assert.equal((await call(key,path+"/deploy",{poses:fleet,revision:0,ready:true})).status,200)
+      assert.equal((await call(key,path+"/deploy",{poses:fleet,revision:0,ready:false})).status,409)
+      if(key===red) assert.equal((await call(gm,path+"/start",{})).status,409)
+    }
+    for(const key of [watcher,gm]) {
+      const snapshot=await call(key,path)
+      assert.equal(snapshot.deployment,undefined)
+      assert.ok(!JSON.stringify(snapshot).includes('"poses"'))
+    }
+    assert.equal((await call(gm,path+"/start",{})).phase,"playing")
+    const payload={HMS:{ships:1,squares:6},KMS:{ships:1,squares:5},lostSub:null}
+    assert.equal((await call(red,path+"/finish",payload)).status,403)
+    assert.equal((await call(gm,path+"/finish",{...payload,HMS:{ships:2,squares:0}})).status,400)
+    const done=await call(gm,path+"/finish",payload)
+    assert.equal(done.result.reason,"squares");assert.equal(done.result.winner,"HMS")
+    assert.deepEqual((await call(gm,path+"/finish",{...payload,lostSub:"HMS"})).result,done.result)
+    assert.deepEqual((await call(watcher,path)).result,done.result)
+    assert.equal((await call(guest(),path+"/join",{name:"Late viewer",kind:"spectator"})).phase,"finished")
+  })
+}
+
+for (const [reason,HMS,KMS,lostSub,winner] of [
+  ["ships",{ships:2,squares:9},{ships:1,squares:10},null,"HMS"],
+  ["submarine",{ships:3,squares:12},{ships:0,squares:1},"HMS","KMS"],
+  ["draw",{ships:0,squares:2},{ships:0,squares:2},null,null],
+]) {
+  test("final result by "+reason,async ()=>{
+    const call=roomService(), gm=guest()
+    const path="/"+(await call(gm,"",{name:"GM",mode:"choose"})).code
+    await call(gm,path+"/open",{mode:"choose"})
+    for (const team of ["HMS","KMS"]) {
+      const key=guest()
+      await call(key,path+"/join",{name:team,kind:"player"})
+      await call(key,path+"/team",{team})
+      const {deployment}=await call(key,path+"/station",{station:"captain"})
+      await call(key,path+"/deploy",{poses:deployment.poses,ready:true,revision:0})
+    }
+    await call(gm,path+"/start",{})
+    const {result}=await call(gm,path+"/finish",{HMS,KMS,lostSub})
+    assert.equal(result.reason,reason);assert.equal(result.winner,winner)
+  })
+}
