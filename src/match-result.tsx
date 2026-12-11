@@ -94,10 +94,14 @@ export function ResultScreen({ result }: { result: MatchResult }) {
   let explanation =
     "Both crews sank the same number of ships and damaged the same number of distinct convoy squares."
   if (reason === "submarine" && lostSub) explanation = names[lostSub] + "’s submarine sank."
+  if (reason === "scuttle" && lostSub)
+    explanation = names[lostSub] + "’s captain left the match. Their submarine was scuttled."
   if (reason === "convoy" && winner) explanation = names[winner] + " sank every enemy surface ship."
   if (reason === "forfeit" && winner)
     explanation =
-      "The last member of " + names[winner === "HMS" ? "KMS" : "HMS"] + " left the match."
+      "A member of " +
+      names[winner === "HMS" ? "KMS" : "HMS"] +
+      " left the match. Their crew forfeited."
   if (reason === "ships" && winner) explanation = names[winner] + " sank more enemy convoy ships."
   if (reason === "squares" && winner)
     explanation =
@@ -113,6 +117,17 @@ export function ResultScreen({ result }: { result: MatchResult }) {
       )}
       <p>{winner ? "Crew victory" : "Final result"}</p>
       <h1>{winner ? "Congratulations, " + names[winner] + "!" : "Draw"}</h1>
+      {result.spyVictory === "crew" && (
+        <p>
+          <strong>You win as the spy with your crew.</strong>
+        </p>
+      )}
+      {result.spyVictory === "sabotage" && winner && (
+        <p>
+          <strong>You win as the spy with {names[winner]}.</strong> They hit your submarine on the
+          turn after your sabotage and went on to sink it.
+        </p>
+      )}
       <p>{explanation}</p>
       <table>
         <caption>Damage to the opposing convoy</caption>

@@ -21,17 +21,25 @@ export function ExecutionPanel({
   spectator?: { size: CrewSize; team?: Team }
   preload: string[]
 }) {
-  const timeline = useMemo(() => playbackTimeline(history), [history])
+  const [skippedThrough, setSkippedThrough] = useState(0)
+  const timeline = useMemo(
+    () => playbackTimeline(history, skippedThrough),
+    [history, skippedThrough],
+  )
+  const skipped = useMemo(
+    () => (timeline.length ? undefined : playbackTimeline(history.slice(-1))[0]),
+    [timeline, history],
+  )
   const [now, setNow] = useState(Date.now)
   const audio = useRadioAudio(timeline, audible, preload, playing)
   const log = useRef<HTMLOListElement>(null)
-  const entry = timeline.find((e) => now < e.end) ?? timeline.at(-1)
+  const entry = timeline.find((e) => now < e.end) ?? timeline.at(-1) ?? skipped
   const ownDepthChange = history.find((execution) => execution.turn === entry?.turn)?.ownDepthChange
-  const live = entry && now < entry.end
-  const beats = entry?.beats.filter((b) => b.start <= now) ?? []
+  const live = entry && entry.turn > skippedThrough && now < entry.end
+  const beats = (live ? entry.beats.filter((b) => b.start <= now) : entry?.beats) ?? []
   const current = beats.at(-1)
   const timestamp = current?.start
-  const next = entry?.beats.find((b) => b.start > now)?.start ?? (live ? entry.end : null)
+  const next = live ? (entry.beats.find((b) => b.start > now)?.start ?? entry.end) : null
   useEffect(() => {
     const sync = () => setNow(Date.now())
     const timer =
@@ -55,6 +63,15 @@ export function ExecutionPanel({
           Actions{" "}
           {spectator && <small>{(live ? entry.team : spectator.team) ?? entry?.team}</small>}
         </h2>
+        {live && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setSkippedThrough(history.at(-1)?.turn ?? 0)}
+          >
+            Skip playback
+          </Button>
+        )}
         {audible && (
           <Button variant="outline" size="sm" onClick={audio.toggle}>
             {audio.label}
@@ -89,7 +106,7 @@ export function ExecutionPanel({
   )
   return (
     <>
-      {!live && children}
+      {children}
       {(!children || entry) && playback}
     </>
   )

@@ -39,6 +39,10 @@ export interface Member {
   vote: string | null
   station: StationId | null
 }
+export function isSeatedPlayer(member: Member): member is Member & { team: Team } {
+  return member.kind === "player" && member.team !== null
+}
+
 export type PlayMode = "local" | "remote"
 export type SonarReport = "sonarContact" | "sonarNoise"
 export interface Execution {
@@ -79,10 +83,11 @@ export interface CrewScore {
   squares: number
 }
 export interface MatchResult {
+  spyVictory?: "crew" | "sabotage"
   scores: Record<Team, CrewScore>
   lostSub: Team | null
   winner: Team | null
-  reason: "submarine" | "convoy" | "ships" | "squares" | "draw" | "forfeit"
+  reason: "submarine" | "convoy" | "ships" | "squares" | "draw" | "forfeit" | "scuttle"
 }
 
 export interface OrderChoice {
@@ -94,6 +99,7 @@ export interface OrderChoice {
 type ChartHull = Pose & { hull: Hull }
 
 export interface DamageChartView {
+  noise?: NoiseClue
   hits: number[]
   misses: number[]
   wrecks: number[]
@@ -103,6 +109,14 @@ export interface DamageChartView {
 }
 
 export type Depth = "periscope" | "dive"
+
+export interface NoiseClue {
+  x: number
+  y: number
+  depth: Depth
+}
+
+export const noiseAreaSize = 4
 
 export interface SurfaceTrack {
   hull: Exclude<Hull, "submarine">

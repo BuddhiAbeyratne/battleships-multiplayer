@@ -58,7 +58,7 @@ function Permissions() {
         <Toggle
           variant="outline"
           pressed={game.pilotRequested}
-          disabled={!game.pilotRequested && !game.freeActions()}
+          disabled={game.pilotRequested ? !game.canPlot(0, 0) : !game.freeActions()}
           onPressedChange={game.requestPilot}
         >
           Request pilot move
@@ -66,7 +66,7 @@ function Permissions() {
         <Toggle
           variant="outline"
           pressed={game.depthAllowed}
-          disabled={!game.depthAllowed && !game.freeActions()}
+          disabled={game.depthAllowed ? !game.canChooseDepth(false) : !game.freeActions()}
           onPressedChange={game.requestDepth}
         >
           Allow depth change
@@ -97,8 +97,8 @@ function Convoy() {
       <Button variant="outline" disabled={disabled} onClick={() => game.moveShip(destination)}>
         Queue move
       </Button>
-      {game.convoyOrders.length > 0 && (
-        <Button variant="outline" onClick={game.undoShip}>
+      {game.convoyOrders().length > 0 && (
+        <Button variant="outline" disabled={!game.canUndoShip()} onClick={game.undoShip}>
           Undo last convoy move
         </Button>
       )}

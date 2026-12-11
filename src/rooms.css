@@ -762,6 +762,14 @@
   outline: 1px solid var(--chart-contact);
   outline-offset: -2px;
 }
+.chart-square[data-noise] {
+  box-shadow: inset 0 0 0 2px var(--chart-warning);
+}
+.noise-key {
+  margin-block: 0.25rem;
+  font-size: 0.8rem;
+  color: var(--chart-warning);
+}
 .sonar-track-key {
   margin-block: 0.25rem;
   font-size: 0.8rem;

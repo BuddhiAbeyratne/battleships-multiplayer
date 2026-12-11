@@ -10,7 +10,7 @@ import { Label } from "../components/ui/label"
 import { RadioGroup, RadioGroupItem } from "../components/ui/radio-group"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs"
 import { playModeKey, useStoredValue } from "../device-storage"
-import type { BoardSize } from "../fleet"
+import { type BoardSize, boardOptions } from "../fleet"
 import { invitedRoom, type RoomConnection, rememberName, savedName } from "../hooks/use-room"
 import type { CrewSize, TeamMode } from "../room-types"
 import { TeamModePicker } from "./team-mode-picker"
@@ -23,7 +23,7 @@ export function RoomEntry({ code, busy, error, setError, change }: RoomConnectio
   const [inputCode, setInputCode] = useState(invitedRoom)
   const [kind, setKind] = useState<"player" | "spectator">("player")
   const [mode, setMode] = useState<TeamMode>("random")
-  const [size, setSize] = useState<BoardSize>(6)
+  const [size, setSize] = useState<BoardSize>(7)
 
   const [crewSize, setCrewSize] = useState<CrewSize>(4)
   const [spyMode, setSpyMode] = useState(false)
@@ -103,10 +103,7 @@ export function RoomEntry({ code, busy, error, setError, change }: RoomConnectio
                     label="Board size"
                     value={size}
                     onChange={setSize}
-                    options={[
-                      { value: 6, label: "6 × 6" },
-                      { value: 10, label: "10 × 10" },
-                    ]}
+                    options={boardOptions}
                   />
                 </>
               ) : (

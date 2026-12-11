@@ -142,9 +142,7 @@ export function DeploymentScreen({
               >
                 Rotate placement
               </Toggle>
-              <p>
-                Tap a square to place the stern. Every hull needs its own squares at either depth.
-              </p>
+              <p>Tap a square to place the stern. Each hull needs its own squares at deployment.</p>
             </>
           )}
           <Button

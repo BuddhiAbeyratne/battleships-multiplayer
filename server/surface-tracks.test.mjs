@@ -3,7 +3,7 @@ import { test } from "node:test"
 import { fleets, lengths, squares, startingLayout } from "../src/fleet.ts"
 import { startBattle, turnView } from "./turns.ts"
 
-for (const size of [6, 10]) {
+for (const size of [6, 7, 10, 12]) {
   test(`Sonar applies the strict majority to each hull independently on the ${size} × ${size} board`, () => {
     const poses = startingLayout(size)
     const board = { size, deployments: { HMS: { poses }, KMS: { poses: startingLayout(size) } } }

@@ -87,15 +87,16 @@ function useRadioChannel(
   fail: (failed: boolean) => void,
 ) {
   const session = useRef<RadioAudio | null>(null)
+  const firstTurn = timeline[0]?.turn
   useEffect(() => {
-    if (!enabled) return
+    if (!enabled || firstTurn === undefined) return
     const audio = new RadioAudio(buffers)
     session.current = audio
     return () => {
       session.current = null
       audio.dispose()
     }
-  }, [enabled, buffers])
+  }, [enabled, buffers, firstTurn])
   useEffect(() => {
     if (enabled) session.current?.update(timeline, voice, () => fail(true))
   }, [enabled, timeline, voice, fail])

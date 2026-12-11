@@ -12,7 +12,7 @@ import type {
   Team,
   TeamMode,
 } from "../src/room-types.ts"
-import { captainsChosen, crewReady, stationsFor, teams } from "../src/room-types.ts"
+import { captainsChosen, crewReady, isSeatedPlayer, stationsFor, teams } from "../src/room-types.ts"
 
 import {
   type Battle,
@@ -30,6 +30,8 @@ import {
 export interface Room {
   playMode?: PlayMode
   battle?: Battle
+  // Persisted under its original name so running matches retain their reconnect deadlines.
+  captainAbsences?: Map<string, number>
   crewSize: CrewSize
   spyMode: boolean
   spies: Set<string>
@@ -158,8 +160,8 @@ export function createRoom(
     vote: null,
     station: null,
   }
-  const size = data.size ?? 6
-  requireValue(size === 6 || size === 10, 400, "Choose a 6 × 6 or 10 × 10 board.")
+  const size = data.size ?? 7
+  requireValue(size === 7 || size === 12, 400, "Choose a 7 × 7 or 12 × 12 board.")
   const crewSize = data.crewSize ?? 4
   requireValue(
     crewSize === 3 || crewSize === 4 || crewSize === 5,
@@ -225,6 +227,30 @@ export function expireTurns(room: Room, now: number) {
     changed = true
   }
   return changed
+}
+
+export function forfeitOnDeparture(room: Room, key: string): boolean {
+  const member = room.members.get(key)
+  if (room.phase !== "playing" || !member || !isSeatedPlayer(member)) return false
+  const team = member.team
+  const { battle } = room
+  if (battle) {
+    if (member.captain)
+      battle.fleets[team].damage[0] = Array.from({ length: lengths.submarine }, (_, i) => i)
+    battle.deadline = null
+    battle.orders = []
+  }
+  room.result = {
+    winner: opponent(team),
+    reason: member.captain ? "scuttle" : "forfeit",
+    lostSub: member.captain ? team : null,
+    scores: {
+      HMS: battle ? damageScore(room, battle, "HMS") : { ships: 0, squares: 0 },
+      KMS: battle ? damageScore(room, battle, "KMS") : { ships: 0, squares: 0 },
+    },
+  }
+  room.phase = "finished"
+  return true
 }
 
 export function applyCommand(
@@ -460,7 +486,8 @@ export function applyCommand(
         const sabotage = data.sabotage === true
         if (sabotage)
           requireValue(
-            room.spies.has(member.id) &&
+            room.spyMode &&
+              room.spies.has(member.id) &&
               battle.number >= 3 &&
               !battle.orders.some((o) => o.sabotage),
             403,
@@ -486,27 +513,18 @@ export function applyCommand(
       }
     } else if (action === "leave") {
       if (member.kind === "gm") return "closed"
+      requireValue(
+        !(isSeatedPlayer(member) && room.phase === "playing" && data.phase !== "playing"),
+        409,
+        member.captain
+          ? "Refresh the room and confirm before scuttling your submarine."
+          : "Refresh the room and confirm before forfeiting for your crew.",
+      )
       if (room.phase === "setup" && member.captain && member.team)
         room.deployments[member.team].ready = false
+      forfeitOnDeparture(room, key)
       for (const voter of room.members.values()) if (voter.vote === member.id) voter.vote = null
       room.members.delete(key)
-      if (room.phase === "playing" && room.battle && member.team && member.captain) {
-        const successor = [...room.members.values()].find((m) => m.team === member.team)
-        if (successor) successor.captain = true
-        else {
-          room.result = {
-            winner: opponent(member.team),
-            reason: "forfeit",
-            lostSub: null,
-            scores: {
-              HMS: damageScore(room, room.battle, "HMS"),
-              KMS: damageScore(room, room.battle, "KMS"),
-            },
-          }
-          room.battle.deadline = null
-          room.phase = "finished"
-        }
-      }
       return "left"
     } else throw new RequestError(404, "Unknown room action.")
   }
@@ -516,13 +534,25 @@ export function roomView(room: Room, key: string): RoomView {
   const self = room.members.get(key)
   requireValue(self, 403, "Join the room first.")
   const executions = executionHistory(room.battle, self.team)
+  const isSpy = room.spyMode && room.spies.has(self.id)
+  let result = room.result
+  if (result && isSpy && self.team) {
+    if (result.winner === self.team) result = { ...result, spyVictory: "crew" }
+    else if (
+      result.reason === "submarine" &&
+      result.lostSub === self.team &&
+      room.battle?.fleets[self.team].qualifyingSubHit &&
+      room.battle.fleets[self.team].damage[0].length === lengths.submarine
+    )
+      result = { ...result, spyVictory: "sabotage" }
+  }
   return {
     crewSize: room.crewSize,
     spyMode: room.spyMode,
-    isSpy: room.spies.has(self.id),
+    isSpy,
     size: room.size,
     phase: room.phase,
-    result: room.result,
+    result,
     ...(room.phase === "finished" && room.battle
       ? { finalCharts: battleCharts(room, room.battle, self.kind) }
       : {}),
@@ -534,7 +564,7 @@ export function roomView(room: Room, key: string): RoomView {
             room,
             room.battle,
             self,
-            room.spies.has(self.id),
+            isSpy,
             executions.at(-1)?.summary ?? room.battle.lastTurn,
           )
         : null,

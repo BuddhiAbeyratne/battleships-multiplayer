@@ -62,9 +62,10 @@ export interface RadioBeat {
   order?: number
   execute?: boolean
 }
-export function playbackTimeline(executions: Execution[]) {
+export function playbackTimeline(executions: Execution[], skippedThrough = 0) {
   let end = 0
-  return executions.map((execution) => {
+  const queued = executions.filter((execution) => execution.turn > skippedThrough)
+  return queued.map((execution) => {
     const start = Math.max(end, execution.at + 350)
     end = start
     const beats: RadioBeat[] = []

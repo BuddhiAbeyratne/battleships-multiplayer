@@ -11,7 +11,7 @@ function staffedRoom(size = 3) {
   const room = createRoom(
     "AAAAAA",
     "gm",
-    { crewSize: size, size: 10 },
+    { crewSize: size, size: 12 },
     { name: "GM", mode: "choose" },
   )
   applyCommand(room, "gm", "open", { mode: "choose" })
@@ -55,11 +55,11 @@ function clips(entry) {
 
 for (const legacy of [false, true]) {
   test(
-    "resolved turns keep each sailor’s voice across handover and reconnect" +
-      (legacy ? " in a legacy room" : ""),
+    "resolved turns keep each sailor’s voice across a reconnect" +
+      (legacy ? " in a legacy room with a vacant station" : ""),
     (t) => {
       let room = staffedRoom()
-      // Keep the handover fixture quiet; a random wrench drop adds a sonar callback.
+      // A random wrench drop would add a sonar callback.
       t.mock.method(Math, "random", () => 0.99)
       order(room, "HMSpilot", "move-0")
       order(room, "HMSweapons", "load-torpedoes")
@@ -92,11 +92,12 @@ for (const legacy of [false, true]) {
         "comms/radio-moveSub-3-leo.mp3",
       ])
       order(room, "HMSweapons", "load-missiles")
-      applyCommand(room, "HMSpilot", "leave", {})
+      // Older matches could continue with a vacant station.
+      if (legacy) room.members.delete("HMSsonar")
       room = structuredClone(room)
-      order(room, "HMSweapons", "move-0")
-      order(room, "HMSweapons", "sonar-0-dive")
-      order(room, "HMSweapons")
+      order(room, "HMSpilot", "move-0")
+      order(room, legacy ? "HMSpilot" : "HMSsonar", "sonar-0-dive")
+      order(room, "HMSpilot")
       // A resuming player and a late spectator receive the exact same queued clips and clocks.
       applyCommand(room, "HMSweapons", "join", { kind: "player", name: "Returning" })
       applyCommand(room, "observer", "join", { kind: "spectator", name: "Observer" })
@@ -105,15 +106,15 @@ for (const legacy of [false, true]) {
       assert.deepEqual(timeline.slice(0, 2), original)
       assert.equal(timeline[2].start, original[1].end)
       assert.deepEqual(clips(timeline[2]), [
-        "comms/radio-missileReady-1-ara.mp3",
+        "comms/radio-missileReady-1-rex.mp3",
         "comms/radio-aye-2-ara.mp3",
-        "comms/radio-loadMissile-3-ara.mp3",
-        "comms/radio-helmReady-3-ara.mp3",
-        "comms/radio-aye-1-ara.mp3",
-        "comms/radio-moveSub-2-ara.mp3",
-        "comms/radio-sonarReady-2-ara.mp3",
-        "comms/radio-aye-3-leo.mp3",
-        "comms/radio-ping-1-ara.mp3",
+        "comms/radio-loadMissile-3-rex.mp3",
+        "comms/radio-helmReady-3-rex.mp3",
+        "comms/radio-aye-1-rex.mp3",
+        "comms/radio-moveSub-2-rex.mp3",
+        "comms/radio-sonarReady-2-rex.mp3",
+        legacy ? "comms/radio-aye-3-rex.mp3" : "comms/radio-aye-3-leo.mp3",
+        "comms/radio-ping-1-rex.mp3",
       ])
     },
   )

@@ -1,9 +1,9 @@
 import { DurableObject } from "cloudflare:workers"
 import { createHash, randomInt } from "node:crypto"
+import { expireMatchDeadlines, nextRoomAlarm, updateCrewPresence } from "./crew-presence"
 import {
   applyCommand,
   createRoom,
-  expireTurns,
   hostSettings,
   RequestError,
   type Room,
@@ -44,6 +44,7 @@ export class MatchRoom extends DurableObject<Env> {
     const pair = new WebSocketPair()
     this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"))
     this.ctx.acceptWebSocket(pair[1], [key, client])
+    if (room.phase === "playing") await this.refreshCrewPresence()
     return new Response(null, {
       status: 101,
       webSocket: pair[0],
@@ -53,6 +54,37 @@ export class MatchRoom extends DurableObject<Env> {
 
   webSocketMessage(socket: WebSocket) {
     socket.close(1008, "Room events are receive-only.")
+  }
+
+  webSocketClose(socket: WebSocket) {
+    return this.refreshCrewPresence(socket)
+  }
+
+  webSocketError(socket: WebSocket) {
+    return this.refreshCrewPresence(socket)
+  }
+
+  private memberConnected(key: string, closing?: WebSocket) {
+    return this.ctx
+      .getWebSockets(key)
+      .some((ws) => ws !== closing && ws.readyState === WebSocket.OPEN)
+  }
+
+  private async refreshCrewPresence(closing?: WebSocket) {
+    const matchChanged = await this.ctx.storage.transaction(async (tx) => {
+      const room = await tx.get<Room>("room")
+      const expires = await tx.get<number>("expires")
+      const now = Date.now()
+      if (!room || !expires || expires <= now || room.phase !== "playing") return false
+      const advanced = expireMatchDeadlines(room, now)
+      const changed = updateCrewPresence(room, (key) => this.memberConnected(key, closing), now)
+      if (advanced || changed) {
+        await tx.put("room", room)
+        await tx.setAlarm(nextRoomAlarm(room, expires))
+      }
+      return advanced
+    })
+    if (matchChanged) this.notify("", "")
   }
 
   private notify(key: string, client: string, outcome?: "closed" | "left", crewKeys?: string[]) {
@@ -80,11 +112,11 @@ export class MatchRoom extends DurableObject<Env> {
     host?: { settings: ReturnType<typeof hostSettings>; pending: boolean },
   ) {
     try {
-      const { response, outcome, crewKeys } = await this.ctx.storage.transaction(async (tx) => {
+      const update = await this.ctx.storage.transaction(async (tx) => {
         const now = Date.now()
         const deadline = await tx.get<number>("expires")
         let room = deadline && deadline > now ? await tx.get<Room>("room") : undefined
-        const previousTurnDeadline = room?.battle?.deadline
+        const previousAlarm = room && nextRoomAlarm(room, Infinity)
         const creating = !room && host?.pending
         if (host?.pending) {
           if (room) requireValue(room.members.get(key)?.kind === "gm", 409, "Room code in use.")
@@ -95,6 +127,8 @@ export class MatchRoom extends DurableObject<Env> {
         }
         requireValue(room, 404, missing)
         if (host && !host.pending) requireValue(room.members.get(key)?.kind === "gm", 403, missing)
+        const advanced = expireMatchDeadlines(room, now)
+        let left = false
         if (action !== null) {
           const result = applyCommand(room, key, action, data, now)
           if (result === "closed") {
@@ -102,26 +136,33 @@ export class MatchRoom extends DurableObject<Env> {
             await tx.deleteAlarm()
             return { response: json({}), outcome: result } as const
           }
-          await tx.put("room", room)
-          if (result === "left") return { response: json({}), outcome: result } as const
+          left = result === "left"
         }
-        const view = roomView(room, key)
+        const presenceChanged = updateCrewPresence(room, (key) => this.memberConnected(key), now)
+        if (action !== null || advanced || presenceChanged) await tx.put("room", room)
+        const view = left ? {} : roomView(room, key)
         await tx.put("expires", now + lifetime)
-        if (creating || previousTurnDeadline !== room.battle?.deadline)
-          await tx.setAlarm(Math.min(now + lifetime, room.battle?.deadline ?? Infinity))
+        if (creating || previousAlarm !== nextRoomAlarm(room, Infinity))
+          await tx.setAlarm(nextRoomAlarm(room, now + lifetime))
         return {
           response: json(view),
+          advanced,
           // Private plan edits must not expose the number of helm orders to other seats.
           crewKeys:
-            action === "stage" || action === "undo"
+            !advanced && (action === "stage" || action === "undo")
               ? [...room.members]
                   .filter(([, member]) => member.team === room.battle?.team)
                   .map(([key]) => key)
               : undefined,
-          outcome: host?.pending && deadline && deadline <= now ? ("closed" as const) : undefined,
+          outcome: left
+            ? ("left" as const)
+            : host?.pending && deadline && deadline <= now
+              ? ("closed" as const)
+              : undefined,
         }
       })
-      if (action || outcome) this.notify(key, client, outcome, crewKeys)
+      const { response, outcome, crewKeys, advanced } = update
+      if (action || outcome || advanced) this.notify(key, client, outcome, crewKeys)
       return response
     } catch (error) {
       return failure(error)
@@ -141,9 +182,12 @@ export class MatchRoom extends DurableObject<Env> {
         return "closed"
       }
       const room = await tx.get<Room>("room")
-      const changed = room && expireTurns(room, now)
-      if (changed) await tx.put("room", room)
-      await tx.setAlarm(Math.min(expires, room?.battle?.deadline ?? Infinity))
+      const changed = room && expireMatchDeadlines(room, now)
+      if (room) {
+        const presenceChanged = updateCrewPresence(room, (key) => this.memberConnected(key), now)
+        if (changed || presenceChanged) await tx.put("room", room)
+      }
+      await tx.setAlarm(room ? nextRoomAlarm(room, expires) : expires)
       return changed ? "changed" : null
     })
     if (outcome) this.notify("", "", outcome === "closed" ? "closed" : undefined)

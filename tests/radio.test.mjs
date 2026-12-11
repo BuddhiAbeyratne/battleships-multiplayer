@@ -8,6 +8,23 @@ import { startingLayout } from "../src/fleet.ts"
 import { hearsComms, playbackTimeline } from "../src/radio-playback.ts"
 
 const cast = { captain: "rex", torpedoes: "ara", missiles: "eve", pilot: "leo", sonar: "eve" }
+test("skipping the queued radio turns lets the next turn play at its own start time", () => {
+  const history = [1, 2, 3].map((turn) => ({
+    turn,
+    team: "HMS",
+    cast,
+    actions: ["loadTorpedoes", "torpedoOne"],
+    at: turn * 1000,
+    clanks: 0,
+    summary: "Turn resolved.",
+  }))
+  const synced = playbackTimeline(history)
+  assert.ok(synced[2].start > history[2].at + 350)
+  assert.deepEqual(playbackTimeline(history.slice(0, 2), 2), [])
+  assert.deepEqual(playbackTimeline(history, 2), playbackTimeline(history.slice(2)))
+  assert.equal(playbackTimeline(history, 2)[0].start, history[2].at + 350)
+})
+
 test("radio replies have varied pauses and torpedoes fire on cue", () => {
   const execution = {
     turn: 1,

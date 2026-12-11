@@ -280,7 +280,7 @@ function sonar(readout) {
 }
 function pilot(readout) {
   const [x, y] = subPosition,
-    [dx, dy] = helm,
+    [dx, dy] = helm(),
     tx = x + dx,
     ty = y + dy
   const moved = !!(dx || dy)
@@ -304,7 +304,7 @@ function pilot(readout) {
     '">' +
     vessel("submarine", x, y) +
     "</g>" +
-    previewMove(["submarine", x, y], helm)
+    previewMove(["submarine", x, y], [dx, dy])
   )
 }
 function weaponPlot(readout) {

@@ -8,6 +8,7 @@ import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react"
 import { createRoot } from "react-dom/client"
 import { FullscreenButton } from "../components/fullscreen-button"
 import { ChoiceSelect } from "../components/ui/choice-select"
+import { boardOptions, offeredBoardSizes } from "../fleet.ts"
 import { CaptainControls } from "./captain-controls"
 import { PilotControls, SonarControls, WeaponControls } from "./crew-controls"
 import { guides } from "./guides"
@@ -27,7 +28,9 @@ const requested = launch.get("guide")
 const guided = Object.hasOwn(guides, requested)
 const initialRole = guided ? requested : "spectator"
 const room = guided && /^[A-Z2-9]{6}$/.test(launch.get("room") ?? "") ? launch.get("room") : null
-game.resetSize(launch.get("size") === "10" ? 10 : 6)
+const requestedSize = Number(launch.get("size"))
+const legacyBoard = room && [6, 10].includes(requestedSize)
+game.resetSize(legacyBoard || offeredBoardSizes.includes(requestedSize) ? requestedSize : 7)
 if (initialRole !== "spectator") game.chooseStation(initialRole)
 
 function Settings() {
@@ -43,10 +46,18 @@ function Settings() {
           label="Board"
           value={game.n}
           onChange={game.resetSize}
-          options={[
-            { label: "6 × 6", value: 6 },
-            { label: "10 × 10", value: 10 },
-          ]}
+          options={
+            legacyBoard && game.n === requestedSize
+              ? [
+                  ...boardOptions,
+                  {
+                    value: requestedSize,
+                    label: `${requestedSize} × ${requestedSize}`,
+                    disabled: true,
+                  },
+                ]
+              : boardOptions
+          }
         />
         <Label htmlFor="walkthrough-spy" className="min-h-8 cursor-pointer">
           <Checkbox

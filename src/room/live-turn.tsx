@@ -23,12 +23,14 @@ function TurnClock({ deadline }: { deadline: number }) {
 export function LiveTurn({
   turn,
   size,
+  spyMode,
   me,
   busy,
   command,
 }: {
   turn: TurnView
   size: BoardSize
+  spyMode: boolean
   me: Member
   busy: boolean
   command: (action: string, data: object) => ReturnType<RoomConnection["change"]>
@@ -141,6 +143,7 @@ export function LiveTurn({
       <DamageCharts
         size={size}
         charts={turn.charts}
+        sabotagePossible={spyMode && turn.number > 3}
         sonar={
           me.team && turn.surfaceTracks ? { team: me.team, tracks: turn.surfaceTracks } : undefined
         }

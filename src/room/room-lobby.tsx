@@ -22,6 +22,7 @@ import type { Team } from "../room-types"
 import {
   captainsChosen,
   crewReady,
+  isSeatedPlayer,
   type Member,
   type RoomView,
   type TeamMode,
@@ -79,6 +80,17 @@ export function RoomLobby({
   const captainsReady = captainsChosen(room.members)
   const crewsReady = teams.every((t) => crewReady(room.members, t, room.crewSize))
   const ownCrew = me.team ? room.members.filter((m) => m.team === me.team) : []
+  const seated = isSeatedPlayer(me)
+  const forfeiting = room.phase === "playing" && seated
+  const leaveLabel =
+    me.kind === "gm" ? "Close room" : me.captain ? "Scuttle and leave" : "Forfeit and leave"
+  const leaveTitle =
+    me.kind === "gm"
+      ? "Close this room for everyone?"
+      : me.captain
+        ? "Scuttle your submarine and leave?"
+        : "Forfeit the match for your crew?"
+  const leave = () => change(`/${code}/leave`, { phase: room.phase }, true)
   return (
     <section className="lobby">
       <header className="room-heading">
@@ -134,6 +146,7 @@ export function RoomLobby({
               key={room.turn.number}
               turn={room.turn}
               size={room.size}
+              spyMode={room.spyMode}
               me={me}
               busy={busy}
               command={(action, data) => change("/" + code + "/" + action, data)}
@@ -327,6 +340,8 @@ export function RoomLobby({
               <a
                 key={role}
                 className="tour-link"
+                target={seated ? "_blank" : undefined}
+                rel={seated ? "opener" : undefined}
                 href={
                   import.meta.env.BASE_URL +
                   "docs/board-and-sprite-plan.html" +
@@ -340,7 +355,7 @@ export function RoomLobby({
                   (room.spyMode ? "on" : "off")
                 }
               >
-                Open {role} walkthrough
+                Open {role} walkthrough{seated && " in a new tab"}
               </a>
             ))
           )}
@@ -352,38 +367,35 @@ export function RoomLobby({
             Test devices
           </Link>
         )}
-        {me.kind === "gm" && watch ? null : me.kind === "gm" ? (
+        {me.kind === "gm" && watch ? null : me.kind === "gm" || forfeiting ? (
           <AlertDialog
             onOpenChange={(open, details) => {
-              if (!open && details.returnValue === "confirm")
-                void change("/" + code + "/leave", {}, true)
+              if (!open && details.returnValue === "confirm") void leave()
             }}
           >
             <AlertDialogTrigger disabled={busy} render={<Button variant="outline" />}>
-              Close room
+              {leaveLabel}
             </AlertDialogTrigger>
 
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Close this room for everyone?</AlertDialogTitle>
+                <AlertDialogTitle>{leaveTitle}</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Everyone in the room will return to room entry.
+                  {forfeiting
+                    ? `Your crew (${me.team}) will lose the match immediately. The other crew wins.`
+                    : "Everyone in the room will return to room entry."}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
                 <AlertDialogCancel variant="destructive" value="confirm">
-                  Close room
+                  {leaveLabel}
                 </AlertDialogCancel>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
         ) : (
-          <Button
-            variant="outline"
-            disabled={busy}
-            onClick={() => change("/" + code + "/leave", {}, true)}
-          >
+          <Button variant="outline" disabled={busy} onClick={leave}>
             Leave room
           </Button>
         )}
