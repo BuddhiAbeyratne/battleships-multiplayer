@@ -1,11 +1,11 @@
 import { Link } from "@tanstack/react-router"
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import icon from "../assets/icon.svg"
 import { SignalLamp } from "./components/signal-lamp"
 import { Button } from "./components/ui/button"
-import { useStoredValue } from "./device-storage"
+import { useDocumentTitle } from "./hooks/use-document-title"
+import { useActiveSession, useTeamLamp } from "./hooks/use-testing-session"
 import type { Team } from "./room-types"
-import { lampKey, sessionKey, setTeamLamp } from "./testing-session"
 
 export function Station() {
   const [lit, setLit] = useState(false)
@@ -13,7 +13,7 @@ export function Station() {
 }
 
 export function TestStation({ session, team }: { session: string; team: string }) {
-  const active = useStoredValue(sessionKey)
+  const active = useActiveSession()
   if ((team !== "HMS" && team !== "KMS") || active !== session) {
     return (
       <main className="mx-auto max-w-xl px-6 py-12">
@@ -31,16 +31,7 @@ export function TestStation({ session, team }: { session: string; team: string }
 }
 
 function TeamStation({ session, team }: { session: string; team: Team }) {
-  const lit = useStoredValue(lampKey(session, team)) === "on"
-  const [error, setError] = useState("")
-  function toggleLamp() {
-    try {
-      setTeamLamp(session, team, !lit)
-      setError("")
-    } catch {
-      setError("The signal could not be saved. Allow site storage and try again.")
-    }
-  }
+  const { lit, error, toggleLamp } = useTeamLamp(session, team)
   return <CrewStation team={team} lit={lit} onToggle={toggleLamp} error={error} />
 }
 
@@ -56,13 +47,7 @@ function CrewStation({
   error?: string
 }) {
   const title = team ? `${team} crew station` : "Crew station"
-  useEffect(() => {
-    const previous = document.title
-    document.title = `${title} · BattleShips`
-    return () => {
-      document.title = previous
-    }
-  }, [title])
+  useDocumentTitle(`${title} · BattleShips`)
 
   return (
     <main className="mx-auto w-full max-w-xl px-6 py-12 sm:py-20">

@@ -1,8 +1,11 @@
+import { Input } from "@ui-sdk/react/input"
 import type { FormEvent } from "react"
 import { useState } from "react"
+import { Button } from "./components/ui/button"
+import { ChoiceSelect } from "./components/ui/choice-select"
 import type { CrewScore, MatchResult, Team } from "./room-types"
 
-import { teams } from "./room-types"
+import { teams as crews } from "./room-types"
 
 const names = { HMS: "HMS Petrel", KMS: "KMS Grebe" }
 export interface ResultEntry {
@@ -36,34 +39,47 @@ export function ResultForm({
         the opposing submarine or its last surface ship. Otherwise enter totals at the round limit.
       </p>
       <div className="score-pair">
-        {teams.map((team) => (
+        {crews.map((team) => (
           <fieldset key={team}>
             <legend>{names[team]}</legend>
-            <label>
+            <label htmlFor={team + "-ships"}>
               Enemy ships sunk
-              <input type="number" name={team + "ships"} min="0" max="5" step="1" required />
+              <Input
+                id={team + "-ships"}
+                type="number"
+                name={team + "ships"}
+                min="0"
+                max="5"
+                step="1"
+                required
+              />
             </label>
-            <label>
+            <label htmlFor={team + "-squares"}>
               Distinct convoy squares damaged
-              <input type="number" name={team + "squares"} min="0" step="1" required />
+              <Input
+                id={team + "-squares"}
+                type="number"
+                name={team + "squares"}
+                min="0"
+                step="1"
+                required
+              />
             </label>
           </fieldset>
         ))}
       </div>
-      <label>
-        Submarine outcome
-        <select value={lostSub} onChange={(e) => setLostSub(e.target.value as Team | "")}>
-          <option value="">Both afloat</option>
-          {teams.map((t) => (
-            <option key={t} value={t}>
-              {names[t]} sunk
-            </option>
-          ))}
-        </select>
-      </label>
-      <button type="submit" className="primary" disabled={busy}>
+      <ChoiceSelect<Team | "">
+        label="Submarine outcome"
+        value={lostSub}
+        onChange={setLostSub}
+        options={[
+          { value: "", label: "Both afloat" },
+          ...crews.map((team) => ({ value: team, label: names[team] + " sunk" })),
+        ]}
+      />
+      <Button type="submit" focusableWhenDisabled className="primary" disabled={busy}>
         Publish final result
-      </button>
+      </Button>
     </form>
   )
 }
@@ -92,7 +108,7 @@ export function ResultScreen({ result }: { result: MatchResult }) {
           </tr>
         </thead>
         <tbody>
-          {teams.map((t) => (
+          {crews.map((t) => (
             <tr key={t}>
               <th>{names[t]}</th>
               <td>{scores[t].ships}</td>

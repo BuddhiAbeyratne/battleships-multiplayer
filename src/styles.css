@@ -22,3 +22,15 @@
   color: var(--color-foreground);
   font-family: system-ui, sans-serif;
 }
+
+.radio-dot {
+  width: 1em;
+  height: 1em;
+  flex: none;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+[aria-checked="true"] > .radio-dot {
+  background: var(--color-primary);
+  box-shadow: inset 0 0 0 3px var(--color-card);
+}

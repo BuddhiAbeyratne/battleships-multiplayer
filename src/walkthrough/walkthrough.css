@@ -1,0 +1,564 @@
+/* biome-ignore-all lint/style/noDescendingSpecificity: The station panels, responsive controls and role guide have separate selector scopes. */
+body {
+  margin: 0;
+  font: 14px / 1.4 var(--font-sans, system-ui, sans-serif);
+}
+button,
+select,
+summary {
+  font: inherit;
+  cursor: pointer;
+}
+button:focus-visible,
+summary:focus-visible,
+select:focus-visible {
+  outline: 2px solid #7bb89f;
+  outline-offset: 2px;
+}
+button:disabled,
+select:disabled {
+  opacity: 0.58;
+  cursor: default;
+}
+.controls,
+.stations,
+.pair,
+.topline,
+.status,
+.bridge-head > div,
+footer,
+.settings label {
+  display: flex;
+  align-items: center;
+}
+.controls {
+  justify-content: space-between;
+  gap: 5px;
+  margin: 0 0 7px;
+}
+.stations {
+  gap: 2px;
+  flex-wrap: wrap;
+}
+.stations button,
+.settings-trigger,
+#open-display {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 7px 9px;
+  border-radius: 5px;
+}
+.stations [aria-checked="true"] {
+  background: #284a48;
+  color: #d9ece4;
+}
+.settings {
+  position: relative;
+}
+.settings-trigger {
+  font-weight: 450;
+  white-space: nowrap;
+}
+.settings-panel {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 5;
+  min-width: 145px;
+  border: 1px solid #728f90;
+  background: #182f35;
+  padding: 10px;
+  border-radius: 6px;
+}
+.settings label {
+  justify-content: space-between;
+  gap: 6px;
+}
+.layout {
+  --plot-height: var(--sea-size, 230px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.97fr);
+  grid-template-rows: auto auto auto;
+}
+.bridge-head {
+  grid-column: 1 / -1;
+}
+.bridge-head > div {
+  gap: 9px;
+}
+.bridge-head > div span {
+  font-size: 13px;
+  font-weight: 600;
+  color: #c3d6d3;
+}
+.bridge-head b {
+  color: #678584;
+  font-weight: 400;
+}
+.lamp {
+  width: 6px;
+  height: 6px;
+  background: #a5deb7;
+  border-radius: 50%;
+}
+.console,
+aside {
+  min-width: 0;
+}
+.console {
+  display: flex;
+  align-items: stretch;
+  flex-direction: column;
+  padding: 10px 14px;
+  background: #142d35;
+  border-right: 1px solid var(--line);
+}
+.console[data-tone="sonar"] {
+  background: #15332f;
+}
+.console[data-layer="dive"] {
+  background: #172b39;
+}
+.topline,
+.status {
+  font: 10px / 1.2 var(--mono);
+  color: #b6ceca;
+  justify-content: space-between;
+  gap: 6px;
+}
+.topline {
+  text-transform: uppercase;
+  letter-spacing: 0.045em;
+}
+.status {
+  margin-top: auto;
+  flex-wrap: wrap;
+}
+.status span:last-child {
+  color: var(--ink);
+}
+#plot {
+  display: block;
+  width: 100%;
+  height: var(--plot-height);
+  margin: 4px auto;
+  touch-action: manipulation;
+}
+.dived-hull {
+  filter: brightness(0.75) saturate(0.75);
+}
+aside {
+  padding: 12px 14px;
+  height: calc(var(--plot-height) + 58px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #506a68 transparent;
+}
+aside button,
+aside select,
+.depth-strip button,
+#resolve,
+#hearing button {
+  background: #203c42;
+  color: #e3efea;
+  border: 1px solid #496467;
+  padding: 5px 9px;
+  border-radius: 5px;
+  min-height: 32px;
+  font-size: 12px;
+  line-height: 1.2;
+}
+aside button:hover:enabled,
+.depth-strip button:hover:enabled {
+  border-color: #a9cbbb;
+}
+aside :is([aria-pressed="true"], [aria-checked="true"]),
+.depth-strip [aria-pressed="true"],
+#resolve,
+#fire:enabled {
+  color: #132b28;
+  background: #b5e3bf;
+  border-color: #b5e3bf;
+}
+h3,
+label.field,
+#weapon-permissions legend {
+  font-size: 12px;
+  font-weight: 650;
+  margin-bottom: 5px;
+}
+.note,
+#orders,
+.field {
+  font-size: 12px;
+}
+.note {
+  color: var(--soft);
+  line-height: 1.4;
+  margin-top: 6px;
+}
+.pair {
+  gap: 5px;
+  flex-wrap: wrap;
+}
+aside section + section:not([hidden]) {
+  margin-top: 8px;
+}
+#captain-tabs {
+  display: flex;
+  gap: 2px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 7px;
+}
+#captain-tabs button {
+  border-color: transparent;
+  background: transparent;
+  color: #aec4bf;
+  min-height: 29px;
+}
+#captain-tabs [aria-checked="true"] {
+  background: #2e4d4e;
+  color: #e6f4e5;
+}
+#weapon-permissions fieldset {
+  border: 0;
+  margin: 0 0 6px;
+  padding: 0;
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+#weapon-permissions legend {
+  font-weight: 550;
+  color: #b6ceca;
+}
+#weapon-permissions button {
+  min-height: 30px;
+}
+#captain-tabs + #intro[hidden] + section {
+  margin-top: 0;
+}
+#command h3,
+#captain h3 {
+  display: none;
+}
+.roster {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+.roster button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.roster img {
+  height: 8px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.bays {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.bays button {
+  flex: 1;
+  text-align: left;
+  padding: 8px;
+  font-weight: 650;
+}
+.bays small {
+  display: block;
+  margin-top: 4px;
+  font: 11px var(--mono);
+}
+.tube-slot {
+  display: inline-grid;
+  place-items: center;
+  float: right;
+  width: 41px;
+  height: 17px;
+  overflow: hidden;
+  margin-left: 5px;
+  border: 1px solid #607477;
+  border-radius: 10px;
+  background: #182b31;
+}
+.tube-slot img {
+  image-rendering: pixelated;
+  max-width: 36px;
+  height: 21px;
+}
+#pinger-state {
+  min-height: 27px;
+}
+#pinger-state small {
+  display: block;
+  font-weight: 400;
+  color: var(--soft);
+}
+#aim-controls {
+  margin-top: 8px;
+}
+.actions {
+  margin-top: 6px;
+}
+#orders {
+  padding-left: 17px;
+}
+.note:empty {
+  display: none;
+}
+#directions {
+  display: grid;
+  grid-template-columns: repeat(3, 40px);
+  gap: 3px;
+}
+#directions button {
+  font-size: 16px;
+  min-height: 32px;
+}
+.depth-strip {
+  order: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-top: 5px;
+}
+.depth-strip > span {
+  font: 10px var(--mono);
+  color: var(--soft);
+}
+.depth-strip button {
+  font-size: 11px;
+  min-height: 27px;
+  padding: 4px 7px;
+}
+.depth-strip svg {
+  width: 12px;
+  height: 10px;
+}
+.console:has(.depth-strip:not([hidden])) #plot {
+  height: calc(var(--plot-height) - 32px);
+}
+.signal-summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 18px 0 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.signal-summary i {
+  width: 9px;
+  height: 9px;
+  border: 1px solid #99ceae;
+  border-radius: 50%;
+}
+.signal-summary span {
+  font: 12px var(--mono);
+  color: var(--soft);
+}
+footer {
+  grid-column: 1 / -1;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding: 5px 14px;
+  font: 11px var(--mono);
+  color: #c5d8cb;
+}
+#results {
+  white-space: pre-line;
+}
+#hearing {
+  padding: 16px;
+}
+#clock {
+  font: 24px var(--mono);
+}
+#open-display {
+  margin-top: 4px;
+}
+#display-status {
+  font-size: 12px;
+}
+.phone-portrait body > .rotate-prompt {
+  display: block;
+}
+.phone-portrait body > #walkthrough {
+  display: none;
+}
+.phone-landscape body > .rotate-prompt {
+  display: none;
+}
+.phone-landscape body > #walkthrough {
+  display: block;
+}
+.phone-landscape .layout:has(footer:not([hidden])) {
+  --plot-height: calc(var(--sea-size) - 38px);
+}
+.phone-landscape .fog-chart {
+  height: calc(var(--sea-size) - 10px);
+}
+.phone-landscape .public-team {
+  padding-block: 4px;
+}
+.phone-landscape .intel-summary {
+  margin-top: 2px;
+}
+.phone-landscape .crew-id img {
+  width: 32px;
+  height: auto;
+}
+.phone-landscape .chart-key {
+  padding-block: 4px;
+}
+.phone-landscape main {
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+}
+.phone-landscape aside button,
+.phone-landscape aside select,
+.phone-landscape #resolve {
+  min-height: 40px;
+}
+@media (max-width: 600px) {
+  .stations button,
+  .settings-trigger {
+    padding: 6px;
+    font-size: 11px;
+  }
+  .console,
+  aside,
+  .public-team {
+    padding: 8px;
+  }
+  .topline,
+  .status {
+    font-size: 9px;
+  }
+}
+@media (max-width: 390px) {
+  .controls {
+    align-items: start;
+  }
+  .stations {
+    gap: 0;
+  }
+  .layout {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+  }
+  .crew-id {
+    gap: 3px;
+  }
+  .crew-id strong {
+    font-size: 13px;
+  }
+  .crew-id img {
+    width: 24px;
+    height: auto;
+  }
+  .public-team {
+    padding: 5px;
+  }
+  .chart-key {
+    gap: 5px;
+  }
+  .bridge-head > div {
+    gap: 5px;
+  }
+}
+#role-guide {
+  background: #182f35;
+  color: #e3eee9;
+  border: 1px solid #425e62;
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+}
+#role-guide h2 {
+  font-size: 17px;
+  font-weight: 680;
+}
+#role-guide p {
+  max-width: 64ch;
+  font-size: 13px;
+}
+#guide-position {
+  color: #b3c8c6;
+}
+.guide-actions {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.guide-actions button,
+#guide-open,
+#room-return {
+  border: 0;
+  border-radius: 4px;
+  padding: 6px 8px;
+  font: 600 12px system-ui;
+  background: transparent;
+  color: inherit;
+}
+#guide-next {
+  background: #264e46;
+  color: #f5fae9;
+}
+.guide-target {
+  outline: 2px solid #edc878;
+  outline-offset: -2px;
+}
+#room-return {
+  text-decoration: underline;
+}
+#guide-open {
+  margin-left: auto;
+}
+.guide-actions button:disabled {
+  opacity: 0.45;
+}
+@media (max-width: 560px) {
+  #role-guide {
+    display: block;
+  }
+  .guide-actions {
+    margin-top: 6px;
+  }
+}
+
+.settings-panel {
+  display: grid;
+  gap: 8px;
+}
+.settings button,
+.settings-panel [role="checkbox"] {
+  background: #203c42;
+  color: inherit;
+  border: 1px solid #496467;
+  border-radius: 4px;
+  padding: 5px 8px;
+}
+#hearing [aria-checked="true"],
+.depth-strip [aria-checked="true"] {
+  background: #b5e3bf;
+  color: #132b28;
+}
+
+#directions {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}

@@ -1,3 +1,5 @@
+import { Button } from "@ui-sdk/react/button"
+import { Toggle } from "@ui-sdk/react/toggle"
 import { useState } from "react"
 import missile from "../assets/sprites/missile.png"
 import pinger from "../assets/sprites/pinger.png"
@@ -54,13 +56,12 @@ function RoleCard({
   const descriptionId = "station-abilities-" + id
   return (
     <article className="role-card" data-station={id} data-selected={yours}>
-      <button
-        type="button"
+      <Toggle
         className="card-flip"
-        aria-pressed={flipped}
+        pressed={flipped}
         aria-label={"Read " + name + " abilities"}
         aria-describedby={flipped ? descriptionId : undefined}
-        onClick={() => setFlipped(!flipped)}
+        onPressedChange={setFlipped}
       >
         <span className="card-leaf">
           <span className="card-face card-front" aria-hidden={flipped}>
@@ -77,19 +78,18 @@ function RoleCard({
             <span className="card-instruction">Flip to front ↻</span>
           </span>
         </span>
-      </button>
+      </Toggle>
       <span id={descriptionId} className="sr-only" role="status">
         {flipped ? detail.info : ""}
       </span>
-      <button
-        type="button"
+      <Button
         className="card-claim"
         disabled={busy || Boolean(owner)}
         onClick={claim}
         aria-label={name + " · " + (owner ? "claimed by " + owner.name : "claim station")}
       >
         {yours ? "✓ Your station" : owner ? owner.name : "Claim " + name}
-      </button>
+      </Button>
     </article>
   )
 }

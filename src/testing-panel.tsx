@@ -1,12 +1,10 @@
 import { Link } from "@tanstack/react-router"
-import { useState } from "react"
 import { Button } from "./components/ui/button"
-import { useStoredValue } from "./device-storage"
+import { useLampState, useTestingSession } from "./hooks/use-testing-session"
 import { type Team, teams } from "./room-types"
-import { endSession, lampKey, sessionKey, startSession } from "./testing-session"
 
 function TeamRow({ session, team }: { session: string; team: Team }) {
-  const lit = useStoredValue(lampKey(session, team)) === "on"
+  const lit = useLampState(session, team)
   return (
     <li className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-3">
       <div>
@@ -34,17 +32,7 @@ function TeamRow({ session, team }: { session: string; team: Team }) {
 }
 
 export function TestingPanel() {
-  const session = useStoredValue(sessionKey)
-  const [error, setError] = useState("")
-  function toggleSession() {
-    try {
-      if (session) endSession(session)
-      else startSession()
-      setError("")
-    } catch {
-      setError("Allow site storage in this browser to use testing mode.")
-    }
-  }
+  const { session, error, toggleSession } = useTestingSession()
   return (
     <section aria-labelledby="testing-title" className="mt-8 border-t border-border pt-5">
       <h2 id="testing-title" className="text-lg font-semibold">

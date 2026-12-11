@@ -6,6 +6,11 @@ import { defineConfig } from "vite"
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), cloudflare()],
+  environments: {
+    client: {
+      build: { rolldownOptions: { input: ["index.html", "docs/board-and-sprite-plan.html"] } },
+    },
+  },
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },

@@ -92,12 +92,12 @@
   outline: 3px solid var(--color-ring);
   outline-offset: 2px;
 }
-.entry-form nav {
+.entry-tabs {
   display: flex;
   gap: 8px;
   margin-bottom: 18px;
 }
-.entry-form nav button {
+.entry-tabs button {
   border: 0;
   border-bottom: 2px solid transparent;
   border-radius: 0;
@@ -105,7 +105,7 @@
   padding: 3px 0;
   margin-right: 10px;
 }
-.entry-form nav [aria-pressed="true"] {
+.entry-tabs [aria-checked="true"] {
   border-color: var(--color-primary);
   font-weight: 650;
 }
@@ -265,7 +265,7 @@
   .entry-form {
     padding: 10px 16px;
   }
-  .entry-form nav {
+  .entry-tabs {
     margin-bottom: 5px;
   }
   .entry-form form {
@@ -310,7 +310,7 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.room-help summary {
+.room-help [data-slot="collapsible-trigger"] {
   cursor: pointer;
 }
 .room-help ol {
@@ -454,4 +454,50 @@
   .placement {
     grid-template-columns: minmax(180px, 0.8fr) minmax(200px, 1fr);
   }
+}
+
+.room-shell .choice-select {
+  font-size: 13px;
+  font-weight: 620;
+}
+.room-shell .choice-trigger {
+  background: var(--color-background);
+  font-weight: 450;
+}
+.room-shell .switch [role="radio"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 0.65);
+}
+.confirm-room {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(90vw, 25rem);
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  padding: 20px;
+}
+.confirm-room h2 {
+  font-size: 1.25rem;
+  font-weight: 650;
+}
+.confirm-room p {
+  margin: 8px 0 16px;
+}
+.confirm-room button {
+  border: 1px solid var(--color-input);
+  border-radius: 5px;
+  padding: 8px 12px;
+  margin-right: 8px;
 }

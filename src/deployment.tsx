@@ -1,9 +1,12 @@
+import { Button } from "@ui-sdk/react/button"
+import { Toggle } from "@ui-sdk/react/toggle"
 import { useState } from "react"
 import liner from "../assets/sprites/cargo-liner.png"
 import escort from "../assets/sprites/escort.png"
 import freighter from "../assets/sprites/freighter.png"
 import submarine from "../assets/sprites/submarine.png"
 import tanker from "../assets/sprites/tanker.png"
+import { ChoiceSelect } from "./components/ui/choice-select"
 import type { BoardSize, Deployment, Hull, Pose } from "./fleet"
 import { fleets, legalLayout, lengths, squares } from "./fleet"
 import type { Team } from "./room-types"
@@ -30,7 +33,7 @@ export function DeploymentScreen({
   team: Team
   deployment: Deployment
   busy: boolean
-  save: (poses: Pose[], ready: boolean) => void
+  save: (poses: Pose[], ready: boolean) => Promise<void>
   back: () => void
 }) {
   const [index, setIndex] = useState(0)
@@ -49,7 +52,7 @@ export function DeploymentScreen({
     }
     setHint("")
     setRotate(false)
-    save(draft, false)
+    return save(draft, false)
   }
   const cells = Array.from({ length: size * size }, (_, i) => ({
     x: i % size,
@@ -62,9 +65,7 @@ export function DeploymentScreen({
           <p>{team} · Captain only</p>
           <h1>Deploy fleet</h1>
         </div>
-        <button type="button" onClick={back}>
-          Back to room
-        </button>
+        <Button onClick={back}>Back to room</Button>
       </header>
       <div className="placement">
         <fieldset
@@ -78,8 +79,7 @@ export function DeploymentScreen({
             )
             const name = coordinate(x, y)
             return (
-              <button
-                type="button"
+              <Button
                 key={name}
                 disabled={fixed}
                 data-selected={here === index}
@@ -88,13 +88,13 @@ export function DeploymentScreen({
                 onClick={() => place(x, y)}
               >
                 {(x === 0 || y === 0) && <small>{name}</small>}
-              </button>
+              </Button>
             )
           })}
           <svg viewBox={"0 0 " + size * 16 + " " + size * 16} aria-hidden="true">
             {deployment.poses.map((p, i) => (
               <image
-                // biome-ignore lint/suspicious/noArrayIndexKey: The fleet slot identifies a hull throughout the match.
+                // biome-ignore lint/suspicious/noArrayIndexKey: Each slot identifies the same hull throughout deployment.
                 key={i}
                 href={sprites[types[i]]}
                 width={lengths[types[i]] * 16}
@@ -113,58 +113,52 @@ export function DeploymentScreen({
           </svg>
         </fieldset>
         <div className="placement-tools">
-          <label>
-            Ship
-            <select
-              value={index}
-              disabled={fixed}
-              onChange={(e) => {
-                setIndex(Number(e.target.value))
-                setRotate(false)
-                setHint("")
-              }}
-            >
-              {types.map((type, i) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: Hulls occupy fixed slots, including repeated ship types.
-                <option value={i} key={i}>
-                  {titles[type]} · {coordinate(deployment.poses[i].x, deployment.poses[i].y)}
-                </option>
-              ))}
-            </select>
-          </label>
+          <ChoiceSelect
+            label="Ship"
+            value={index}
+            disabled={fixed}
+            onChange={(next) => {
+              setIndex(next)
+              setRotate(false)
+              setHint("")
+            }}
+            options={types.map((type, i) => ({
+              value: i,
+              label:
+                titles[type] + " · " + coordinate(deployment.poses[i].x, deployment.poses[i].y),
+            }))}
+          />
           <p>
             {lengths[hull]} squares · {vertical ? "Vertical" : "Horizontal"}
           </p>
           {!deployment.ready && (
             <>
-              <button
-                type="button"
+              <Toggle
                 disabled={busy}
-                aria-pressed={rotate}
-                onClick={() => {
-                  setRotate(!rotate)
+                pressed={rotate}
+                onPressedChange={(next) => {
+                  setRotate(next)
                   setHint("")
                 }}
               >
                 Rotate placement
-              </button>
+              </Toggle>
               <p>
                 Tap a square to place the stern. Every hull needs its own squares at either depth.
               </p>
             </>
           )}
-          <button
-            type="button"
+          <Button
             className="primary"
             disabled={busy}
             onClick={() => {
               setRotate(false)
               setHint("")
-              save(deployment.poses, !deployment.ready)
+              return save(deployment.poses, !deployment.ready)
             }}
           >
             {deployment.ready ? "Unlock deployment" : "Lock deployment"}
-          </button>
+          </Button>
           <p role="status">
             {hint ||
               (deployment.ready
