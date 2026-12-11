@@ -1,0 +1,119 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "files": {
+    "includes": ["**", "!!docs", "!!assets", "!!lean", "!!pnpm-lock.yaml", "!!**/*.md"],
+    "ignoreUnknown": true
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 100
+  },
+  "javascript": {
+    "formatter": {
+      "semicolons": "asNeeded"
+    }
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "style": {
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "patterns": [
+              {
+                "group": [
+                  "redux",
+                  "@reduxjs/*",
+                  "react-redux",
+                  "zustand",
+                  "zustand/**",
+                  "jotai",
+                  "jotai/**",
+                  "mobx",
+                  "mobx-*",
+                  "recoil",
+                  "valtio",
+                  "valtio/**",
+                  "@tanstack/react-query"
+                ],
+                "message": "Use the server room snapshot in Rooms and React state for transient UI."
+              },
+              {
+                "group": ["**/room-client", "**/room-client.*"],
+                "message": "Only Rooms owns room I/O. Pass the snapshot and command callbacks to other components."
+              }
+            ]
+          }
+        }
+      },
+      "preset": "recommended"
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["src/**", "!src/room-client.ts", "!src/device-storage.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "localStorage": "Use the device-storage adapter for preferences and test signals.",
+                  "sessionStorage": "Room resumption and guest identity belong in room-client.",
+                  "fetch": "Send room requests through room-client and render the returned RoomView."
+                }
+              }
+            }
+          },
+          "nursery": {
+            "noJsRestrictedProperties": {
+              "level": "error",
+              "options": {
+                "entries": [
+                  {
+                    "object": "window",
+                    "property": "localStorage"
+                  },
+                  {
+                    "object": "window",
+                    "property": "sessionStorage"
+                  },
+                  {
+                    "object": "window",
+                    "property": "fetch"
+                  },
+                  {
+                    "object": "globalThis",
+                    "property": "localStorage"
+                  },
+                  {
+                    "object": "globalThis",
+                    "property": "sessionStorage"
+                  },
+                  {
+                    "object": "globalThis",
+                    "property": "fetch"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
