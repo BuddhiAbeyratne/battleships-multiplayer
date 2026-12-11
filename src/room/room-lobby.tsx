@@ -145,6 +145,7 @@ export function RoomLobby({
               key={room.turn.number}
               turn={room.turn}
               size={room.size}
+              spyMode={room.spyMode}
               me={me}
               busy={busy}
               command={(action, data) => change("/" + code + "/" + action, data)}

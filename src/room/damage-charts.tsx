@@ -45,10 +45,12 @@ function DamageChart({
   size,
   chart,
   tracks,
+  sabotagePossible,
 }: {
   team: Team
   size: BoardSize
   chart: DamageChartView
+  sabotagePossible?: boolean
   tracks?: SurfaceTrack[]
 }) {
   const axis = Array.from({ length: size }, (_, i) => i)
@@ -66,7 +68,8 @@ function DamageChart({
         </span>
         {noise && (
           <div className="noise-key">
-            Metallic clank · {gridLabel(noise.x + noise.y * size, size)}–
+            Metallic clank ({sabotagePossible ? "sabotage or malfunction" : "malfunction"}) ·{" "}
+            {gridLabel(noise.x + noise.y * size, size)}–
             {gridLabel(noise.x + noiseAreaSize - 1 + (noise.y + noiseAreaSize - 1) * size, size)} ·{" "}
             {noise.depth === "dive" ? "Dive depth" : "Periscope depth"}
           </div>
@@ -161,9 +164,11 @@ export function DamageCharts({
   size,
   charts,
   sonar,
+  sabotagePossible,
 }: {
   size: BoardSize
   charts: TurnView["charts"]
+  sabotagePossible?: boolean
   sonar?: { team: Team; tracks: SurfaceTrack[] }
 }) {
   return (
@@ -175,6 +180,7 @@ export function DamageCharts({
             team={team}
             size={size}
             chart={charts[team]}
+            sabotagePossible={sabotagePossible}
             tracks={sonar?.team === team ? sonar.tracks : undefined}
           />
         ))}
