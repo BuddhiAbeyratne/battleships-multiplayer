@@ -46,14 +46,13 @@
                   "mobx-*",
                   "recoil",
                   "valtio",
-                  "valtio/**",
-                  "@tanstack/react-query"
+                  "valtio/**"
                 ],
                 "message": "Use the server room snapshot in Rooms and React state for transient UI."
               },
               {
                 "group": ["**/room-client", "**/room-client.*"],
-                "message": "Only Rooms owns room I/O. Pass the snapshot and command callbacks to other components."
+                "message": "The room hook owns room I/O. Pass the snapshot and command callbacks to other components."
               }
             ]
           }

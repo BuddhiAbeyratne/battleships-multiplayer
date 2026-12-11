@@ -14,7 +14,9 @@ The game master chooses a 6 × 6 or 10 × 10 board. Each captain opens **Deploy 
 
 At match end the game master records convoy ships sunk, distinct enemy convoy squares damaged, and any submarine loss. The room publishes the winning crew or draw and the deciding rule to players and spectators. These totals are entered by the game master while the station walkthrough is a separate practice board.
 
-The room roster is shared across devices through the Vite development or preview server. Refreshing the same tab restores its seat. Rooms live in server memory and expire after 12 hours of inactivity. Static file hosting alone does not provide the room service.
+Each match lives in a SQLite-backed Cloudflare Durable Object. A stateless Worker routes requests by the six-character room code. Browsers send commands over HTTP and use TanStack Query to refresh their private room view every 1.5 seconds. Refreshing the same tab restores its seat. Rooms expire after 12 hours of inactivity, and closing a room as game master ends it immediately.
+
+`pnpm dev` runs the Worker and its bindings locally. State survives restarts in `.wrangler/state`. Run `pnpm test` for the room integration suite, or `pnpm build` followed by `pnpm preview` to exercise the production bundle locally. To publish that bundle to your Cloudflare account, run `pnpm exec wrangler deploy` after the build. The first deployment creates the Durable Object namespaces. Rooms from a running version of the old in-memory server end when that process stops.
 
 To try both crews on one device, start a test session from **Game master**. Open HMS and KMS in separate tabs and watch their signal lamps from the Game Master tab. [Test both crews in one browser](docs/game-master-guide.md#test-both-crews-in-one-browser).
 

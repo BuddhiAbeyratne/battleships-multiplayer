@@ -1,35 +1,39 @@
 import assert from "node:assert/strict"
 import { randomBytes } from "node:crypto"
-import { Readable } from "node:stream"
-import { test } from "node:test"
-import { roomsPlugin } from "./rooms.ts"
+import { mkdtemp, rm } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { after, before, test } from "node:test"
+import { cloudflare } from "@cloudflare/vite-plugin"
+import { createServer } from "vite"
 
-function roomService() {
-  let handle
-  roomsPlugin().configureServer({
-    middlewares: {
-      use(fn) {
-        handle = fn
-      },
-    },
+let server, origin, state
+async function start() {
+  server = await createServer({
+    configFile: false,
+    plugins: [cloudflare({ persistState: { path: state }, inspectorPort: false })],
+    server: { host: "127.0.0.1", port: 0 },
+    logLevel: "warn",
   })
-  return async (key, path, body) => {
-    const req = Readable.from(body ? [JSON.stringify(body)] : [])
-    Object.assign(req, {
-      method: body ? "POST" : "GET",
-      url: "/api/rooms" + path,
-      headers: { authorization: "Bearer " + key },
-    })
-    const response = {
-      statusCode: 200,
-      setHeader() {},
-      end(json) {
-        this.body = JSON.parse(json)
-      },
-    }
-    await handle(req, response, () => assert.fail("Missing room handler"))
-    return { status: response.statusCode, ...response.body }
-  }
+  await server.listen()
+  origin = server.resolvedUrls.local[0]
+}
+before(async () => {
+  state = await mkdtemp(join(tmpdir(), "battleships-test-"))
+  await start()
+})
+after(async () => {
+  await server?.close()
+  if (state) await rm(state, { recursive: true, force: true })
+})
+
+async function call(key, path, body) {
+  const response = await fetch(new URL("/api/rooms" + path, origin), {
+    method: body ? "POST" : "GET",
+    headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined,
+  })
+  return { status: response.status, ...(await response.json()) }
 }
 const guest = () => randomBytes(24).toString("hex")
 
@@ -58,8 +62,7 @@ async function assignStations(call, path, keys) {
 
 for (const mode of ["random", "choose"]) {
   test(mode + " room admits guests before assignment and protects reserved seats", async () => {
-    const call = roomService(),
-      gm = guest(),
+    const gm = guest(),
       watcher = guest(),
       players = Array.from({ length: 5 }, guest)
     const created = await call(gm, "", { name: "GM", mode })
@@ -100,8 +103,7 @@ for (const size of [6, 10]) {
       size +
       " deployment is private, collision-free and revision checked through publication",
     async () => {
-      const call = roomService(),
-        gm = guest(),
+      const gm = guest(),
         red = guest(),
         blue = guest(),
         watcher = guest()
@@ -189,8 +191,7 @@ for (const [reason, HMS, KMS, lostSub, winner] of [
   ["draw", { ships: 0, squares: 2 }, { ships: 0, squares: 2 }, null, null],
 ]) {
   test("final result by " + reason, async () => {
-    const call = roomService(),
-      gm = guest()
+    const gm = guest()
     const path =
       "/" + (await call(gm, "", { name: "GM", mode: "choose", crewSize: 4, spyMode: true })).code
     await call(gm, path + "/open", { mode: "choose" })
@@ -216,8 +217,7 @@ for (const [reason, HMS, KMS, lostSub, winner] of [
 }
 
 test("crew capacity, unavailable spy mode, and a captain leaving during selection", async () => {
-  const call = roomService(),
-    gm = guest()
+  const gm = guest()
   for (const settings of [{ crewSize: 2 }, { crewSize: 3, spyMode: true }, { crewSize: 6 }]) {
     assert.equal((await call(gm, "", { name: "GM", mode: "choose", ...settings })).status, 400)
   }
@@ -244,4 +244,27 @@ test("crew capacity, unavailable spy mode, and a captain leaving during selectio
   const view = await call(hms[1], path)
   assert.equal(view.members.find((m) => m.id === next).captain, true)
   assert.equal(view.members.find((m) => m.id === next).station, null)
+})
+
+test("concurrent creates share a room, which survives a runtime restart and can be closed", async () => {
+  const gm = guest(),
+    player = guest()
+  const options = { name: "GM", mode: "choose" }
+  const [first, retry] = await Promise.all([call(gm, "", options), call(gm, "", options)])
+  assert.equal(first.status, 200)
+  assert.equal(first.code, retry.code)
+  for (const invalid of [{ name: " " }, { mode: "invalid" }]) {
+    assert.equal((await call(gm, "", { ...options, ...invalid })).status, 400)
+  }
+  const path = "/" + first.code
+  const { me } = await call(player, path + "/join", { name: "Sailor", kind: "player" })
+  await server.close()
+  await start()
+  assert.equal((await call(player, path)).me, me)
+  assert.equal((await call(gm, "", options)).code, first.code)
+  assert.equal((await call(gm, path + "/leave", {})).status, 200)
+  assert.equal((await call(player, path)).status, 404)
+  const replacement = await call(gm, "", options)
+  assert.equal(replacement.status, 200)
+  assert.notEqual(replacement.code, first.code)
 })
