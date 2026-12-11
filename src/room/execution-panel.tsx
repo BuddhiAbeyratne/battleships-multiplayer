@@ -34,6 +34,7 @@ export function ExecutionPanel({
   const audio = useRadioAudio(timeline, audible, preload)
   const log = useRef<HTMLOListElement>(null)
   const entry = timeline.find((e) => now < e.end) ?? timeline.at(-1)
+  const ownDepthChange = history.find((execution) => execution.turn === entry?.turn)?.ownDepthChange
   const live = entry && now < entry.end
   const beats = entry?.beats.filter((b) => b.start <= now) ?? []
   const current = beats.at(-1)
@@ -89,7 +90,13 @@ export function ExecutionPanel({
                 </li>
               ))}
             </ol>
-            {entry.actions.length === 0 && <p>Turn passed</p>}
+            {ownDepthChange && (
+              <p>
+                Your submarine {ownDepthChange === "dive" ? "dived" : "returned to periscope depth"}
+                .
+              </p>
+            )}
+            {entry.actions.length === 0 && !ownDepthChange && <p>No orders on shared radio</p>}
           </div>
           <div className="radio-log">
             <h3>Voice comms</h3>

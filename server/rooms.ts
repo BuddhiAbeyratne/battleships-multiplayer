@@ -18,6 +18,7 @@ import {
   type Battle,
   battleCharts,
   damageScore,
+  executionHistory,
   opponent,
   resolveTurn,
   roundLimit,
@@ -514,6 +515,7 @@ export function applyCommand(
 export function roomView(room: Room, key: string): RoomView {
   const self = room.members.get(key)
   requireValue(self, 403, "Join the room first.")
+  const executions = executionHistory(room.battle, self.team)
   return {
     crewSize: room.crewSize,
     spyMode: room.spyMode,
@@ -525,10 +527,16 @@ export function roomView(room: Room, key: string): RoomView {
       ? { finalCharts: battleCharts(room, room.battle) }
       : {}),
     playMode: room.playMode ?? "local",
-    executions: room.battle?.executions ?? [],
+    executions,
     turn:
       room.phase === "playing" && room.battle
-        ? turnView(room, room.battle, self, room.spies.has(self.id))
+        ? turnView(
+            room,
+            room.battle,
+            self,
+            room.spies.has(self.id),
+            executions.at(-1)?.summary ?? room.battle.lastTurn,
+          )
         : null,
     ready: { HMS: room.deployments.HMS.ready, KMS: room.deployments.KMS.ready },
     fixedTeam: room.fixedTeams.get(key) ?? null,

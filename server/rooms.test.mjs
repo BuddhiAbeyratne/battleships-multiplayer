@@ -1,11 +1,13 @@
 import assert from "node:assert/strict"
 import { randomBytes } from "node:crypto"
+import { once } from "node:events"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { after, before, test } from "node:test"
 import { cloudflare } from "@cloudflare/vite-plugin"
 import { createServer } from "vite"
+import { playbackTimeline } from "../src/radio-playback.ts"
 
 let server, origin, state
 async function start() {
@@ -319,14 +321,14 @@ test("concurrent creates share a room, which survives a runtime restart and can 
   assert.notEqual(replacement.code, first.code)
 })
 
-async function readyMatch() {
+async function readyMatch(crewSize = 3, size = 6) {
   const gm = guest(),
     watcher = guest()
-  const path = "/" + (await call(gm, "", { name: "Observer", mode: "choose", crewSize: 3 })).code
+  const path = "/" + (await call(gm, "", { name: "Observer", mode: "choose", crewSize, size })).code
   await call(gm, path + "/open", { mode: "choose" })
   await call(watcher, path + "/join", { name: "Watch", kind: "spectator" })
-  const hms = await staffCrew(call, path, "HMS", 3),
-    kms = await staffCrew(call, path, "KMS", 3)
+  const hms = await staffCrew(call, path, "HMS", crewSize),
+    kms = await staffCrew(call, path, "KMS", crewSize)
   for (const crew of [hms, kms]) {
     await assignStations(call, path, crew)
     const { deployment } = await call(crew[0], path)
@@ -394,6 +396,152 @@ test("active captain submits the reviewed station orders exactly once and wins l
   assert.equal(spectator.turn, null)
 })
 
+test("live depth orders resolve once and only the crew sees the direction", async () => {
+  const { gm, path, hms, kms, watcher } = await readyMatch(4, 10)
+  await call(gm, path + "/start", {})
+  const [captain, pilot, sonar] = hms
+  const depthChoice = (turn) => turn.choices?.find((choice) => choice.id === "depth")
+  for (const [turn, from, to, label, cue] of [
+    [1, "periscope", "dive", "Dive", "dive"],
+    [3, "dive", "periscope", "Return to periscope depth", "rise"],
+  ]) {
+    const stage = { turn, revision: 0, choice: "depth", target: null }
+    const before = (await call(pilot, path)).turn
+    assert.equal(before.ownDepth, from)
+    assert.equal(depthChoice(before).label, label)
+    assert.equal(depthChoice((await call(sonar, path)).turn), undefined)
+    if (turn === 3) {
+      assert.equal((await call(pilot, path + "/stage", { ...stage, turn: 1 })).status, 409)
+      assert.equal((await call(captain, path + "/submit", { turn: 1, revision: 4 })).status, 409)
+    }
+    const queued = await call(pilot, path + "/stage", stage)
+    assert.equal(queued.turn.ownDepth, from)
+    assert.deepEqual(
+      queued.turn.orders.map((order) => order.label),
+      [label],
+    )
+    assert.equal(depthChoice(queued.turn), undefined)
+    assert.equal((await call(pilot, path + "/stage", stage)).status, 409)
+    assert.equal((await call(captain, path + "/stage", { ...stage, revision: 1 })).status, 400)
+    assert.equal((await call(captain, path + "/submit", { turn, revision: 0 })).status, 409)
+
+    const undo = await call(captain, path + "/undo", { turn, revision: 1 })
+    assert.equal(undo.turn.ownDepth, from)
+    assert.equal(depthChoice(undo.turn).label, label)
+    await call(pilot, path + "/stage", { ...stage, revision: 2 })
+    let revision = 3
+    // Only the actual course change goes on shared radio.
+    if (turn === 1) {
+      const move = before.choices.find((choice) => choice.id === "move-0")
+      const moved = await call(pilot, path + "/stage", {
+        turn,
+        revision,
+        choice: move.id,
+        target: move.targets[0],
+      })
+      revision = moved.turn.revision
+    }
+    for (const key of [kms[1], gm, watcher]) {
+      const waiting = (await call(key, path)).turn
+      assert.equal(waiting.ownDepth, key === kms[1] ? "periscope" : undefined)
+      assert.equal(waiting.orders, undefined)
+      assert.equal(waiting.revision, undefined)
+    }
+
+    const submit = { turn, revision }
+    const committed = await call(captain, path + "/submit", submit)
+    assert.equal(committed.turn.ownDepth, to)
+    assert.equal((await call(captain, path + "/submit", submit)).status, 403)
+    const crew = await call(sonar, path)
+    assert.equal(crew.turn.ownDepth, to)
+    const crewReplay = playbackTimeline(crew.executions)
+    assert.equal(crew.executions.at(-1).ownDepthChange, cue)
+    for (const key of [kms[1], gm, watcher]) {
+      const view = await call(key, path)
+      assert.equal(view.turn.ownDepth, key === kms[1] ? "periscope" : undefined)
+      for (const entry of view.executions.filter((entry) => entry.team === "HMS")) {
+        assert.equal(entry.ownDepthChange, undefined)
+        assert.deepEqual(entry.actions, entry.turn === 1 ? ["moveSub"] : [])
+        assert.equal(
+          entry.summary,
+          entry.turn === 1 ? "HMS reported 1 order · 0 new hits." : "HMS ended its turn.",
+        )
+      }
+      assert.equal(view.turn.lastTurn, view.executions.at(-1).summary)
+      const sharedReplay = playbackTimeline(view.executions)
+      assert.deepEqual(sharedReplay, crewReplay)
+      assert.doesNotMatch(JSON.stringify(sharedReplay), /radio-(dive|rise)-/)
+    }
+    if (turn === 1) {
+      const { x, y } = committed.deployment.poses[0]
+      const target = y * 10 + x
+      await call(kms[0], path + "/stage", {
+        turn: 2,
+        revision: 0,
+        choice: "load-torpedoes",
+        target: null,
+      })
+      await call(kms[0], path + "/stage", {
+        turn: 2,
+        revision: 1,
+        choice: "torpedoes-0-dive",
+        target,
+      })
+      const hit = await call(kms[0], path + "/submit", { turn: 2, revision: 2 })
+      assert.deepEqual(hit.turn.charts.KMS.hits, [target])
+    } else {
+      assert.deepEqual(committed.turn.charts.KMS.hits, before.charts.KMS.hits)
+      await call(kms[0], path + "/submit", { turn: 4, revision: 0 })
+    }
+  }
+  assert.equal(depthChoice((await call(pilot, path)).turn).label, "Dive")
+})
+
+test("only the crew gets depth plan notifications before submission", {
+  timeout: 15000,
+}, async (t) => {
+  const { gm, path, hms, watcher } = await readyMatch()
+  await call(gm, path + "/start", {})
+  const url = new URL("/api/rooms" + path + "/events", origin)
+  url.protocol = "ws:"
+  const sockets = await Promise.all(
+    [hms[1], watcher].map(async (key) => {
+      const socket = new WebSocket(url, [
+        "room-events",
+        `guest.${key}.${randomBytes(16).toString("hex")}`,
+      ])
+      t.after(() => socket.close())
+      await once(socket, "open")
+      const messages = []
+      socket.addEventListener("message", (event) => messages.push(event.data))
+      return { socket, messages }
+    }),
+  )
+  const staged = await call(hms[0], path + "/stage", {
+    turn: 1,
+    revision: 0,
+    choice: "depth",
+    target: null,
+  })
+  assert.equal(staged.status, 200)
+  const undone = await call(hms[0], path + "/undo", { turn: 1, revision: 1 })
+  assert.equal(undone.status, 200)
+  const passed = await call(hms[0], path + "/submit", { turn: 1, revision: 2 })
+  assert.equal(passed.status, 200)
+  for (const { socket, messages } of sockets) {
+    const pong = new Promise((resolve) =>
+      socket.addEventListener("message", (event) => {
+        if (event.data === "pong") resolve()
+      }),
+    )
+    socket.send("ping")
+    await pong
+    assert.equal(messages.at(-1), "pong")
+  }
+  assert.deepEqual(sockets[0].messages, ["room-changed", "room-changed", "room-changed", "pong"])
+  assert.deepEqual(sockets[1].messages, ["room-changed", "pong"])
+})
+
 test("a live crew inherits command and forfeits only when its last member leaves", async () => {
   const { gm, watcher, path, hms } = await readyMatch()
   await call(gm, path + "/start", {})
@@ -449,6 +597,8 @@ test("server alarm passes an expired turn and notifies the watching game master"
   assert.equal(view.turn.number, 2)
   assert.ok(view.turn.deadline > started.turn.deadline)
   assert.match(view.turn.lastTurn, /KMS ran out of time/)
+  assert.equal((await call(kms[0], path)).turn.ownDepth, "periscope")
+  assert.deepEqual(view.executions.at(-1).actions, [])
   assert.equal((await call(kms[0], path + "/submit", { turn: 1, revision: 1 })).status, 403)
   await call(gm, path + "/leave", {})
 })

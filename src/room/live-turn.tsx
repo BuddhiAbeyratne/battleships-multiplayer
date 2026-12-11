@@ -50,6 +50,9 @@ export function LiveTurn({
         </div>
         {turn.deadline !== null && <TurnClock deadline={turn.deadline} />}
       </div>
+      {turn.ownDepth && (
+        <p>Your submarine · {turn.ownDepth === "dive" ? "Dive depth" : "Periscope depth"}</p>
+      )}
       {turn.lastTurn && <p role="status">{turn.lastTurn}</p>}
       {me.team === turn.team && (
         <section className="turn-plan">
