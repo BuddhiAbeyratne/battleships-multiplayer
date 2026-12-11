@@ -7,7 +7,14 @@ import grebe from "../../assets/sprites/kms-pennant.png"
 import submarine from "../../assets/sprites/submarine-wreck.png"
 import tanker from "../../assets/sprites/tanker-wreck.png"
 import { type BoardSize, type Hull, lengths } from "../fleet"
-import { type DamageChartView, type Team, type TurnView, teams } from "../room-types"
+import {
+  type DamageChartView,
+  gridLabel,
+  type SurfaceTrack,
+  type Team,
+  type TurnView,
+  teams,
+} from "../room-types"
 
 const wreckArt: Record<Hull, string> = {
   "cargo-liner": cargo,
@@ -35,10 +42,12 @@ function DamageChart({
   team,
   size,
   chart,
+  tracks,
 }: {
   team: Team
   size: BoardSize
   chart: DamageChartView
+  tracks?: SurfaceTrack[]
 }) {
   const axis = Array.from({ length: size }, (_, i) => i)
   const hms = team === "HMS"
@@ -52,6 +61,19 @@ function DamageChart({
             <small>Fire on {hms ? "KMS" : "HMS"} waters</small>
           </span>
         </span>
+        {!!tracks?.length && (
+          <div className="sonar-track-key">
+            Private Sonar tracks
+            <ul>
+              {tracks.map(({ hull, cells }) => (
+                <li key={cells[0]}>
+                  {hull.replace("-", " ")} · {gridLabel(cells[0], size)}–
+                  {gridLabel(cells[cells.length - 1], size)}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </caption>
       <thead>
         <tr>
@@ -69,6 +91,7 @@ function DamageChart({
             <th scope="row">{y + 1}</th>
             {axis.map((x) => {
               const cell = x + y * size
+              const track = tracks?.find(({ cells }) => cells.includes(cell))
               const wreck = chart.sunkHulls.find((w) => w.x === x && w.y === y)
               const mark = chart.wrecks.includes(cell)
                 ? "Wreck"
@@ -79,7 +102,7 @@ function DamageChart({
                     : "Fog"
               return (
                 <td key={x} data-mark={mark}>
-                  <div className="chart-square">
+                  <div className="chart-square" data-tracked={track ? true : undefined}>
                     {wreck && (
                       <img
                         className="chart-wreck"
@@ -94,7 +117,10 @@ function DamageChart({
                     {chart.impact?.cells.includes(cell) && (
                       <ImpactRing key={chart.impact.at} ageMs={chart.impact.ageMs} />
                     )}
-                    <span className="sr-only">{wreck ? "Sunk " + wreck.hull : mark}</span>
+                    <span className="sr-only">
+                      {track && `Tracked ${track.hull.replace("-", " ")}. `}
+                      {wreck ? "Sunk " + wreck.hull : (!track || mark !== "Fog") && mark}
+                    </span>
                   </div>
                 </td>
               )
@@ -106,12 +132,26 @@ function DamageChart({
   )
 }
 
-export function DamageCharts({ size, charts }: { size: BoardSize; charts: TurnView["charts"] }) {
+export function DamageCharts({
+  size,
+  charts,
+  sonar,
+}: {
+  size: BoardSize
+  charts: TurnView["charts"]
+  sonar?: { team: Team; tracks: SurfaceTrack[] }
+}) {
   return (
     <div className="damage-plots">
       <div className="turn-charts">
         {teams.map((team) => (
-          <DamageChart key={team} team={team} size={size} chart={charts[team]} />
+          <DamageChart
+            key={team}
+            team={team}
+            size={size}
+            chart={charts[team]}
+            tracks={sonar?.team === team ? sonar.tracks : undefined}
+          />
         ))}
       </div>
       <div className="chart-key">

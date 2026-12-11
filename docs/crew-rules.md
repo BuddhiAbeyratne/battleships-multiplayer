@@ -80,7 +80,7 @@ The submarine and convoy occupy separate grid squares at both depths during depl
 
 Sonar chooses one depth and a full patch anywhere on the enemy board. Use 2 × 2 on the 6 × 6 board and 3 × 3 on the 10 × 10 board. At resolution, return **Contact** if the patch contains any enemy submarine square at that depth, otherwise **No contact**. The pinger deals zero damage. Listening with passive sonar does not use a pinger.
 
-Sonar damage tracks follow wounded squares when the target moves. Wrecks remain visible.
+Once your crew hits more than half of an enemy surface ship’s distinct hull squares, your Sonar operator sees its full footprint. The track follows the ship each time a move resolves and lasts until it becomes a public wreck. Repeat hits on the same hull square count once, even after a move. Submarines stay hidden from this tracking system.
 
 ### What each crew sees
 

@@ -98,6 +98,11 @@ export interface DamageChartView {
 
 export type Depth = "periscope" | "dive"
 
+export interface SurfaceTrack {
+  hull: Exclude<Hull, "submarine">
+  cells: number[]
+}
+
 export interface TurnView {
   ownDepth?: Depth
   number: number
@@ -112,6 +117,7 @@ export interface TurnView {
   choices?: OrderChoice[]
   sonar?: string
   spectatorSonar?: { team: Team; reading: string; lastKnown: boolean }[]
+  surfaceTracks?: SurfaceTrack[]
   canSabotage?: boolean
 }
 
