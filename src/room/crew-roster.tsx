@@ -72,6 +72,7 @@ export function CrewRoster({
                 me.kind === "player" &&
                 me.team !== team && (
                   <Button
+                    variant="secondary"
                     disabled={busy || crew.length >= room.crewSize}
                     onClick={() => onJoin(team)}
                   >

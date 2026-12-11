@@ -1,8 +1,9 @@
 import { Link } from "@tanstack/react-router"
-import { Radio, RadioGroup } from "@ui-sdk/react/radio"
 import { useState } from "react"
 import icon from "../assets/icon.svg"
 import { Button } from "./components/ui/button"
+import { Label } from "./components/ui/label"
+import { RadioGroup, RadioGroupItem } from "./components/ui/radio-group"
 import { useStoredValue, writeDeviceValue } from "./device-storage"
 import { useDocumentTitle } from "./hooks/use-document-title"
 import { TestingPanel } from "./testing-panel"
@@ -66,19 +67,19 @@ export function GameMaster() {
           }}
         >
           {(["local", "remote"] as const).map((option) => (
-            <Radio
+            <Label
               key={option}
-              value={option}
-              className="text-left flex cursor-pointer items-center gap-3 rounded-lg border border-border bg-card p-4 aria-checked:border-primary aria-checked:bg-secondary"
+              htmlFor={`play-${option}`}
+              className="text-left flex cursor-pointer items-center gap-3 rounded-lg border border-border bg-card p-4 has-aria-checked:border-primary has-aria-checked:bg-secondary"
             >
-              <span className="radio-dot" aria-hidden="true" />
+              <RadioGroupItem id={`play-${option}`} value={option} />
               <span>
                 <strong className="block">{option === "local" ? "Local" : "Remote"}</strong>
                 <span className="text-sm">
                   {option === "local" ? "Around one table" : "In separate locations"}
                 </span>
               </span>
-            </Radio>
+            </Label>
           ))}
         </RadioGroup>
         <p role="status" className="mt-2 text-sm">

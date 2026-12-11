@@ -1,8 +1,8 @@
-import { Button } from "@ui-sdk/react/button"
 import { SegmentedControl, SegmentedControlItem } from "@ui-sdk/react/segmented-control"
-import { Toggle } from "@ui-sdk/react/toggle"
 import { useState } from "react"
+import { Button } from "../components/ui/button"
 import { ChoiceSelect } from "../components/ui/choice-select"
+import { Toggle } from "../components/ui/toggle"
 import * as game from "./practice-game"
 import { coord, hulls, stations, vesselName } from "./scenario"
 import { sprite } from "./sprites"
@@ -19,6 +19,7 @@ function Permissions() {
                 {stations[system][0]} · {bank.filter((t) => t.loaded).length}/{bank.length} loaded
               </legend>
               <Toggle
+                variant="outline"
                 pressed={game.loadAllowed[system]}
                 disabled={!game.permissionAvailable(system, -1)}
                 aria-label={stations[system][0] + " · allow load"}
@@ -28,6 +29,7 @@ function Permissions() {
               </Toggle>
               {bank.map((tube, i) => (
                 <Toggle
+                  variant="outline"
                   // biome-ignore lint/suspicious/noArrayIndexKey: Tube numbers are the fixed permission identifiers.
                   key={i}
                   pressed={tube.fireAllowed}
@@ -54,6 +56,7 @@ function Permissions() {
       </div>
       <div className="pair">
         <Toggle
+          variant="outline"
           pressed={game.pilotRequested}
           disabled={!game.pilotRequested && !game.freeActions()}
           onPressedChange={game.requestPilot}
@@ -61,6 +64,7 @@ function Permissions() {
           Request pilot move
         </Toggle>
         <Toggle
+          variant="outline"
           pressed={game.depthAllowed}
           disabled={!game.depthAllowed && !game.freeActions()}
           onPressedChange={game.requestDepth}
@@ -90,11 +94,13 @@ function Convoy() {
         options={options}
         onChange={setChosen}
       />
-      <Button disabled={disabled} onClick={() => game.moveShip(destination)}>
+      <Button variant="outline" disabled={disabled} onClick={() => game.moveShip(destination)}>
         Queue move
       </Button>
       {game.convoyOrders.length > 0 && (
-        <Button onClick={game.undoShip}>Undo last convoy move</Button>
+        <Button variant="outline" onClick={game.undoShip}>
+          Undo last convoy move
+        </Button>
       )}
       <SegmentedControl
         className="roster"
@@ -132,6 +138,7 @@ function Orders() {
         {game.results}
       </p>
       <Toggle
+        variant="outline"
         pressed={reserved}
         disabled={
           !reserved &&

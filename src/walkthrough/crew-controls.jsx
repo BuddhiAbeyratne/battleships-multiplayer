@@ -1,5 +1,5 @@
-import { Button } from "@ui-sdk/react/button"
 import { SegmentedControl, SegmentedControlItem } from "@ui-sdk/react/segmented-control"
+import { Button } from "../components/ui/button"
 import { ChoiceSelect } from "../components/ui/choice-select"
 import * as game from "./practice-game"
 import { coord, depthLabel, directions, letter, presets } from "./scenario"
@@ -43,7 +43,11 @@ export function SonarControls() {
         </Tube>
       </h3>
       {!tube.loaded && (
-        <Button disabled={!game.loadAllowed.sonar || tube.firing} onClick={game.loadPinger}>
+        <Button
+          variant="outline"
+          disabled={!game.loadAllowed.sonar || tube.firing}
+          onClick={game.loadPinger}
+        >
           {tube.loading ? "Cancel load" : "Load pinger · 1 action"}
         </Button>
       )}
@@ -58,7 +62,11 @@ export function SonarControls() {
               value ? game.selectPing(...value.split(",").map(Number)) : game.clearPatch()
             }
           />
-          <Button disabled={!tube.fireAllowed || tube.x === null} onClick={game.releasePinger}>
+          <Button
+            variant="outline"
+            disabled={!tube.fireAllowed || tube.x === null}
+            onClick={game.releasePinger}
+          >
             {tube.firing ? "Cancel release" : "Release pinger · 1 action"}
           </Button>
         </div>
@@ -146,6 +154,7 @@ export function WeaponControls() {
       </SegmentedControl>
       {(queued || bank.some((t) => !t.loaded && !t.loading)) && (
         <Button
+          variant="outline"
           disabled={
             queued
               ? bank.some((t) => t.loading && t.firing)
@@ -186,7 +195,11 @@ export function WeaponControls() {
             ))}
           </div>
           <div className="actions pair">
-            <Button disabled={!game.footprint(tube) || !aimable} onClick={game.armWeapon}>
+            <Button
+              variant="outline"
+              disabled={!game.footprint(tube) || !aimable}
+              onClick={game.armWeapon}
+            >
               {tube.armed ? "Disarm tube" : "Arm tube"}
             </Button>
             <Button
@@ -211,10 +224,15 @@ export function PilotControls() {
     <section id="helm-controls">
       <h3 id="depth-heading">Boat · {depthLabel(game.stationDepth.pilot)}</h3>
       <div className="pair">
-        <Button aria-pressed={!game.pendingDepth} onClick={() => game.choosePilotDepth(false)}>
+        <Button
+          variant="outline"
+          aria-pressed={!game.pendingDepth}
+          onClick={() => game.choosePilotDepth(false)}
+        >
           Hold depth
         </Button>
         <Button
+          variant="outline"
           aria-pressed={!!game.pendingDepth}
           disabled={!game.depthAllowed}
           onClick={() => game.choosePilotDepth(true)}
@@ -233,6 +251,7 @@ export function PilotControls() {
       <fieldset id="directions" aria-label="Movement directions">
         {directions.map(([name, arrow, dx, dy]) => (
           <Button
+            variant="outline"
             key={name}
             style={{ gridColumn: dx + 2, gridRow: dy + 2 }}
             aria-label={name}
@@ -249,7 +268,11 @@ export function PilotControls() {
           ? "Move authorized · one square."
           : "Awaiting the captain’s move request."}
       </p>
-      {game.helm.some(Boolean) && <Button onClick={game.clearHelm}>Clear move</Button>}
+      {game.helm.some(Boolean) && (
+        <Button variant="outline" onClick={game.clearHelm}>
+          Clear move
+        </Button>
+      )}
     </section>
   )
 }

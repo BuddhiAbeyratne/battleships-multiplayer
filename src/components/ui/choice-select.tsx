@@ -1,13 +1,13 @@
+import { useId } from "react"
+import { Label } from "./label"
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
-  SelectLabel,
   SelectTrigger,
   SelectValue,
-} from "@ui-sdk/react/select"
-import { useId } from "react"
-import "./choice-select.css"
+} from "./select"
 
 type Choice<T> = { value: T; label: string; disabled?: boolean }
 
@@ -28,9 +28,10 @@ export function ChoiceSelect<T extends string | number>({
   disabled?: boolean
   placeholder?: string
 }) {
+  const triggerId = useId()
   const labelId = useId()
   return (
-    <div className="choice-select">
+    <div className="grid min-w-0 gap-1.5">
       <Select<T>
         items={options}
         value={value}
@@ -39,24 +40,20 @@ export function ChoiceSelect<T extends string | number>({
           if (next !== null) onChange(next)
         }}
       >
-        <SelectLabel id={labelId} className={hideLabel ? "choice-hidden-label" : undefined}>
+        <Label id={labelId} htmlFor={triggerId} className={hideLabel ? "sr-only" : undefined}>
           {label}
-        </SelectLabel>
-        <SelectTrigger className="choice-trigger" aria-labelledby={labelId}>
+        </Label>
+        <SelectTrigger aria-labelledby={labelId} id={triggerId} className="min-h-10 w-full min-w-0">
           <SelectValue placeholder={placeholder} />
-          <span aria-hidden="true">▾</span>
         </SelectTrigger>
-        <SelectContent className="choice-popup" sideOffset={4} alignItemWithTrigger={false}>
-          {options.map((option) => (
-            <SelectItem
-              key={option.value}
-              value={option.value}
-              disabled={option.disabled}
-              className="choice-option"
-            >
-              {option.label}
-            </SelectItem>
-          ))}
+        <SelectContent align="start" alignItemWithTrigger={false}>
+          <SelectGroup>
+            {options.map((option) => (
+              <SelectItem key={option.value} value={option.value} disabled={option.disabled}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectGroup>
         </SelectContent>
       </Select>
     </div>

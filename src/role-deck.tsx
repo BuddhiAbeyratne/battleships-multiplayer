@@ -1,10 +1,10 @@
-import { Button } from "@ui-sdk/react/button"
 import { Toggle } from "@ui-sdk/react/toggle"
 import { useState } from "react"
 import missile from "../assets/sprites/missile.png"
 import pinger from "../assets/sprites/pinger.png"
 import submarine from "../assets/sprites/submarine.png"
 import torpedo from "../assets/sprites/torpedo.png"
+import { Button } from "./components/ui/button"
 import { type CrewSize, type Member, type StationId, stationNames, stationsFor } from "./room-types"
 import "./role-deck.css"
 
@@ -83,7 +83,8 @@ function RoleCard({
         {flipped ? detail.info : ""}
       </span>
       <Button
-        className="card-claim"
+        variant="outline"
+        className="card-claim h-auto min-h-10 whitespace-normal"
         disabled={busy || Boolean(owner)}
         onClick={claim}
         aria-label={name + " · " + (owner ? "claimed by " + owner.name : "claim station")}

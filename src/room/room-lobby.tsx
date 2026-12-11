@@ -1,14 +1,15 @@
-import {
-  AlertDialog,
-  AlertDialogBackdrop,
-  AlertDialogClose,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@ui-sdk/react/alert-dialog"
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/react/collapsible"
 import { lazy, useState } from "react"
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "../components/ui/alert-dialog"
 import { Button } from "../components/ui/button"
 import type { RoomConnection } from "../hooks/use-room"
 import { ResultForm, ResultScreen } from "../match-result"
@@ -67,7 +68,9 @@ export function RoomLobby({
           <p>Room code</p>
           <h1>{room.code}</h1>
         </div>
-        <Button onClick={copyInvite}>Copy invite link</Button>
+        <Button variant="outline" onClick={copyInvite}>
+          Copy invite link
+        </Button>
       </header>
       {copied && (
         <p role="status" className="notice">
@@ -88,7 +91,7 @@ export function RoomLobby({
             <div className="open-teams">
               <TeamModePicker value={openingMode ?? room.mode} onChange={setOpeningMode} />
               <Button
-                className="primary"
+                className="min-h-10"
                 disabled={busy}
                 onClick={() => change("/" + code + "/open", { mode: openingMode ?? room.mode })}
               >
@@ -110,6 +113,8 @@ export function RoomLobby({
                 {ownCrew.map((m) => (
                   <Button
                     key={m.id}
+                    variant={me.vote === m.id ? "default" : "outline"}
+                    className="h-auto min-h-10 max-w-full whitespace-normal break-all"
                     disabled={busy}
                     aria-pressed={me.vote === m.id}
                     onClick={() => change("/" + code + "/captain", { candidate: m.id })}
@@ -142,7 +147,9 @@ export function RoomLobby({
             )}
           {room.phase === "playing" && room.spyMode && me.kind === "player" && (
             <Collapsible className="room-help">
-              <CollapsibleTrigger>Reveal my private assignment</CollapsibleTrigger>
+              <CollapsibleTrigger render={<Button variant="link" className="px-0" />}>
+                Reveal my private assignment
+              </CollapsibleTrigger>
               <CollapsiblePanel>
                 <p>{room.isSpy ? "You are the spy." : "You are loyal to your crew."}</p>
               </CollapsiblePanel>
@@ -157,7 +164,7 @@ export function RoomLobby({
                 {teams.map((t) => t + " " + (room.ready[t] ? "ready" : "preparing")).join(" · ")}
               </p>
               {me.captain && (
-                <Button className="primary" onClick={onDeploy}>
+                <Button className="min-h-10" onClick={onDeploy}>
                   {room.deployment?.ready ? "Review deployment" : "Deploy fleet"}
                 </Button>
               )}
@@ -166,7 +173,7 @@ export function RoomLobby({
               )}
               {me.kind === "gm" && (
                 <Button
-                  className="primary"
+                  className="min-h-10"
                   disabled={busy || !crewsReady || !room.ready.HMS || !room.ready.KMS}
                   onClick={() => change("/" + code + "/start", {})}
                 >
@@ -180,7 +187,9 @@ export function RoomLobby({
           )}
           {me.kind === "gm" ? (
             <Collapsible className="room-help">
-              <CollapsibleTrigger>Game master guide</CollapsibleTrigger>
+              <CollapsibleTrigger render={<Button variant="link" className="px-0" />}>
+                Game master guide
+              </CollapsibleTrigger>
               <CollapsiblePanel>
                 <ol>
                   <li>Share the invite and wait for players and spectators to join.</li>
@@ -229,21 +238,31 @@ export function RoomLobby({
                 void change("/" + code + "/leave", {}, true)
             }}
           >
-            <AlertDialogTrigger disabled={busy}>Close room</AlertDialogTrigger>
-            <AlertDialogBackdrop className="confirm-backdrop" />
-            <AlertDialogContent className="confirm-room">
-              <AlertDialogTitle>Close this room for everyone?</AlertDialogTitle>
-              <AlertDialogDescription>
-                Everyone in the room will return to room entry.
-              </AlertDialogDescription>
-              <div>
-                <AlertDialogClose>Cancel</AlertDialogClose>
-                <AlertDialogClose value="confirm">Close room</AlertDialogClose>
-              </div>
+            <AlertDialogTrigger disabled={busy} render={<Button variant="outline" />}>
+              Close room
+            </AlertDialogTrigger>
+
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Close this room for everyone?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Everyone in the room will return to room entry.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogCancel variant="destructive" value="confirm">
+                  Close room
+                </AlertDialogCancel>
+              </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
         ) : (
-          <Button disabled={busy} onClick={() => change("/" + code + "/leave", {}, true)}>
+          <Button
+            variant="outline"
+            disabled={busy}
+            onClick={() => change("/" + code + "/leave", {}, true)}
+          >
             Leave room
           </Button>
         )}

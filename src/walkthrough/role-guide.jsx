@@ -1,5 +1,5 @@
-import { Button } from "@ui-sdk/react/button"
 import { useEffect, useLayoutEffect, useRef } from "react"
+import { Button } from "../components/ui/button"
 import { guides } from "./guides"
 import { stations } from "./scenario"
 
@@ -35,13 +35,15 @@ export function RoleGuide({ role, step, go, close }) {
         <p>{detail}</p>
       </div>
       <div className="guide-actions">
-        <Button disabled={step === 0} onClick={() => go(step - 1)}>
+        <Button variant="outline" disabled={step === 0} onClick={() => go(step - 1)}>
           Back
         </Button>
         <Button id="guide-next" onClick={() => (last ? close() : go(step + 1))}>
           {last ? "Finish" : "Next"}
         </Button>
-        <Button onClick={close}>Close guide</Button>
+        <Button variant="outline" onClick={close}>
+          Close guide
+        </Button>
       </div>
     </section>
   )

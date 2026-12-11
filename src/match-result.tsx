@@ -1,8 +1,9 @@
-import { Input } from "@ui-sdk/react/input"
 import type { FormEvent } from "react"
 import { useState } from "react"
 import { Button } from "./components/ui/button"
 import { ChoiceSelect } from "./components/ui/choice-select"
+import { Input } from "./components/ui/input"
+import { Label } from "./components/ui/label"
 import type { CrewScore, MatchResult, Team } from "./room-types"
 
 import { teams as crews } from "./room-types"
@@ -42,8 +43,8 @@ export function ResultForm({
         {crews.map((team) => (
           <fieldset key={team}>
             <legend>{names[team]}</legend>
-            <label htmlFor={team + "-ships"}>
-              Enemy ships sunk
+            <div className="mt-2 grid gap-1.5">
+              <Label htmlFor={team + "-ships"}>Enemy ships sunk</Label>
               <Input
                 id={team + "-ships"}
                 type="number"
@@ -53,9 +54,9 @@ export function ResultForm({
                 step="1"
                 required
               />
-            </label>
-            <label htmlFor={team + "-squares"}>
-              Distinct convoy squares damaged
+            </div>
+            <div className="mt-2 grid gap-1.5">
+              <Label htmlFor={team + "-squares"}>Distinct convoy squares damaged</Label>
               <Input
                 id={team + "-squares"}
                 type="number"
@@ -64,7 +65,7 @@ export function ResultForm({
                 step="1"
                 required
               />
-            </label>
+            </div>
           </fieldset>
         ))}
       </div>
@@ -77,7 +78,12 @@ export function ResultForm({
           ...crews.map((team) => ({ value: team, label: names[team] + " sunk" })),
         ]}
       />
-      <Button type="submit" focusableWhenDisabled className="primary" disabled={busy}>
+      <Button
+        type="submit"
+        focusableWhenDisabled
+        className="justify-self-start min-h-10"
+        disabled={busy}
+      >
         Publish final result
       </Button>
     </form>
