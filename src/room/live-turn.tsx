@@ -138,7 +138,13 @@ export function LiveTurn({
           <strong>{team} sonar</strong> · {lastKnown ? "Last known" : "Current"} · {reading}
         </p>
       ))}
-      <DamageCharts size={size} charts={turn.charts} />
+      <DamageCharts
+        size={size}
+        charts={turn.charts}
+        sonar={
+          me.team && turn.surfaceTracks ? { team: me.team, tracks: turn.surfaceTracks } : undefined
+        }
+      />
     </section>
   )
 }

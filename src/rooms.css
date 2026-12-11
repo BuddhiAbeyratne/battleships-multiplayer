@@ -551,6 +551,7 @@
 }
 .damage-chart {
   width: 100%;
+  align-self: start;
   table-layout: fixed;
   border-collapse: separate;
   border-spacing: 0;
@@ -688,6 +689,20 @@
 .chart-key img {
   width: 2.5rem;
   image-rendering: pixelated;
+}
+.chart-square[data-tracked] {
+  outline: 1px solid var(--chart-contact);
+  outline-offset: -2px;
+}
+.sonar-track-key {
+  margin-block: 0.25rem;
+  font-size: 0.8rem;
+  color: var(--chart-contact);
+}
+.sonar-track-key ul {
+  margin: 0;
+  padding-inline-start: 1rem;
+  font-weight: 400;
 }
 
 .watch-switch,
