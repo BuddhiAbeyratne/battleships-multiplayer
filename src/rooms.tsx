@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import type { FormEvent } from "react"
 import { stationNames } from "./room-types"
 import type { Member, RoomView, StationId, Team, TeamMode } from "./room-types"
+import stationBoard from "../docs/board-and-sprite-plan.html?url"
 import petrel from "../assets/sprites/hms-pennant.png"
 import grebe from "../assets/sprites/kms-pennant.png"
 import boat from "../assets/sprites/submarine.png"
@@ -10,8 +11,14 @@ import "./rooms.css"
 const crews = { HMS: { name: "HMS Petrel", flag: petrel }, KMS: { name: "KMS Grebe", flag: grebe } }
 const teams: Team[] = ["HMS", "KMS"]
 const seats = Object.entries(stationNames) as [StationId, string][]
-const invite = new URLSearchParams(location.search).get("room")?.toUpperCase() ?? ""
-const saved = sessionStorage.getItem("bs-room") ?? ""
+function invitedRoom() {
+  return new URLSearchParams(location.search).get("room")?.toUpperCase() ?? ""
+}
+function resumableRoom() {
+  const saved = sessionStorage.getItem("bs-room") ?? ""
+  const invite = invitedRoom()
+  return !invite || invite === saved ? saved : ""
+}
 function identity() {
   let value = sessionStorage.getItem("bs-guest")
   if (!value) {
@@ -47,10 +54,10 @@ function ModePicker({ value, onChange }: { value: TeamMode; onChange: (mode: Tea
 }
 
 export function Rooms() {
-  const [code, setCode] = useState(saved && (!invite || invite === saved) ? saved : "")
+  const [code, setCode] = useState(resumableRoom)
   const [room, setRoom] = useState<RoomView | null>(null)
   const [creating, setCreating] = useState(false)
-  const [inputCode, setInputCode] = useState(invite)
+  const [inputCode, setInputCode] = useState(invitedRoom)
   const [name, setName] = useState(sessionStorage.getItem("bs-name") ?? "")
   const [kind, setKind] = useState<"player" | "spectator">("player")
   const [mode, setMode] = useState<TeamMode>("random")
@@ -109,8 +116,10 @@ export function Rooms() {
   }
 
   async function copyInvite() {
-    try { await navigator.clipboard.writeText(location.href); setCopied("Invite link copied") }
-    catch { setCopied(location.href) }
+    const link = new URL(location.href)
+    link.searchParams.set("room", code)
+    try { await navigator.clipboard.writeText(link.href); setCopied("Invite link copied") }
+    catch { setCopied(link.href) }
   }
 
   const me = room?.members.find(m => m.id === room.me)
@@ -152,6 +161,11 @@ export function Rooms() {
       {me.kind === "gm" && !room.open && <div className="open-teams"><ModePicker value={openingMode ?? room.mode} onChange={setOpeningMode} /><button className="primary" disabled={busy} onClick={() => change("/"+code+"/open",{mode: openingMode ?? room.mode})}>{(openingMode ?? room.mode) === "random" ? "Assign teams" : "Open team selection"}</button></div>}
       {me.kind === "player" && !room.open && <p className="notice">Waiting for the game master to open teams.</p>}
       {me.team && <div className="pick-seat"><label>Your station<select value={me.station ?? ""} disabled={busy} onChange={e => change("/"+code+"/station",{station:e.target.value})}><option value="" disabled>Select a station</option>{seats.map(([id,label])=><option key={id} value={id} disabled={room.members.some(m=>m.id!==me.id&&m.team===me.team&&m.station===id)}>{label}</option>)}</select></label></div>}
+      {me.kind === "gm" ? <details className="room-help"><summary>Game master guide</summary><ol>
+        <li>Share the invite and wait for players and spectators to join.</li>
+        <li>Open team selection or assign balanced teams. Spectators stay outside the crews.</li>
+        <li>Have each team elect its captain and claim its stations. Players can open their station walkthrough from this lobby.</li>
+      </ol></details> : (me.kind === "spectator" || me.station) && <a className="tour-link" href={stationBoard + "#guide=" + (me.station ?? "spectator") + "&room=" + code}>Open {me.station ? stationNames[me.station] : "spectator"} walkthrough</a>}
       <footer><button disabled={busy} onClick={() => { if(me.kind !== "gm" || window.confirm("Close this room for everyone?")) void change("/"+code+"/leave",{},true) }}>{me.kind === "gm" ? "Close room" : "Leave room"}</button></footer>
     </section>}
     {error && <p className="notice" role="alert">{error}</p>}

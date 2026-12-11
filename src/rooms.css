@@ -12,3 +12,5 @@
 @media(pointer:coarse) and (orientation:portrait) and (max-width:600px){.room-shell{display:none}.room-rotate{display:block;padding:32px;text-align:center;font-size:18px}}
 @media(max-height:480px) and (orientation:landscape){.room-shell{padding:8px 14px}.mast{margin-bottom:6px}.entry-form{padding:10px 16px}.entry-form nav{margin-bottom:5px}.entry-form form{grid-template-columns:1fr 1fr;align-items:end;gap:7px 12px}.entry-form form>.primary{grid-column:1/-1}.fleet-art{min-height:210px}}
 @media(max-width:560px){.entry{grid-template-columns:1fr}.fleet-art{display:none}.lobby,.crew-list section{padding:10px}.lobby li{display:block}.lobby li small{display:block}}
+
+.tour-link,.room-help{display:block;margin-top:12px;color:#265c4d;font-weight:650}.tour-link{text-decoration:underline;text-underline-offset:3px}.room-help summary{cursor:pointer}.room-help ol{padding-left:20px;margin-top:6px;list-style:decimal;color:#344e45;font-weight:400}

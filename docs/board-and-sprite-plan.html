@@ -104,17 +104,29 @@ footer{grid-column:1/-1;justify-content:space-between;border-top:1px solid var(-
 @media(max-width:600px){.stations button,.settings summary{padding:6px;font-size:11px}.console,aside,.public-team{padding:8px}.topline,.status{font-size:9px}}
 @media(max-width:390px){.controls{align-items:start}.stations{gap:0}.layout{grid-template-columns:minmax(0,.9fr) minmax(0,1fr)}.crew-id{gap:3px}.crew-id strong{font-size:13px}.crew-id img{width:24px;height:auto}.public-team{padding:5px}.chart-key{gap:5px}.bridge-head>div{gap:5px}}
 </style>
-</head>
+<style>
+#role-guide{background:#edf2df;color:#193637;border:1px solid #9ab59e;border-radius:8px;padding:10px 14px;margin-bottom:8px;display:flex;align-items:center;gap:12px;justify-content:space-between}
+#role-guide h2{font-size:17px;font-weight:680}#role-guide p{max-width:64ch;font-size:13px}#guide-position{color:#4a695c}
+.guide-actions{display:flex;gap:4px;flex-shrink:0}.guide-actions button,#guide-open,#room-return{border:0;border-radius:4px;padding:6px 8px;font:600 12px system-ui;background:transparent;color:inherit}
+#guide-next{background:#264e46;color:#f5fae9}.guide-target{outline:2px solid #edc878;outline-offset:-2px}
+#room-return{text-decoration:underline}#guide-open{margin-left:auto}.guide-actions button:disabled{opacity:.45}
+@media(max-width:560px){#role-guide{display:block}.guide-actions{margin-top:6px}}
+</style></head>
 <body>
 <section class="rotate-prompt" role="status"><strong>Turn your phone sideways</strong><p>BattleShips plays in landscape. Your turn stays in place.</p></section>
 <main>
   <header class="controls">
     <nav class="stations" aria-label="View a role"></nav>
+    <a id="room-return" hidden>Back to lobby</a><button id="guide-open" aria-expanded="false" aria-controls="role-guide">Role guide</button>
     <button id="open-display" hidden>Pop out ↗</button><details class="settings"><summary>Match</summary><div>
       <label>Board <select id="size"><option value="6" selected>6 × 6</option><option value="10">10 × 10</option></select></label>
       <label><input type="checkbox" id="spy-mode" checked> Spy mode</label>
     </div></details>
   </header>
+  <section id="role-guide" hidden aria-labelledby="guide-title">
+    <div aria-live="polite"><small id="guide-position"></small><h2 id="guide-title" tabindex="-1"></h2><p id="guide-text"></p></div>
+    <div class="guide-actions"><button id="guide-back">Back</button><button id="guide-next">Next</button><button id="guide-close">Close guide</button></div>
+  </section>
   <section id="public-preview" aria-label="Spectators" hidden>
     <div id="public-screen"></div>
     <span id="display-status" role="status"></span>
@@ -757,7 +769,7 @@ function paintFog(panel,board,index) {
       if(px!==x||py!==y) marker.animate([{translate:(px-x)*unit+'px '+(py-y)*unit+'px'},{translate:'0 0'}],{duration:400})
     }
   }
-  const summary=[report?(report.type==='clear'?'No contact':'Contact')+' '+coord(report.x,report.y)+'–'+coord(report.x+report.span-1,report.y+report.span-1):'',...board.hits.map(([x,y])=>'Hit '+coord(x,y)),...board.wrecks.map(w=>'Wreck '+coord(w.x,w.y)),...board.misses.map(m=>'Miss '+coord(m.x,m.y)+' · '+depthLabel(m.depth))].filter(Boolean).join('   /   ')
+  const summary=[report?(report.type==='clear'?'No contact':'Contact')+' '+coord(report.x,report.y)+'–'+coord(report.x+report.span-1,report.y+report.span-1)+' · '+depthLabel(report.depth):'',...board.hits.map(([x,y])=>'Hit '+coord(x,y)),...board.wrecks.map(w=>'Wreck '+coord(w.x,w.y)),...board.misses.map(m=>'Miss '+coord(m.x,m.y)+' · '+depthLabel(m.depth))].filter(Boolean).join('   /   ')
   panel.querySelector('.intel-summary').textContent=summary||'Uncharted waters'
   svg.setAttribute('aria-label',panel.querySelector('strong').textContent+' view of enemy waters. '+summary)
 }
@@ -809,6 +821,7 @@ function render() {
   document.querySelector('footer').hidden=publicPreview||!!hearing||station!=='captain'
   for(const b of document.querySelector('.stations').children)
     b.setAttribute('aria-pressed',String(b.value===(publicPreview?'spectator':station)))
+  updateGuide()
   if(publicPreview) return
   document.querySelector('aside').inert=opponentTurn
   $('resolve').disabled=opponentTurn
@@ -1117,7 +1130,81 @@ $('plot').onclick=e=>{
     if(i>=0) selectShip(i)
   }
 }
+const guides={
+  captain:[
+    ['#permissions','Authorize the crew','Each turn has four actions. Allow a load or a shot from an individual tube. The weapons operator chooses the target and fires.', 'permissions'],
+    ['#command','Move one convoy ship','Select a friendly ship and a legal destination. For submarine movement, request a move and let the Pilot choose its direction.', 'command'],
+    ['#turn','Review and commit','Review the orders before committing. In spy mode, arrest hearings become available in round two.', 'turn']
+  ],
+  sonar:[
+    ['#console','Read the water','Choose a depth. A passive sound reports a 4 × 4 area and its depth. Red rings mark confirmed damage.'],
+    ['#sonar','Use the pinger','Get permission to load the dedicated tube and to release it. Each order costs one action. Both can resolve on the same turn.'],
+    ['#plot','Search for the submarine','Pick a full patch at one depth. Search 2 × 2 on a 6 × 6 board or 3 × 3 on a 10 × 10 board. Green means contact somewhere inside. Grey means no contact.']
+  ],
+  pilot:[
+    ['#console','Read your hull','Your submarine occupies three squares. At periscope depth you can see the undersides of convoy ships. Keep the whole hull clear of them at both depths.'],
+    ['#directions','Plot one square','After the captain requests movement, choose ahead, astern or a diagonal. The submarine moves when orders resolve.'],
+    ['#depth-heading','Choose your depth','Hold depth for free. With a separate depth-change permission, dive or return to periscope depth.']
+  ],
+  torpedoes:[
+    ['#bays','Check both tubes','One authorized load fills all empty torpedo tubes. Loaded rounds carry over between turns.'],
+    ['#plot','Choose square and depth','Select a tube, choose a depth, and mark one enemy square. Red rings track wounded squares as the ship moves.'],
+    ['#weps','Arm and queue','Arm the tube, then queue its authorized shot. Loading and firing both tubes takes three actions.']
+  ],
+  missiles:[
+    ['#bays','Check the missile tube','You have one missile tube. Load or fire once per crew turn. A loaded round can stay in the tube.'],
+    ['#plot','Choose a patch','Select a 2 × 2 patch. The missile can hit targets at periscope depth. A dived submarine takes zero damage.'],
+    ['#weps','Queue the shot','With permission to fire, arm the loaded tube and queue the shot. Its result appears when the crew commits.']
+  ],
+  spectator:[
+    ['#public-screen .public-team:first-child','Read the left chart','HMS Petrel sees these enemy waters. Only shared observations show through the fog.'],
+    ['#public-screen .public-team:last-child','Read the right chart','KMS Grebe has a separate view. A confirmed wound follows its ship. A sunk ship becomes a visible wreck.'],
+    ['#public-screen .public-line','Follow the turn','The header shows the round and remaining actions. Phones up signals resolution for everyone.']
+  ]
+}
+let guideRole=null, guideStep=0
+function updateGuide(){
+  const current=publicPreview?'spectator':station
+  if(current!==guideRole||hearing) guideRole=null
+  document.querySelector('.guide-target')?.classList.remove('guide-target')
+  $('role-guide').hidden=!guideRole
+  $('guide-open').setAttribute('aria-expanded',String(!!guideRole))
+  if(!guideRole) return
+  const steps=guides[guideRole], [target,title,detail,panel]=steps[guideStep]
+  if(panel) captainPanel=panel
+  $('guide-position').textContent=(stations[guideRole]?.[0]??'Spectators')+' · '+(guideStep+1)+' / '+steps.length
+  $('guide-title').textContent=title
+  $('guide-text').textContent=detail
+  $('guide-back').disabled=guideStep===0
+  $('guide-next').textContent=guideStep+1===steps.length?'Finish':'Next'
+  document.querySelector(target)?.classList.add('guide-target')
+}
+function showGuide(){
+  guideRole=publicPreview?'spectator':station
+  guideStep=0;render();$('guide-title').focus()
+}
+function closeGuide(){
+  guideRole=null;render();$('guide-open').focus()
+}
+$('guide-open').onclick=showGuide
+$('guide-close').onclick=closeGuide
+$('guide-back').onclick=()=>{if(guideStep>0){guideStep--;render()}}
+$('guide-next').onclick=()=>{if(guideStep+1===guides[guideRole].length){closeGuide();return}guideStep++;render()}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&guideRole) closeGuide()})
 resetSize()
+const launch=new URLSearchParams(location.hash.slice(1))
+const requestedGuide=launch.get('guide')
+if(Object.hasOwn(guides,requestedGuide)){
+  publicPreview=requestedGuide==='spectator'
+  if(!publicPreview) station=requestedGuide
+  const room=launch.get('room')
+  if(room&&/^[A-Z2-9]{6}$/.test(room)){
+    const back=new URL('../',location.href);back.searchParams.set('room',room)
+    $('room-return').href=back.href;$('room-return').hidden=false
+    document.querySelector('.stations').hidden=true
+  }
+  showGuide()
+}
 </script>
 </body>
 </html>
