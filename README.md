@@ -2,4 +2,33 @@
 
 # BattleShips
 
-Created in [T3 Code](https://t3.codes).
+BattleShips is an online game for two submarine crews. Each player uses a phone to operate a crew station. The game master runs the match from the web view. Spectators watch the match there.
+
+**[Open the one-page game brief (PDF)](docs/game-brief.pdf)** for the roles, an example turn, and a diagram of what the opposing crew can hear.
+
+## How a match works
+
+1. The game master selects the map, grid size, and number of players per team. The game master also selects the team assignment method and sets spy mode.
+2. Each team elects its captain. The other players select and lock their stations. Team size determines whether one or two weapons operators serve.
+3. Each captain names the submarine. One team gets the HMS prefix at random. The other team gets KMS.
+4. Each team deploys its convoy ships. The game master selects the first team.
+5. The active team has four actions to share. The captain approves orders. The crew can load bays, fire, or move. The captain can command a convoy ship to move.
+6. The crew commits all four actions. They take effect at the same time. Each side receives its results. Then the other team takes its turn.
+
+Each crew has a three-square submarine that stays underwater at periscope or dive depth. Sinking the enemy submarine wins the match. A torpedo can damage one square. A missile can damage a 2 × 2 area at periscope depth. At dive depth, a missile does zero damage. An undersea torpedo can still hit there. Passive sonar stays on during both turns.
+
+In spy mode, each crew has one randomly assigned non-captain spy. A spy wins with their own victorious crew. To win with the enemy, the enemy must hit the spy’s submarine on its very next turn after deliberate sabotage and win by sinking that submarine. Opposing sonar shows a 4 × 4 search area and the depth where the sound occurred. The captain can hear a sound without knowing which player caused it.
+
+During round one the spy serves their station and both crews take a normal turn. From round two, each spy may sabotage one approved station action they carry out per own crew turn. Captains may begin making accusations that round. If the captain names a suspect, pause for one minute of judgment. The captain gets 30 seconds to accuse and the accused gets 30 seconds to answer before the captain decides whether to eject. Only the captain can eject a suspect. Each captain can eject up to two players per match. The captain can use one ejection per team turn. Each ejection costs one team action and reveals the player’s role. Play continues. For a crew with two Weps operators, the first ejection leaves one operator in control of both bays. After the second ejection, the captain also operates the vacant station.
+
+## Read the guides
+
+| Guide | Use it to |
+| --- | --- |
+| [Game master guide](docs/game-master-guide.md) | Set up the match and start the first turn. |
+| [Crew rules](docs/crew-rules.md) | Check station duties, bay control, action costs, and damage at each depth. |
+| [Spy mode and playtest decisions](docs/spy-mode-and-playtest.md) | Resolve a noise report and review rules that still need a decision. |
+
+## Decisions before the first playtest
+
+Choose the submarine movement pattern and distance, malfunction probability, and who covers an ejected player’s station on a small crew. The playtest guide lists the other open rules, including action rolls and the cost of a depth change.
