@@ -111,6 +111,7 @@ export interface TurnView {
   orders?: { id: number; label: string }[]
   choices?: OrderChoice[]
   sonar?: string
+  spectatorSonar?: { team: Team; reading: string; lastKnown: boolean }[]
   canSabotage?: boolean
 }
 
