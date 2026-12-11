@@ -1,6 +1,6 @@
 # Crew rules
 
-Each crew operates one three-square submarine with two bays. Its entire hull stays underwater at either periscope depth or dive depth. Damage to all three hull squares sinks it. The captain gives permission. The player at the station carries out the order.
+Each crew has a convoy of surface ships and one three-square submarine with two bays. Sink every enemy surface ship or sink the enemy submarine to win. The submarine’s entire hull stays underwater at either periscope depth or dive depth. Damage to all three hull squares sinks it. The captain gives permission. The player at the station carries out the order.
 
 ## Station duties
 

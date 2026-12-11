@@ -7,7 +7,7 @@ In spy mode, randomly assign exactly one spy per crew from its non-captain playe
 A spy shares their own crew’s victory. If their crew loses, they win with the enemy only when **both** conditions hold.
 
 1. **Hit on the next enemy turn.** Record the spy’s deliberate sabotage when it resolves. If the enemy damages the spy’s own three-square submarine on its immediately following turn, mark the hit condition for this spy. A convoy hit, a random malfunction, or a submarine hit first made on a later turn earns no credit for that sabotage.
-2. **Enemy victory by submarine sinking.** The enemy must win by sinking that same submarine. A win on convoy score alone does not qualify.
+2. **Enemy victory by submarine sinking.** The enemy must win by sinking that same submarine. If the enemy wins solely by sinking all surface ships or by timed scoring, the spy cannot share that enemy victory.
 
 One attack can satisfy both conditions if the next-turn hit sinks the submarine. Otherwise keep the qualifying hit on record until the match ends. For example, if Blue’s spy sabotages on Blue’s third turn, Red hits Blue’s submarine on its next turn, and Red sinks it two turns later, Blue’s spy wins with Red. If Red hits only a convoy ship on that reply, Blue’s spy can try again on a later eligible turn. Each use gives Red one turn to score the qualifying submarine hit.
 
