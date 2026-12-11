@@ -27,6 +27,13 @@
   background: var(--fleet-background);
   color: var(--fleet-foreground);
   font-family: system-ui, sans-serif;
+  --page-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+@media (orientation: landscape) {
+  main {
+    height: var(--page-height);
+    overflow: auto;
+  }
 }
 body {
   min-height: 100dvh;
@@ -39,6 +46,7 @@ body {
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 600px) {
   .phone-fullscreen {
     display: flex;
+    margin-inline-start: auto;
     align-items: center;
     font-size: 0.875rem;
   }
