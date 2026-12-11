@@ -116,10 +116,12 @@ export function playbackTimeline(executions: Execution[]) {
         )
       }
     }
-    end = Math.max(end, equipmentEnd)
+    // Use the watch log's hold time for the last effect so queued crews stay on cadence.
+    const remainingTail = Math.max(0, equipmentEnd - end)
+    end += remainingTail
     if (execution.clanks)
       add({ speaker: "Hydrophone", text: "Metallic clank.", audio: "wrench.wav" }, 1310)
-    add({ speaker: "Watch log", text: execution.summary }, 1300)
+    add({ speaker: "Watch log", text: execution.summary }, Math.max(0, 1300 - remainingTail))
     return {
       turn: execution.turn,
       team: execution.team,
