@@ -63,7 +63,12 @@ function matchResult(data: Record<string, unknown>, size: BoardSize): MatchResul
   const lostSub = data.lostSub
   requireValue(lostSub === null || lostSub === "HMS" || lostSub === "KMS", 400, "Select the submarine outcome.")
   const scores = { HMS, KMS }
+  const convoySize = fleets[size].length - 1
+  const hmsWins = HMS.ships === convoySize || lostSub === "KMS"
+  const kmsWins = KMS.ships === convoySize || lostSub === "HMS"
+  requireValue(!(hmsWins && kmsWins), 400, "Record the totals when the first crew won.")
   if (lostSub) return { scores, lostSub, winner:lostSub === "HMS" ? "KMS" : "HMS", reason:"submarine" }
+  if (hmsWins || kmsWins) return { scores, lostSub, winner: hmsWins ? "HMS" : "KMS", reason: "convoy" }
   for (const reason of ["ships","squares"] as const) {
     if (HMS[reason] !== KMS[reason]) return { scores, lostSub, winner:HMS[reason] > KMS[reason] ? "HMS" : "KMS", reason }
   }

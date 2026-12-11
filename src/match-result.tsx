@@ -16,7 +16,7 @@ export function ResultForm({busy, publish}: {busy: boolean; publish: (entry: Res
   }
   return <form className="score-entry" onSubmit={finish}>
     <h2>Record match result</h2>
-    <p>Record each crew’s damage to the enemy convoy. If a submarine sank, its opponent wins immediately. For a convoy wipeout, finish the current round first.</p>
+    <p>Record each crew’s damage to the enemy convoy. Publish the result as soon as a crew sinks the opposing submarine or its last surface ship. Otherwise enter totals at the round limit.</p>
     <div className="score-pair">{crews.map(team=><fieldset key={team}><legend>{names[team]}</legend>
       <label>Enemy ships sunk<input type="number" name={team+"ships"} min="0" max="5" step="1" required /></label>
       <label>Distinct convoy squares damaged<input type="number" name={team+"squares"} min="0" step="1" required /></label>
@@ -29,6 +29,7 @@ export function ResultScreen({result}: {result: MatchResult}) {
   const {winner, reason, scores, lostSub}=result
   let explanation="Both crews sank the same number of ships and damaged the same number of distinct convoy squares."
   if(reason==="submarine"&&lostSub) explanation=names[lostSub]+"’s submarine sank."
+  if(reason==="convoy"&&winner) explanation=names[winner]+" sank every enemy surface ship."
   if(reason==="ships"&&winner) explanation=names[winner]+" sank more enemy convoy ships."
   if(reason==="squares"&&winner) explanation="Ships sunk were tied. "+names[winner]+" damaged more distinct enemy convoy squares."
   return <section className="result-sheet" aria-label="Final match result"><p>Final result</p><h1>{winner ? names[winner]+" wins" : "Draw"}</h1>

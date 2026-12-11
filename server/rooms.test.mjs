@@ -94,6 +94,7 @@ for (const size of [6,10]) {
 for (const [reason,HMS,KMS,lostSub,winner] of [
   ["ships",{ships:2,squares:9},{ships:1,squares:10},null,"HMS"],
   ["submarine",{ships:3,squares:12},{ships:0,squares:1},"HMS","KMS"],
+  ["convoy",{ships:5,squares:19},{ships:1,squares:4},null,"HMS"],
   ["draw",{ships:0,squares:2},{ships:0,squares:2},null,null],
 ]) {
   test("final result by "+reason,async ()=>{

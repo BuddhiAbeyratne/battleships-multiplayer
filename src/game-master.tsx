@@ -1,7 +1,8 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Link } from "@tanstack/react-router"
 import icon from "../assets/icon.svg"
 import { Button } from "./components/ui/button"
+import { TestingPanel } from "./testing-panel"
 
 type PlayMode = "local" | "remote"
 
@@ -19,6 +20,12 @@ export function GameMaster() {
   const [mode, setMode] = useState<PlayMode>(initialMode)
   const [saveMessage, setSaveMessage] = useState("")
   const [testMessage, setTestMessage] = useState("")
+
+  useEffect(() => {
+    const previous = document.title
+    document.title = "Game Master · BattleShips"
+    return () => { document.title = previous }
+  }, [])
 
   function selectMode(next: PlayMode) {
     setMode(next)
@@ -43,10 +50,11 @@ export function GameMaster() {
       <header className="mb-10 flex items-center gap-3 border-b border-border pb-5">
         <img src={icon} alt="" width="32" height="32" />
         <span className="font-semibold">BattleShips</span>
-        <Link to="/" className="ml-auto text-sm text-primary underline">Crew station</Link>
+        <Link to="/station" className="ml-auto text-sm text-primary underline">Crew station</Link>
       </header>
 
       <h1 className="text-4xl font-semibold tracking-tight">Game master</h1>
+      <TestingPanel />
       <fieldset className="mt-8">
         <legend className="mb-3 font-semibold">Where are the crews playing?</legend>
         <div className="grid gap-3 sm:grid-cols-2">

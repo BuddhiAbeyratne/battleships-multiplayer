@@ -16,16 +16,18 @@ At match end the game master records convoy ships sunk, distinct enemy convoy sq
 
 The room roster is shared across devices through the Vite development or preview server. Refreshing the same tab restores its seat. Rooms live in server memory and expire after 12 hours of inactivity. Static file hosting alone does not provide the room service.
 
+To try both crews on one device, start a test session from **Game master**. Open HMS and KMS in separate tabs and watch their signal lamps from the Game Master tab. [Test both crews in one browser](docs/game-master-guide.md#test-both-crews-in-one-browser).
+
 ## How a match works
 
 1. The game master selects the map, a 6 × 6 or 10 × 10 grid, and the number of players per team. The game master also selects the team assignment method and sets spy mode.
 2. Each team elects its captain. The other players select and lock their stations. One operator can cover Torpedoes and Missiles on a smaller crew. Larger crews assign an operator to each.
 3. Each captain names the submarine. One team gets the HMS prefix at random. The other team gets KMS.
-4. Each team deploys its convoy ships. The game master selects the first team.
+4. Each team deploys its surface ships and submarine. The game master selects the first team.
 5. The active team has four actions to share. The captain allows loads and individual tube shots. The weapon operator chooses the target and fires. One action loads all empty tubes at Torpedoes or Missiles, up to supply. Each shot costs one action. Torpedoes may fire on their loading turn. The single missile tube may load or fire once per turn. The captain can request a submarine move. Pilot chooses the submarine’s direction. In moving-convoy play the captain may move one friendly convoy ship per action. In spy mode the captain may enter arrest mode from round two.
-6. The crew commits all four actions. They take effect at the same time. Each side receives its results. Then the other team takes its turn.
+6. The captain may commit zero to four actions, including a full pass. Orders resolve together and unused actions expire. Each side receives its results. Then the other team takes its turn.
 
-Each crew has a three-square submarine that stays underwater at periscope or dive depth. A torpedo can damage one square. A missile can damage a 2 × 2 area at periscope depth. At dive depth, a missile does zero damage. An undersea torpedo can still hit there. Passive sonar stays on during both turns.
+Each crew has a three-square submarine that stays underwater at periscope or dive depth. A torpedo can damage one square. A missile can damage a 2 × 2 area at periscope depth. At dive depth, a missile does zero damage. An undersea torpedo can still hit there. Passive sonar stays on during both turns. Only the launching Sonar operator sees a pinger reading. It changes to **Last known** when the enemy turn resolves and clears when the launching crew’s next turn resolves.
 
 In spy mode, each crew has one randomly assigned non-captain spy. A spy wins with their own victorious crew. To win with the enemy, the enemy must hit the spy’s submarine on its very next turn after deliberate sabotage and win by sinking that submarine. Everyone on the opposing crew sees the same 4 × 4 noise area and the depth where the sound occurred. The captain can hear a sound without knowing which player caused it.
 

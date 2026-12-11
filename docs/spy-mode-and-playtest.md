@@ -21,7 +21,7 @@ Fantasy Flight Games uses a similar opening in *Mafia*. The Mafia members identi
 
 Starting in round two, each spy may sabotage once on each of their own crew’s turns. The spy chooses one station action the captain approved and the spy actually carries out that turn. Skipping a turn does not bank an extra use. The station action pays its usual cost. Sabotage costs zero additional crew actions. Passive listening alone does not qualify.
 
-Only when the active crew’s spy did not sabotage may the GM roll for an accidental malfunction on an eligible noncombat order, such as loading tubes. A malfunction is random and earns no sabotage credit. Either source produces the same anonymous sound for the captain and the same area-and-depth report for opposing Sonar.
+Only when the active crew’s spy did not sabotage may the GM roll for an accidental malfunction on an eligible noncombat order, such as loading tubes. A malfunction is random and earns no sabotage credit. Either source produces the same anonymous sound for the captain and the same area-and-depth report for the entire opposing crew.
 
 ### What can give the spy away at the table?
 
@@ -91,19 +91,9 @@ Set the team size that gives Torpedoes and Missiles separate operators. Decide h
 
 ### Pinger and noise playtest options
 
-The following settings are proposed for the first test. The audience and [display timing](crew-rules.md#what-each-crew-sees) are settled.
-
-| Board | Proposed pinger search at one chosen depth | Existing noise area at the actual depth |
-| --- | --- | --- |
-| 5 × 5 | 2 × 2 (4 of 25 squares) | 4 × 4 (16 of 25) |
-| 6 × 6 | 2 × 2 (4 of 36 squares) | 4 × 4 (16 of 36) |
-| 10 × 10 | 3 × 3 (9 of 100 squares) | 4 × 4 (16 of 100) |
-
-For the test, let Sonar spend one action to release a loaded pinger with captain approval. Allow a load and release from the same bay in one turn for two actions. Before committing, choose periscope or dive depth and a full patch anywhere inside the enemy grid. At resolution, return **Contact** if any enemy submarine hull square occupies that patch at the selected depth, including a damaged square. Otherwise return **Clear**. The pinger deals zero damage. Try submarine-only returns first and decide after testing whether a convoy should also produce a contact.
+Use the [crew rules](crew-rules.md#movement-and-reconnaissance) for the pinger search, action cost, and reading lifetime.
 
 For noise, try drawing one of the noisy submarine’s three hull squares at random after movement, then drawing a random full 4 × 4 area containing it. Use the same procedure for sabotage and malfunctions, including at edges and corners. The rest of the hull may extend outside the area.
-
-On 5 × 5, all four possible noise areas include the middle nine squares. Ask whether the actual depth changed the crew’s shot and whether the area changed its aim. A positive pinger puts at least one hull square in a patch of four. A clear reading rules out only that patch at the chosen depth.
 
 ### How does spy mode stay fair?
 

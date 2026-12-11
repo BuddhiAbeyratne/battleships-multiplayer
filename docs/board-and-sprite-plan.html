@@ -204,7 +204,7 @@ footer{grid-column:1/-1;justify-content:space-between;border-top:1px solid var(-
     <div class="public-team" data-team="0"><div class="crew-id"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAcCAYAAAATFf3WAAAAvElEQVR42mNgGCrg+fUl/2F41IHkgmNnj/438IgA49W3z+PF357uRcGE1FPdge590wlidEfiU0vIA0R5glQHkupIQpigY8lxILUdCcNUdSAtHEl1B1LTkVRNg9RwJM1yMaWOpHkxQ64j6VYOkuLIQReCxDpyQNIgqY40TSsF4wFzICFHDjoHwhxJtMOwORCmmVoYmyMHlQNhGNmBFOViarc1sTlyUDmQ6g3WUQeOOpCeoKK95T8uPOrAoQ4APXRSpypNViUAAAAASUVORK5CYII=" alt=""><div><strong>HMS Petrel</strong><small></small></div></div><svg class="fog-chart" role="img"></svg><p class="intel-summary"></p></div>
     <div class="public-team" data-team="1"><div class="crew-id"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAcCAYAAAATFf3WAAAAoElEQVR42mNgGCrg+fUl/2F41IHkgmNnj/438IgA4/+XF1AVU92BR7viqIqp4glaOpBUTwxKByJjgg789nQvVfGgdyCpnqB7FJPq2EGVBjtCHMB4UDkQ5ihceEAyCSHH4HTYQGQSutckhEKHbEdR4kCS0g+96mK6O4oYBw6oo3A5cNA4ihgHDsoG66BvUY86cNSB9AQV7S3/ceFRBw51AABsUkB19idCQQAAAABJRU5ErkJggg==" alt=""><div><strong>KMS Grebe</strong><small></small></div></div><svg class="fog-chart" role="img"></svg><p class="intel-summary"></p></div>
     </div>
-    <div class="chart-key" aria-label="Map legend"><span><i class="key-fog"></i>Fog</span><span><i class="key-contact"></i>Contact</span><span><i class="key-clear"></i>No contact</span><span><i class="key-hit"></i>Hit</span><span>× Miss</span><span>▰ Wreck</span></div>
+    <div class="chart-key" aria-label="Map legend"><span><i class="key-fog"></i>Fog</span><span><i class="key-hit"></i>Hit</span><span>× Miss</span><span>▰ Wreck</span></div>
     <div class="public-signal" aria-live="polite"><strong><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAaCAYAAACkVDyJAAAAeUlEQVR42mNgGAUDAVLbW/4TwlSzbO2N4/+JxYPfwmd7y/6DMDYLFV0DcGJcFmIzD0MSXRGyhUldEzEwLgtxmUeShaT4EK+F6JLIisixEJ95AxeHoxYODwvxlTTkWEhR0Tb8LRwetQUxFtrGJsHx8PAh3ZsYo4BUAABXh9OKsAk2uwAAAABJRU5ErkJggg==" alt="" hidden><span data-phase></span></strong></div>
   </article>
 </template>
@@ -266,7 +266,7 @@ let fleet=[], subPosition=[0,0], pilotRequested=false
 let round=1, missileStock=0
 let pilotMotion=null
 let captainPanel='permissions'
-let crewReports=[], lastMisses=[]
+let pingerReading=null, lastMisses=[]
 let depthAllowed=false, pendingDepth=null
 let publicPreview=true, publicWindow=null, opponentTurn=false, cueUntil=0, cueTimeout, opponentTimer
 const depthLabel=value=>value==='dive'?'Dive depth':'Periscope depth'
@@ -414,8 +414,9 @@ function sonar() {
   $('release-pinger').textContent=t.firing?'Cancel release':'Release pinger · 1 action'
   $('load-pinger').textContent=t.loading?'Cancel load':'Load pinger · 1 action'
   $('pinger-note').textContent=t.loaded?'Ready in tube.':t.loading?'Load queued.':loadAllowed.sonar?'Load authorized.':'Awaiting load permission.'
-  const report=crewReports[0]
-  const result=report?.type==='clear'?'No contact':'Contact'
+  const report=pingerReading
+  const reading=report?.type==='clear'?'No contact':'Contact'
+  const result=report?.stale?'Last known · '+reading:reading
   $('signal-title').textContent=report?result:'Passive listening'
   $('signal-location').textContent=report?coord(report.x,report.y)+'–'+coord(report.x+report.span-1,report.y+report.span-1)+' · '+depthLabel(report.depth):'No active return'
   const target=t.x!==null&&(t.loaded||t.loading)&&(!t.firing||t.depth===stationDepth.sonar)?shape(t.x,t.y,t.span,t.span,'fill="none" stroke="#ffcf89" stroke-dasharray="2 1"'):''
@@ -426,7 +427,7 @@ function sonar() {
   const {x,y,span}=report
   const area=coord(x,y)+'–'+coord(x+span-1,y+span-1)
   readout(result,area,result+' inside the marked area.','Pinger return',depthName())
-  const tint=report.type==='clear'?'#a8b4b6':'#86dda7'
+  const tint=report.stale?'#d7ac72':report.type==='clear'?'#a8b4b6':'#86dda7'
   return shape(x,y,span,span,'class="scan" fill="'+tint+'" fill-opacity=".45" stroke="'+tint+'" stroke-width="1"')+trackedOverlay()+target
 }
 function canPlot(dx,dy) {
@@ -631,6 +632,7 @@ function showOrders() {
 }
 function resolveOrders(verdictMessage='') {
   const enemy=trackedShip(), messages=verdictMessage?[verdictMessage]:[]
+  pingerReading=null
   convoyMotions.clear()
   for(const {index,x,y} of convoyOrders){
     const motion=convoyMotions.get(index)??{at:Date.now(),dx:0,dy:0}
@@ -658,8 +660,8 @@ function resolveOrders(verdictMessage='') {
       if(k==='sonar'){
         const sub={x:Math.floor(n/2),y:Math.floor(n/2)-1,w:3,h:1}
         const contact=t.depth==='periscope'&&overlaps(sub,{x:patch.x,y:patch.y,w:t.span,h:t.span})
-        crewReports[0]={x:patch.x,y:patch.y,span:t.span,depth:t.depth,type:contact?'contact':'clear'}
-        messages.push('Sonar · '+(contact?'Contact':'No contact')+' at '+patch.text+'.')
+        pingerReading={x:patch.x,y:patch.y,span:t.span,depth:t.depth,type:contact?'contact':'clear'}
+        messages.push('Sonar released a pinger.')
         t.loaded=false;t.firing=false;t.x=null;t.y=null
         continue
       }
@@ -701,11 +703,11 @@ function resolveOrders(verdictMessage='') {
       escortMotion={at:Date.now(),dx:before.x-after.x,dy:before.y-after.y}
     }
     opponentTurn=false
+    if(pingerReading) pingerReading.stale=true
     lastMisses[1]=[]
     cuePhonesUp()
     render()
   },4500)
-  crewReports[1]=null
   cuePhonesUp()
   pilotMotion=(changedDepth||moved)?{oldOffset,changedDepth}:null
   render()
@@ -732,7 +734,7 @@ function publicSnapshot() {
       const [,x,y,vertical]=fleet[0]
       const hits=team===0?(enemySunk?[]:escort.damaged.map(d=>[escort.x+d,escort.y])):[[x+(vertical?0:1),y+(vertical?1:0)]]
       const wrecks=team===0&&enemySunk?[{id:escort.id,x:escort.x,y:escort.y,at:sankAt}]:[]
-      return {size:n,hits,wrecks,report:crewReports[team],misses:lastMisses[team]}
+      return {size:n,hits,wrecks,misses:lastMisses[team]}
     }),actions:opponentTurn?4:freeActions(),phase:hearing?'Judgment in progress':cue?'Phones up':'Orders open',cue}
 }
 function missOverlay(misses) {
@@ -750,14 +752,10 @@ function paintFog(panel,board,index) {
   if(svg.dataset.snapshot===key) return
   const previous=svg.dataset.snapshot?JSON.parse(svg.dataset.snapshot):null
   svg.dataset.snapshot=key
-  const {size,report}=board
+  const {size}=board
   const bounds=pad+size*unit+2
   svg.setAttribute('viewBox','0 0 '+bounds+' '+bounds)
   let marks=''
-  if(report){
-    const clear=report.type==='clear'
-    marks+=shape(report.x,report.y,report.span,report.span,'fill="'+(clear?'#9baaad':'#78d9b4')+'" fill-opacity=".35" stroke="'+(clear?'#adb9ba':'#9de5b9')+'" stroke-width=".9"'+(clear?' stroke-dasharray="3 2"':''))
-  }
   for(const [x,y] of board.hits) marks+=wound(x,y)
   for(const w of board.wrecks) marks+=wreck(w.id,w.x,w.y,w.vertical,w.at)
   svg.innerHTML=grid('fog'+index,'fog',size)+marks+missOverlay(board.misses)
@@ -769,7 +767,7 @@ function paintFog(panel,board,index) {
       if(px!==x||py!==y) marker.animate([{translate:(px-x)*unit+'px '+(py-y)*unit+'px'},{translate:'0 0'}],{duration:400})
     }
   }
-  const summary=[report?(report.type==='clear'?'No contact':'Contact')+' '+coord(report.x,report.y)+'–'+coord(report.x+report.span-1,report.y+report.span-1)+' · '+depthLabel(report.depth):'',...board.hits.map(([x,y])=>'Hit '+coord(x,y)),...board.wrecks.map(w=>'Wreck '+coord(w.x,w.y)),...board.misses.map(m=>'Miss '+coord(m.x,m.y)+' · '+depthLabel(m.depth))].filter(Boolean).join('   /   ')
+  const summary=[...board.hits.map(([x,y])=>'Hit '+coord(x,y)),...board.wrecks.map(w=>'Wreck '+coord(w.x,w.y)),...board.misses.map(m=>'Miss '+coord(m.x,m.y)+' · '+depthLabel(m.depth))].filter(Boolean).join('   /   ')
   panel.querySelector('.intel-summary').textContent=summary||'Uncharted waters'
   svg.setAttribute('aria-label',panel.querySelector('strong').textContent+' view of enemy waters. '+summary)
 }
@@ -811,7 +809,6 @@ function selectShip(i) {
   selectedShip=i; render()
 }
 function render() {
-  if(freeActions()<4) crewReports[0]=null
   paintPublic()
   $('public-preview').hidden=!publicPreview
   document.querySelector('.layout').hidden=publicPreview||!!hearing
@@ -861,8 +858,8 @@ function render() {
   const plot=$('plot')
   plot.setAttribute('viewBox','0 0 '+(pad+n*unit+2)+' '+(pad+n*unit+2))
   plot.innerHTML=grid()+(isWeapon()?weaponPlot():({sonar,pilot,captain})[station]())
-  if(station==='sonar'&&plot.querySelector('.scan')&&seenReport!==crewReports[0]){
-    seenReport=crewReports[0]
+  if(station==='sonar'&&plot.querySelector('.scan')&&seenReport!==pingerReading){
+    seenReport=pingerReading
     if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
       plot.querySelector('.scan').animate([{opacity:.25},{opacity:1}],{duration:420})
   }
@@ -892,8 +889,7 @@ function resetSize() {
   for(let y=0;y<=n-span;y++) for(let x=0;x<=n-span;x++)
     options.push(new Option(coord(x,y)+'–'+coord(x+span-1,y+span-1),x+','+y))
   $('ping-patch').replaceChildren(...options)
-  crewReports=[{x:Math.floor((n-span)/2),y:Math.floor((n-span)/2),span,depth:'periscope',type:'contact'},
-    {x:n-span,y:1,span,depth:'periscope',type:'clear'}]
+  pingerReading={x:Math.floor((n-span)/2),y:Math.floor((n-span)/2),span,depth:'periscope',type:'contact',stale:true}
   // A mid-match position with one loaded tube at each weapon station.
   round=3
   lastMisses=[[{x:n-1,y:n-2,span:1,depth:'periscope'}],[{x:0,y:n-1,span:1,depth:'periscope'}]]

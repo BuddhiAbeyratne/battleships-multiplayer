@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Link } from "@tanstack/react-router"
 import icon from "../assets/icon.svg"
 import { SignalLamp } from "./components/signal-lamp"
@@ -53,7 +53,8 @@ function CrewStation({ team, lit, onToggle, error }: {
       <header className="mb-10 flex items-center gap-3 border-b border-border pb-5">
         <img src={icon} alt="" width="32" height="32" />
         <span className="font-semibold">BattleShips</span>
-        <Link to="/game-master" className="ml-auto text-sm text-primary underline">Game master</Link>
+        {team ? <span className="ml-auto text-sm">Testing mode</span>
+          : <Link to="/game-master" className="ml-auto text-sm text-primary underline">Game master</Link>}
       </header>
       <h1 className="text-4xl font-semibold tracking-tight">{title}</h1>
       <p className="mt-3 text-slate-700">{team ? "The Game Master can see your signal from the testing panel." : "Test the signal lamp on this device."}</p>

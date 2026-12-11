@@ -29,5 +29,5 @@ export interface MatchResult {
   scores: Record<Team, CrewScore>
   lostSub: Team | null
   winner: Team | null
-  reason: "submarine" | "ships" | "squares" | "draw"
+  reason: "submarine" | "convoy" | "ships" | "squares" | "draw"
 }

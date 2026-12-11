@@ -1,6 +1,6 @@
 # Crew rules
 
-Each crew operates one three-square submarine with Torpedoes and Missiles stations. Its entire hull stays underwater at either periscope depth or dive depth. Damage to all three hull squares sinks it. The captain gives permission. The station operator carries out the order.
+Each crew deploys surface ships and one three-square submarine with Torpedoes and Missiles stations. Its entire hull stays underwater at either periscope depth or dive depth. Damage to all three hull squares sinks it. Sinking the enemy submarine or the last enemy surface ship wins the match immediately. The captain gives permission. The station operator carries out the order.
 
 ## Station duties
 
@@ -79,3 +79,14 @@ In moving-convoy play, the captain selects a convoy ship and a neighboring desti
 The submarine and convoy occupy separate grid squares at both depths during deployment and movement. Reserve current and queued hull positions until orders resolve.
 
 Sonar chooses one depth and a full patch anywhere on the enemy board. Use 2 × 2 on the 6 × 6 board and 3 × 3 on the 10 × 10 board. At resolution, return **Contact** if the patch contains any enemy submarine square at that depth, otherwise **No contact**. The pinger deals zero damage. Listening with passive sonar does not use a pinger.
+
+Sonar damage tracks follow wounded squares when the target moves. Wrecks remain visible.
+
+### What each crew sees
+
+| Event | Who gets the clue | How long it lasts |
+| --- | --- | --- |
+| A pinger launches | Only the launching Sonar operator sees the reading when the launch turn resolves. | When the enemy turn resolves, the original reading changes color and gains the **Last known** label, even if the enemy passed. It stays visible through planning and clears when the launching crew’s next turn resolves. A new launch then supplies a fresh reading. |
+| Sabotage or a malfunction makes a sound | The active captain hears an anonymous sound. Every player on the opposing crew, including its captain and Sonar, sees the same 4 × 4 area and depth. | The area clears when the receiving crew registers its first action, or when it passes its whole turn. |
+
+For example, Blue launches a pinger. Red can move a convoy ship on its reply. When Red’s turn resolves, Blue Sonar still sees the original reading, now marked **Last known**. Blue can consult it while planning any number of actions up to four. Even if Blue passes, the reading clears when that turn resolves.

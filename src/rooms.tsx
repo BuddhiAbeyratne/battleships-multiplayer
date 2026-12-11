@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import type { FormEvent } from "react"
+import { Link } from "@tanstack/react-router"
 import { DeploymentScreen } from "./deployment"
 import { ResultForm, ResultScreen } from "./match-result"
 import type { BoardSize } from "./fleet"
@@ -132,7 +133,7 @@ export function Rooms() {
   const spectators = room?.members.filter(m => m.kind === "spectator") ?? []
   function names(members: Member[]) { return members.map(m => m.name + (m.id === me?.id ? " (you)" : "")).join(", ") }
   return <main className="room-shell">
-    <header className="mast"><img src={boat} alt="" /><span>BattleShips</span></header>
+    <header className="mast"><img src={boat} alt="" /><span>BattleShips</span><Link to="/game-master" className="ml-auto text-sm underline">Game master controls</Link></header>
     {!room || !me ? <div className="entry">
       <div className="fleet-art" aria-hidden="true">
         <div className="fleet-flags"><img src={petrel} alt="" /><img src={grebe} alt="" /></div>
