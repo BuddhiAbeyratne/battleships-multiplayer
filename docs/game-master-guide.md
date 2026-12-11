@@ -2,6 +2,12 @@
 
 Use the web view to set up the match. Each crew member uses a phone. Spectators follow the match in the web view.
 
+## Test both crews in one browser
+
+Open **Game master → Testing mode → Start test session**. Select **Open HMS crew** and **Open KMS crew** to launch one tab per team. Toggle the signal lamp in either crew tab and watch that team's status update in the Game Master tab. You can refresh or reopen a crew tab during the same session.
+
+Use **End test session** when finished. The open crew tabs become inactive, and the next session starts with both lamps off.
+
 ## Set up the match
 
 1. Open **Game master** and select **Local** for a shared table or **Remote** for separate locations. Select the map.

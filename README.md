@@ -6,6 +6,8 @@ BattleShips is an online game for two submarine crews. Each player uses a phone 
 
 **[Open the one-page game brief (PDF)](docs/game-brief.pdf)** for the roles, an example turn, and a diagram of what the opposing crew can hear.
 
+To try both crews on one device, start a test session from **Game master**. Open HMS and KMS in separate tabs and watch their signal lamps from the Game Master tab. [Test both crews in one browser](docs/game-master-guide.md#test-both-crews-in-one-browser).
+
 ## How a match works
 
 1. The game master selects the map, grid size, and number of players per team. The game master also selects the team assignment method and sets spy mode.
