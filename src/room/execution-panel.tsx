@@ -24,16 +24,18 @@ export function ExecutionPanel({
   history,
   audible,
   preload,
+  playing,
   children,
 }: {
   children?: ReactNode
   history: Execution[]
   audible: boolean
+  playing: boolean
   preload: string[]
 }) {
   const timeline = useMemo(() => playbackTimeline(history), [history])
   const [now, setNow] = useState(Date.now)
-  const audio = useRadioAudio(timeline, audible, preload)
+  const audio = useRadioAudio(timeline, audible, preload, playing)
   const log = useRef<HTMLOListElement>(null)
   const entry = timeline.find((e) => now < e.end) ?? timeline.at(-1)
   const ownDepthChange = history.find((execution) => execution.turn === entry?.turn)?.ownDepthChange

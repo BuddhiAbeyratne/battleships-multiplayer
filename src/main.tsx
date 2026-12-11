@@ -7,9 +7,11 @@ import {
   Outlet,
   RouterProvider,
   redirect,
+  useRouterState,
 } from "@tanstack/react-router"
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
+import { AudioPreferencesProvider } from "./audio-preferences"
 import "./styles.css"
 
 const queryClient = new QueryClient()
@@ -45,19 +47,34 @@ function TestStationPage() {
   return <TestStation {...testStationRoute.useParams()} />
 }
 
-const roomRoute = createRoute({
+function RoomLayout() {
+  const settings = useRouterState({
+    select: (state) => state.location.pathname === "/settings/audio",
+  })
+  return (
+    <AudioPreferencesProvider>
+      <div hidden={settings}>
+        <p className="room-rotate">Turn your phone sideways to enter the room.</p>
+        <Rooms />
+      </div>
+      <Outlet />
+    </AudioPreferencesProvider>
+  )
+}
+const playLayout = createRoute({
   getParentRoute: () => rootRoute,
-  path: "/",
-  component: () => (
-    <>
-      <p className="room-rotate">Turn your phone sideways to enter the room.</p>
-      <Rooms />
-    </>
-  ),
+  id: "play",
+  component: RoomLayout,
+})
+const roomRoute = createRoute({ getParentRoute: () => playLayout, path: "/" })
+const settingsRoute = createRoute({
+  getParentRoute: () => playLayout,
+  path: "settings/audio",
+  component: lazyRouteComponent(() => import("./audio-settings"), "AudioSettings"),
 })
 const router = createRouter({
   routeTree: rootRoute.addChildren([
-    roomRoute,
+    playLayout.addChildren([roomRoute, settingsRoute]),
     testDevicesRoute,
     stationRoute,
     gameMasterRoute,

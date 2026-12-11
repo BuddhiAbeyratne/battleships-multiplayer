@@ -498,6 +498,7 @@ test("active captain submits the reviewed station orders exactly once and wins l
   const next = (await call(watcher, path)).turn
   assert.equal(next.team, "KMS")
   assert.deepEqual(next.charts.HMS.hits, [head, head + step])
+  assert.deepEqual((await call(watcher, path)).executions[0].impacts, { 1: "hit", 2: "hit" })
   assert.deepEqual(next.charts.HMS.sunkHulls, [])
   assert.deepEqual(next.charts.HMS.damagedHulls, [{ hull: "submarine", ...sub }])
   assert.deepEqual(next.charts.HMS.impact.cells, [head, head + step])
@@ -526,6 +527,7 @@ test("active captain submits the reviewed station orders exactly once and wins l
   assert.deepEqual(spectator.finalCharts.HMS.hits, [cargoHit])
   assert.deepEqual(spectator.finalCharts.HMS.impact.cells, [head + 2 * step, cargoHit])
   assert.deepEqual(spectator.finalCharts.HMS.sunkHulls, [{ hull: "submarine", ...sub }])
+  assert.deepEqual(spectator.executions.at(-1).impacts, { 1: "sunk", 2: "hit" })
   assert.deepEqual(spectator.finalCharts.HMS.damagedHulls, [])
   assert.deepEqual(spectator.finalCharts.KMS.damagedHulls, [{ hull: "tanker", ...tanker }])
   assert.equal((await call(kms[2], path)).finalCharts.KMS.damagedHulls, undefined)

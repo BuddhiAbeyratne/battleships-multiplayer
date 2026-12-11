@@ -40,6 +40,7 @@ export interface Member {
   station: StationId | null
 }
 export type PlayMode = "local" | "remote"
+export type SonarReport = "sonarContact" | "sonarNoise"
 export interface Execution {
   ownDepthChange?: "dive" | "rise"
   at: number
@@ -47,6 +48,8 @@ export interface Execution {
   turn: number
   team: Team
   actions: CommsAction[]
+  impacts?: Record<number, "hit" | "sunk">
+  sonarReports?: SonarReport[]
   clanks: number
   summary: string
 }

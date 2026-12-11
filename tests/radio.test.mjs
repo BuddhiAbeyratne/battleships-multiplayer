@@ -77,6 +77,71 @@ test("local sound stays with the GM and remote includes every seat", () => {
     assert.equal(hearsComms("remote", kind), true)
   }
 })
+
+test("sonar reports open the detecting crew’s next playback once, ahead of its ordered launch", (t) => {
+  t.mock.method(Math, "random", () => 0.99)
+  const board = {
+    size: 6,
+    deployments: { HMS: { poses: startingLayout(6) }, KMS: { poses: startingLayout(6) } },
+  }
+  const sub = board.deployments.KMS.poses[0]
+  const target = Math.min(sub.x, 4) + 6 * Math.min(sub.y, 4)
+  const load = { action: { kind: "load", bank: "sonar" }, target: null }
+  const ping = (depth) => ({ action: { kind: "fire", bank: "sonar", tube: 0, depth }, target })
+  const battle = startBattle(6, "HMS", 0, 100)
+  function resolve(team, orders) {
+    battle.team = team
+    battle.number = (battle.executions?.length ?? 0) + 1
+    battle.orders = orders
+    resolveTurn(board, battle, false, battle.number * 1000, cast)
+    return battle.executions.at(-1)
+  }
+  const first = resolve("HMS", [load, ping("periscope")])
+  assert.deepEqual(first.sonarReports, [])
+  assert.deepEqual(first.impacts, {})
+  const opponent = resolve("KMS", [{ ...load, sabotage: true }])
+  assert.deepEqual(opponent.sonarReports, [])
+  assert.equal(opponent.clanks, 1)
+  const third = resolve("HMS", [load, ping("dive")])
+  assert.deepEqual(third.sonarReports, ["sonarContact", "sonarNoise"])
+  const { beats } = playbackTimeline(battle.executions).at(-1)
+  assert.match(beats[0].audio, /radio-sonarContact-\d-eve/)
+  assert.match(beats[1].audio, /radio-sonarNoise-\d-eve/)
+  assert.deepEqual(
+    beats.filter((b) => b.speaker === "Captain" && b.execute).map((b) => b.action),
+    ["loadPinger", "ping"],
+  )
+  resolve("KMS", [])
+  assert.deepEqual(resolve("HMS", []).sonarReports, [])
+})
+
+test("a damaging shot reports the impact in order and a newly sunk hull gets a separate sound", () => {
+  const [entry] = playbackTimeline([
+    {
+      turn: 3,
+      team: "HMS",
+      at: 1000,
+      cast,
+      actions: ["torpedoOne", "missile", "torpedoTwo"],
+      impacts: { 0: "hit", 1: "sunk" },
+      clanks: 1,
+      summary: "Turn resolved.",
+    },
+  ])
+  const resultCues = entry.beats.filter((b) => /battle-|radio-hit-|radio-sunk-/.test(b.audio ?? ""))
+  assert.deepEqual(
+    resultCues.map((b) => [b.order, b.audio]),
+    [
+      [0, "battle-impact.wav"],
+      [0, "comms/radio-hit-1-ara.mp3"],
+      [1, "battle-impact.wav"],
+      [1, "comms/radio-hit-3-eve.mp3"],
+      [1, "battle-sinking.wav"],
+      [1, "comms/radio-sunk-1-eve.mp3"],
+    ],
+  )
+  assert.ok(resultCues.every((b) => (b.audioEnd ?? b.start) < entry.beats.at(-2).start))
+})
 test("sabotage and random drops produce one indistinguishable final clank", (t) => {
   const board = {
     size: 6,

@@ -109,6 +109,7 @@ export function RoomLobby({
       {spectating && room.phase === "setup" && <SpectatorLobby room={room} />}
       {(room.phase !== "setup" || hearsComms(room.playMode, me.kind)) && (
         <ExecutionPanel
+          playing={room.phase === "playing"}
           preload={preload}
           history={room.executions}
           audible={hearsComms(room.playMode, me.kind)}
