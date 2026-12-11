@@ -34,6 +34,10 @@ export const phrases = {
   moveConvoy: ["Signal the course change.", "Convoy, make your move.", "Transmit the new heading."],
   dive: ["Take us down.", "Helm, dive.", "Bring her to dive depth."],
   rise: ["Bring us to periscope depth.", "Helm, take her up.", "Return to periscope depth."],
+  hit: ["Direct hit.", "Hit confirmed.", "Impact on target."],
+  sunk: ["Target sunk.", "Vessel going down.", "Sinking confirmed."],
+  sonarContact: ["Sonar contact.", "Positive return.", "Contact confirmed."],
+  sonarNoise: ["Transient detected.", "Sound contact.", "Noise on the hydrophones."],
 } as const
 
 export const exchanges = {

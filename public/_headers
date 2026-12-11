@@ -6,3 +6,7 @@
   Cache-Control: public, max-age=31536000, immutable
 /assets/wrench-*
   Cache-Control: public, max-age=31536000, immutable
+/assets/battle-impact-*
+  Cache-Control: public, max-age=31536000, immutable
+/assets/battle-sinking-*
+  Cache-Control: public, max-age=31536000, immutable

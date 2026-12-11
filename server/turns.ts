@@ -16,6 +16,7 @@ import {
   gridLabel,
   type Member,
   type OrderChoice,
+  type SonarReport,
   type StationId,
   type Team,
   type TurnView,
@@ -45,6 +46,7 @@ interface BattleFleet {
   damage: number[][]
   misses: number[]
   reading: string | null
+  pendingReports?: SonarReport[]
 }
 export interface Battle {
   lastImpact?: { team: Team; at: number; cells: number[] }
@@ -306,7 +308,14 @@ export function battleCharts(board: Board, battle: Battle): TurnView["charts"] {
 
 function sharedExecution(execution: Execution, team: Team | null): Execution {
   const depthChange = execution.actions.find((action) => action === "dive" || action === "rise")
-  const actions = execution.actions.filter((action) => action !== "dive" && action !== "rise")
+  const actions: CommsAction[] = []
+  const impacts: NonNullable<Execution["impacts"]> = {}
+  for (const [index, action] of execution.actions.entries()) {
+    if (action === "dive" || action === "rise") continue
+    const impact = execution.impacts?.[index]
+    if (impact) impacts[actions.length] = impact
+    actions.push(action)
+  }
   // A quiet depth change and a voluntary pass have the same shared watch log.
   const summary =
     actions.length === 0 && (depthChange || execution.summary === execution.team + " passed.")
@@ -318,6 +327,7 @@ function sharedExecution(execution: Execution, team: Team | null): Execution {
   return {
     ...execution,
     actions,
+    ...(execution.impacts && { impacts }),
     ...(depthChange && execution.team === team ? { ownDepthChange: depthChange } : {}),
     summary,
   }
@@ -393,12 +403,15 @@ export function resolveTurn(
     enemy = opponent(team)
   const own = battle.fleets[team],
     other = battle.fleets[enemy]
+  const sonarReports = own.pendingReports ?? []
+  own.pendingReports = []
   own.reading = null
   own.misses = []
   const orders = expired ? [] : battle.orders
   const actions: CommsAction[] = []
   const newHits: number[] = []
-  for (const order of orders) {
+  const impacts: NonNullable<Execution["impacts"]> = {}
+  for (const [index, order] of orders.entries()) {
     actions.push(commsAction(order.action, own.depth))
     applyOwnOrder(own, board.deployments[team].poses, order, size)
     const { action, target } = order
@@ -408,6 +421,8 @@ export function resolveTurn(
     for (let dy = 0; dy < width; dy++)
       for (let dx = 0; dx < width; dx++) affected.add(target + dx + dy * size)
     let contact = false
+    const hitsBeforeShot = newHits.length
+    let sunk = false
     for (const [i, pose] of board.deployments[enemy].poses.entries()) {
       if (
         action.depth !== (i === 0 ? other.depth : "periscope") ||
@@ -420,10 +435,13 @@ export function resolveTurn(
         if (action.bank !== "sonar" && !other.damage[i].includes(offset)) {
           other.damage[i].push(offset)
           newHits.push(p.y * size + p.x)
+          if (other.damage[i].length === lengths[fleets[size][i]]) sunk = true
         }
       }
     }
-    if (action.bank === "sonar")
+    if (action.bank === "sonar") {
+      if (contact && !own.pendingReports.includes("sonarContact"))
+        own.pendingReports.push("sonarContact")
       own.reading =
         (contact ? "Contact" : "No contact") +
         " at " +
@@ -431,7 +449,10 @@ export function resolveTurn(
         " · " +
         action.depth +
         " depth"
-    else own.misses.push(...affected)
+    } else {
+      own.misses.push(...affected)
+      if (newHits.length > hitsBeforeShot) impacts[index] = sunk ? "sunk" : "hit"
+    }
   }
   const hits = newHits.length
   battle.lastImpact = hits ? { team, at, cells: newHits } : undefined
@@ -450,12 +471,18 @@ export function resolveTurn(
   const clank =
     orders.some((o) => o.sabotage) ||
     (orders.some((o) => o.action.kind !== "fire") && Math.random() < 0.1)
+  if (clank) {
+    other.pendingReports ??= []
+    other.pendingReports.push("sonarNoise")
+  }
   battle.executions.push({
     turn: battle.number,
     team,
     at,
     cast,
     actions,
+    impacts,
+    sonarReports,
     summary: battle.lastTurn,
     clanks: clank ? 1 : 0,
   })

@@ -15,7 +15,13 @@ export function hearsComms(mode: PlayMode, kind: Member["kind"]) {
   return mode === "remote" || kind === "gm"
 }
 export function lobbyAudioFiles(code: string, members: Member[]) {
-  const files = new Set(["tube-load.wav", "torpedo-fire.wav", "wrench.wav"])
+  const files = new Set([
+    "tube-load.wav",
+    "torpedo-fire.wav",
+    "wrench.wav",
+    "battle-impact.wav",
+    "battle-sinking.wav",
+  ])
   const assigned = assignPlayerVoices(code, members)
   for (const team of ["HMS", "KMS"] as const) {
     if (!members.some((m) => m.team === team && m.captain)) continue
@@ -67,29 +73,33 @@ export function playbackTimeline(executions: Execution[]) {
       beats.push({ ...beat, start: end })
       end += duration
     }
+    const { cast } = execution
+    function say(
+      phrase: Phrase,
+      voice: Voice,
+      speaker: string,
+      take: number,
+      cue: Pick<RadioBeat, "action" | "order" | "execute"> = {},
+      gap = 115,
+    ) {
+      const variant = (execution.turn + take + (execution.team === "HMS" ? 0 : 1)) % 3
+      const clip = clipName(phrase, variant, voice)
+      add(
+        { ...cue, speaker, text: phrases[phrase][variant], audio: "comms/" + clip },
+        durations[clip as keyof typeof durations] + gap,
+      )
+    }
+    for (const [i, report] of (execution.sonarReports ?? []).entries())
+      say(report, cast.sonar, "Sonar", i)
     for (const [order, action] of execution.actions.entries()) {
       const firing = action === "torpedoOne" || action === "torpedoTwo"
       const [ready, station, , replyRole] = exchanges[action]
-      const { cast } = execution
       const stationVoice = cast[replyRole] ?? cast.pilot
-      function line(phrase: Phrase, voice: Voice, speaker: string, part: number) {
-        const variant = (execution.turn + order * 2 + part + (execution.team === "HMS" ? 0 : 1)) % 3
-        const clip = clipName(phrase, variant, voice)
-        add(
-          {
-            speaker,
-            text: phrases[phrase][variant],
-            audio: "comms/" + clip,
-            action,
-            order,
-            execute: part === 2,
-          },
-          durations[clip as keyof typeof durations] + (firing && part === 2 ? 0 : 115),
-        )
-      }
-      line(ready, cast.captain, "Captain", 0)
-      line("aye", stationVoice, station, 1)
-      line(action, cast.captain, "Captain", 2)
+      const cue = { action, order }
+      const take = order * 2
+      say(ready, cast.captain, "Captain", take, cue)
+      say("aye", stationVoice, station, take + 1, cue)
+      say(action, cast.captain, "Captain", take + 2, { ...cue, execute: true }, firing ? 0 : 115)
       if (firing || action.startsWith("load")) {
         // Let the equipment tail run under the next call without delaying the crew's speech.
         equipmentEnd = end + (firing ? 820 : 1400)
@@ -109,6 +119,36 @@ export function playbackTimeline(executions: Execution[]) {
           },
           firing ? 115 : 1030,
         )
+      }
+      const impact = execution.impacts?.[order]
+      if (impact) {
+        end = Math.max(end, equipmentEnd)
+        equipmentEnd = end + 950
+        add(
+          {
+            ...cue,
+            speaker: "Hydrophone",
+            text: "Underwater explosion.",
+            audio: "battle-impact.wav",
+            audioEnd: equipmentEnd,
+          },
+          280,
+        )
+        say("hit", stationVoice, station, take, cue)
+        if (impact === "sunk") {
+          equipmentEnd = end + 1850
+          add(
+            {
+              ...cue,
+              speaker: "Hydrophone",
+              text: "Hull breaking up.",
+              audio: "battle-sinking.wav",
+              audioEnd: equipmentEnd,
+            },
+            550,
+          )
+          say("sunk", stationVoice, station, take + 1, cue)
+        }
       }
     }
     // Use the watch log's hold time for the last effect so queued crews stay on cadence.

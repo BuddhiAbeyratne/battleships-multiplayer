@@ -6,11 +6,10 @@ type Timeline = ReturnType<typeof playbackTimeline>
 
 type Buffers = Map<string, Promise<AudioBuffer>>
 function clipUrl(file: string) {
-  if (file === "wrench.wav") return new URL("../../assets/audio/wrench.wav", import.meta.url).href
-  if (file === "tube-load.wav")
-    return new URL("../../assets/audio/tube-load.wav", import.meta.url).href
-  if (file === "torpedo-fire.wav")
-    return new URL("../../assets/audio/torpedo-fire.wav", import.meta.url).href
+  if (file.endsWith(".wav")) {
+    const name = file.slice(0, -".wav".length)
+    return new URL(`../../assets/audio/${name}.wav`, import.meta.url).href
+  }
   const name = file.slice("comms/".length, -".mp3".length)
   return new URL(`../../assets/audio/comms/${name}.mp3`, import.meta.url).href
 }
