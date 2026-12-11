@@ -1,4 +1,4 @@
-import type { CommsAction, RadioCast } from "../src/comms.ts"
+import type { CommsAction, RadioCast, Voice } from "../src/comms.ts"
 import {
   type BoardSize,
   type Deployment,
@@ -47,6 +47,8 @@ interface BattleFleet {
 }
 export interface Battle {
   executions?: Execution[]
+  playerVoices?: Record<string, Voice>
+  // Opening station casts persisted by older rooms.
   casts?: Record<Team, RadioCast>
   team: Team
   number: number

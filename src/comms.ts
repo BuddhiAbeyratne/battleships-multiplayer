@@ -37,17 +37,17 @@ export const phrases = {
 } as const
 
 export const exchanges = {
-  loadTorpedoes: ["tubesReady", "Weapons", "Load torpedoes"],
-  loadMissile: ["missileReady", "Weapons", "Load missile"],
-  loadPinger: ["sonarReady", "Sonar", "Load pinger"],
-  torpedoOne: ["tubesReady", "Weapons", "Fire tube one"],
-  torpedoTwo: ["tubesReady", "Weapons", "Fire tube two"],
-  missile: ["missileReady", "Weapons", "Fire missile"],
-  ping: ["sonarReady", "Sonar", "Release pinger"],
-  moveSub: ["helmReady", "Pilot", "Move submarine"],
-  moveConvoy: ["convoyReady", "Signal deck", "Move convoy"],
-  dive: ["helmReady", "Pilot", "Dive"],
-  rise: ["helmReady", "Pilot", "Return to periscope depth"],
+  loadTorpedoes: ["tubesReady", "Weapons", "Load torpedoes", "torpedoes"],
+  loadMissile: ["missileReady", "Weapons", "Load missile", "missiles"],
+  loadPinger: ["sonarReady", "Sonar", "Load pinger", "sonar"],
+  torpedoOne: ["tubesReady", "Weapons", "Fire tube one", "torpedoes"],
+  torpedoTwo: ["tubesReady", "Weapons", "Fire tube two", "torpedoes"],
+  missile: ["missileReady", "Weapons", "Fire missile", "missiles"],
+  ping: ["sonarReady", "Sonar", "Release pinger", "sonar"],
+  moveSub: ["helmReady", "Pilot", "Move submarine", "pilot"],
+  moveConvoy: ["convoyReady", "Signal deck", "Move convoy", "convoy"],
+  dive: ["helmReady", "Pilot", "Dive", "pilot"],
+  rise: ["helmReady", "Pilot", "Return to periscope depth", "pilot"],
 } as const
 export type CommsAction = keyof typeof exchanges
 export const voices = ["leo", "eve", "rex", "ara"] as const
@@ -57,20 +57,54 @@ export function clipName(phrase: Phrase, variant: number, voice: Voice) {
   return "radio-" + phrase + "-" + (variant + 1) + "-" + voice + ".mp3"
 }
 
-export type RadioCast = Record<"captain" | "pilot" | "sonar" | "torpedoes" | "missiles", Voice>
+export type RadioCast = Record<"captain" | "pilot" | "sonar" | "torpedoes" | "missiles", Voice> & {
+  // Executions recorded before convoy had its own cast entry used the pilot.
+  convoy?: Voice
+}
 
-export function castCrew(code: string, members: Member[], team: Team): RadioCast {
-  const crew = members.filter((m) => m.team === team)
-  const seed = [...code].reduce((n, c) => n + c.charCodeAt(0), team === "HMS" ? 0 : 2)
-  const cast = {} as RadioCast
-  for (const station of ["captain", "pilot", "sonar", "torpedoes", "missiles"] as const) {
-    const i = crew.findIndex((m) =>
-      station === "captain"
-        ? m.captain
-        : m.station === station ||
-          (m.station === "weapons" && (station === "torpedoes" || station === "missiles")),
-    )
-    cast[station] = voices[(seed + Math.max(0, i)) % voices.length]
+export function assignPlayerVoices(
+  code: string,
+  members: Member[],
+  previous?: Partial<Record<Team, RadioCast>>,
+): Record<string, Voice> {
+  const assigned: Record<string, Voice> = {}
+  const seed = [...code].reduce((n, c) => n + c.charCodeAt(0), 0)
+  for (const team of ["HMS", "KMS"] as const) {
+    const crew = members.filter((member) => member.team === team)
+    for (const [index, member] of crew.entries()) {
+      // A promoted captain retains their station, which identifies their original voice.
+      const role = member.station === "weapons" ? "torpedoes" : (member.station ?? "captain")
+      assigned[member.id] =
+        previous?.[team]?.[role] ??
+        voices[(seed + (team === "HMS" ? 0 : 2) + index) % voices.length]
+    }
+  }
+  return assigned
+}
+
+export function castCrew(
+  members: Member[],
+  team: Team,
+  assigned: Record<string, Voice>,
+): RadioCast {
+  const crew = members.filter((member) => member.team === team)
+  const captain = crew.find((member) => member.captain)
+  if (!captain) throw new Error("A radio cast needs a captain.")
+  const command = assigned[captain.id]
+  const cast = {
+    captain: command,
+    convoy: command,
+    pilot: command,
+    sonar: command,
+    torpedoes: command,
+    missiles: command,
+  }
+  for (const member of crew) {
+    if (member.station === "weapons") {
+      cast.torpedoes = cast.missiles = assigned[member.id]
+    } else if (member.station) {
+      cast[member.station] = assigned[member.id]
+    }
   }
   return cast
 }

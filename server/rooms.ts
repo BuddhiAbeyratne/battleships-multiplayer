@@ -1,5 +1,5 @@
 import { randomInt, randomUUID } from "node:crypto"
-import { castCrew } from "../src/comms.ts"
+import { assignPlayerVoices, castCrew } from "../src/comms.ts"
 import type { BoardSize, Deployment } from "../src/fleet.ts"
 import { fleets, legalLayout, lengths, startingLayout } from "../src/fleet.ts"
 import type {
@@ -192,11 +192,10 @@ export function createRoom(
 }
 
 export function endTurn(room: Room, battle: Battle, now: number, expired: boolean) {
-  battle.casts ??= {
-    HMS: castCrew(room.code, [...room.members.values()], "HMS"),
-    KMS: castCrew(room.code, [...room.members.values()], "KMS"),
-  }
-  resolveTurn(room, battle, expired, now, battle.casts[battle.team])
+  const members = [...room.members.values()]
+  battle.playerVoices ??= assignPlayerVoices(room.code, members, battle.casts)
+  const cast = castCrew(members, battle.team, battle.playerVoices)
+  resolveTurn(room, battle, expired, now, cast)
   const enemy = opponent(battle.team)
   const lostSub = battle.fleets[enemy].damage[0].length === lengths.submarine ? enemy : null
   const HMS = damageScore(room, battle, "HMS")
@@ -391,10 +390,7 @@ export function applyCommand(
         validateSeconds(seconds)
         requireValue(first === "HMS" || first === "KMS", 400, "Choose the first crew.")
         room.battle = startBattle(room.size, first, seconds, now)
-        room.battle.casts = {
-          HMS: castCrew(room.code, [...room.members.values()], "HMS"),
-          KMS: castCrew(room.code, [...room.members.values()], "KMS"),
-        }
+        room.battle.playerVoices = assignPlayerVoices(room.code, members)
         if (room.spyMode) {
           for (const team of teams) {
             const operators = members.filter((m) => m.team === team && !m.captain)
