@@ -57,8 +57,10 @@ for (const legacy of [false, true]) {
   test(
     "resolved turns keep each sailor’s voice across handover and reconnect" +
       (legacy ? " in a legacy room" : ""),
-    () => {
+    (t) => {
       let room = staffedRoom()
+      // Keep the handover fixture quiet; a random wrench drop adds a sonar callback.
+      t.mock.method(Math, "random", () => 0.99)
       order(room, "HMSpilot", "move-0")
       order(room, "HMSweapons", "load-torpedoes")
       order(room, "HMSsonar", "load-sonar")
