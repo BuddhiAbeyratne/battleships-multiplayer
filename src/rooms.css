@@ -20,6 +20,26 @@
   width: 48px;
   image-rendering: pixelated;
 }
+.room-shell:has(.entry) .mast {
+  flex-wrap: wrap;
+}
+.tutorial-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(52rem, calc(100% - 2rem));
+  height: fit-content;
+  max-height: calc(100dvh - 1rem);
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-card);
+  color: var(--color-foreground);
+  font-weight: 400;
+}
+.tutorial-dialog::backdrop {
+  background: rgb(0 0 0 / 75%);
+}
 .room-shell:has(.entry) {
   height: var(--page-height);
 }
