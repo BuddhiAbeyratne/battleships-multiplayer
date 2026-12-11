@@ -160,8 +160,8 @@ export function createRoom(
     vote: null,
     station: null,
   }
-  const size = data.size ?? 6
-  requireValue(size === 6 || size === 10, 400, "Choose a 6 × 6 or 10 × 10 board.")
+  const size = data.size ?? 7
+  requireValue(size === 7 || size === 12, 400, "Choose a 7 × 7 or 12 × 12 board.")
   const crewSize = data.crewSize ?? 4
   requireValue(
     crewSize === 3 || crewSize === 4 || crewSize === 5,

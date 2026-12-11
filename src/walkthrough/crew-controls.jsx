@@ -1,8 +1,9 @@
 import { SegmentedControl, SegmentedControlItem } from "@ui-sdk/react/segmented-control"
 import { Button } from "../components/ui/button"
 import { ChoiceSelect } from "../components/ui/choice-select"
+import { boardRules } from "../fleet.ts"
 import * as game from "./practice-game"
-import { coord, depthLabel, directions, letter, presets } from "./scenario"
+import { coord, depthLabel, directions, letter } from "./scenario"
 import { sprite } from "./sprites"
 
 function Tube({ system, tube, children }) {
@@ -107,7 +108,7 @@ export function SonarControls() {
 function weaponNote(t) {
   const notes = []
   if (game.station === "missiles")
-    notes.push(game.missileStock + " of " + presets[game.n].missiles + " missiles in reserve.")
+    notes.push(game.missileStock + " of " + boardRules(game.n).missiles + " missiles in reserve.")
   if (t.firing) notes.push("Shot queued for the captain. Cancel the shot to change this target.")
   else if (!t.loaded && !t.loading && !game.loadAllowed[game.station])
     notes.push("Awaiting load permission.")
@@ -226,25 +227,28 @@ export function PilotControls() {
       <div className="pair">
         <Button
           variant="outline"
-          aria-pressed={!game.pendingDepth}
+          aria-pressed={!game.pendingDepth()}
+          disabled={!game.canChooseDepth(false)}
           onClick={() => game.choosePilotDepth(false)}
         >
           Hold depth
         </Button>
         <Button
           variant="outline"
-          aria-pressed={!!game.pendingDepth}
-          disabled={!game.depthAllowed}
+          aria-pressed={!!game.pendingDepth()}
+          disabled={!game.depthAllowed || !game.canChooseDepth(true)}
           onClick={() => game.choosePilotDepth(true)}
         >
           {game.nextDepth() === "dive" ? "Dive" : "Return to periscope"}
         </Button>
       </div>
       <p className="note" aria-live="polite">
-        {game.pendingDepth
-          ? "Queued for resolution · " + depthLabel(game.pendingDepth)
+        {game.pendingDepth()
+          ? "Queued for resolution · " + depthLabel(game.pendingDepth())
           : game.depthAllowed
-            ? "Depth change authorized."
+            ? game.canChooseDepth(true)
+              ? "Depth change authorized."
+              : "Move clear of the convoy before returning to periscope depth."
             : "Holding at " + depthLabel(game.stationDepth.pilot).toLowerCase() + " · 0 actions."}
       </p>
       <h3>Plot a move</h3>
@@ -255,7 +259,7 @@ export function PilotControls() {
             key={name}
             style={{ gridColumn: dx + 2, gridRow: dy + 2 }}
             aria-label={name}
-            aria-pressed={game.helm[0] === dx && game.helm[1] === dy}
+            aria-pressed={game.helm()[0] === dx && game.helm()[1] === dy}
             disabled={!game.pilotRequested || !game.canPlot(dx, dy)}
             onClick={() => game.plotMove(dx, dy)}
           >
@@ -268,8 +272,8 @@ export function PilotControls() {
           ? "Move authorized · one square."
           : "Awaiting the captain’s move request."}
       </p>
-      {game.helm.some(Boolean) && (
-        <Button variant="outline" onClick={game.clearHelm}>
+      {game.helm().some(Boolean) && (
+        <Button variant="outline" disabled={!game.canPlot(0, 0)} onClick={game.clearHelm}>
           Clear move
         </Button>
       )}

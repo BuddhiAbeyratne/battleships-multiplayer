@@ -33,14 +33,14 @@ export const guides = {
     [
       "#plot",
       "Search for the submarine",
-      "Pick a full patch at one depth. Search 2 × 2 on a 6 × 6 board or 3 × 3 on a 10 × 10 board. Green means contact somewhere inside. Grey means no contact.",
+      "Pick a full patch at one depth. Search 2 × 2 on a 7 × 7 board or 3 × 3 on a 12 × 12 board. Green means contact somewhere inside. Grey means no contact.",
     ],
   ],
   pilot: [
     [
       "#console",
       "Read your hull",
-      "Your submarine occupies three squares. At periscope depth you can see the undersides of convoy ships. Keep the whole hull clear of them at both depths.",
+      "Your submarine occupies three squares. At periscope depth you can see the undersides of convoy ships. Dive to travel beneath them. All three submarine squares must be clear before you return to periscope depth.",
     ],
     [
       "#directions",

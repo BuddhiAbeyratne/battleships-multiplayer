@@ -1,31 +1,7 @@
-export const hulls = { submarine: 3, escort: 2, freighter: 3, tanker: 4, "cargo-liner": 5 }
-export const presets = {
-  6: { missiles: 3, rounds: 4, minutes: 15 },
-  10: { missiles: 5, rounds: 9, minutes: 30 },
-}
+import { lengths } from "../fleet.ts"
+
+export { lengths as hulls }
 export const tubeCount = { torpedoes: 2, missiles: 1, sonar: 1 }
-export const layouts = {
-  6: {
-    sub: [0, 4],
-    convoy: [
-      ["cargo-liner", 0, 0],
-      ["tanker", 5, 1, true],
-      ["tanker", 0, 2],
-      ["freighter", 3, 3, true],
-      ["freighter", 0, 5],
-    ],
-  },
-  10: {
-    sub: [2, 4],
-    convoy: [
-      ["cargo-liner", 1, 1],
-      ["freighter", 7, 1, true],
-      ["escort", 0, 6, true],
-      ["tanker", 5, 7],
-      ["freighter", 2, 9],
-    ],
-  },
-}
 export const stations = {
   sonar: [
     "Sonar",
@@ -74,7 +50,7 @@ export const directions = [
 ]
 export const depthLabel = (value) => (value === "dive" ? "Dive depth" : "Periscope depth")
 export function shipBox([id, x, y, v], dx = 0, dy = 0) {
-  return { x: x + dx, y: y + dy, w: v ? 1 : hulls[id], h: v ? hulls[id] : 1 }
+  return { x: x + dx, y: y + dy, w: v ? 1 : lengths[id], h: v ? lengths[id] : 1 }
 }
 export function overlaps(a, b) {
   return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h

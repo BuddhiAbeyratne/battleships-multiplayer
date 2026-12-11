@@ -1,10 +1,8 @@
+import { boardRules, fleets, plotNavigation, presetLayout } from "../fleet.ts"
 import {
   coord,
   depthLabel,
-  directions,
-  layouts,
   overlaps,
-  presets,
   shipBox,
   stations,
   tubeCount,
@@ -50,8 +48,7 @@ export function trackedShip() {
   }
 }
 export let station = "captain",
-  n = 10,
-  helm = [0, 0],
+  n = 7,
   selectedShip = 0
 export let fleet = [],
   subPosition = [0, 0],
@@ -62,15 +59,24 @@ let pilotMotion = null
 export let captainPanel = "permissions"
 export let pingerReading = null,
   lastMisses = []
-export let depthAllowed = false,
-  pendingDepth = null
+export let depthAllowed = false
 export let opponentTurn = false
 let cueUntil = 0,
   cueTimeout,
   opponentTimer
 export const nextDepth = () => (stationDepth.pilot === "dive" ? "periscope" : "dive")
 
-export const convoyOrders = []
+let course = []
+const pilotMove = (o) => o.kind === "move" && o.hull === 0
+const depthOrder = (o) => o.kind === "depth"
+export const convoyOrders = () => course.filter((o) => o.kind === "move" && o.hull > 0)
+export const pendingDepth = () => (course.some(depthOrder) ? nextDepth() : null)
+export function helm() {
+  const move = course.find(pilotMove)
+  return move
+    ? [(move.target % n) - subPosition[0], Math.floor(move.target / n) - subPosition[1]]
+    : [0, 0]
+}
 export const crew = ["sonar", "pilot", "torpedoes", "missiles"]
 export let suspect = null,
   hearing = null
@@ -102,7 +108,7 @@ const granted = (k) => Number(loadAllowed[k]) + tubes[k].filter((t) => t.fireAll
 export const freeActions = () =>
   4 -
   Number(depthAllowed) -
-  convoyOrders.length -
+  convoyOrders().length -
   Number(suspect !== null) -
   Number(pilotRequested) -
   tubeStations.reduce((sum, k) => sum + granted(k), 0)
@@ -150,35 +156,50 @@ export function changeAim(x, y) {
   t.armed = false
   notify()
 }
-export function canPlot(dx, dy) {
-  const box = shipBox(["submarine", ...subPosition], dx, dy)
-  if (box.x < 0 || box.y < 0 || box.x + box.w > n || box.y + box.h > n) return false
-  if (fleet.some((ship) => overlaps(box, shipBox(ship)))) return false
-  return !convoyOrders.some(({ index, x, y }) =>
-    overlaps(box, shipBox([fleet[index][0], x, y, fleet[index][3]])),
-  )
+function plot(orders = course) {
+  const poses = [
+    { x: subPosition[0], y: subPosition[1], vertical: false },
+    ...fleet.map(([, x, y, vertical]) => ({ x, y, vertical })),
+  ]
+  return plotNavigation(n, poses, stationDepth.pilot, orders)
 }
-// Validate successive one-cell orders against the planned positions of every friendly hull.
+// Editing a pilot order keeps its place. Recheck later orders that may depend on it.
+function editPilotOrder(matches, replacement) {
+  const index = course.findIndex(matches)
+  if (!replacement) return course.filter((order) => !matches(order))
+  if (index < 0) return [...course, replacement]
+  return course.with(index, replacement)
+}
+const depthCourse = (change) => editPilotOrder(depthOrder, change ? { kind: "depth" } : null)
+export const canChooseDepth = (change) => Boolean(plot(depthCourse(change)))
+const moveCourse = (dx, dy) =>
+  editPilotOrder(
+    pilotMove,
+    dx || dy
+      ? { kind: "move", hull: 0, target: (subPosition[1] + dy) * n + subPosition[0] + dx }
+      : null,
+  )
+export function canPlot(dx, dy) {
+  if (dx === 0 && dy === 0) return Boolean(plot(moveCourse(0, 0)))
+  return Math.abs(dx) === 1 && [-1, 0, 1].includes(dy) && Boolean(plot(moveCourse(dx, dy)))
+}
 export function plannedFleet() {
-  const planned = fleet.map((ship) => [...ship])
-  for (const { index, x, y } of convoyOrders) {
-    planned[index][1] = x
-    planned[index][2] = y
-  }
-  return planned
+  return plot()
+    .poses.slice(1)
+    .map(({ x, y, vertical }, i) => [fleet[i][0], x, y, vertical])
 }
 export function destinations() {
-  const planned = plannedFleet(),
-    ship = planned[selectedShip]
-  const [, x, y, v] = ship
-  return directions.flatMap(([, , dx, dy]) => {
-    const dest = shipBox(ship, v ? -dy : dx, v ? dx : dy)
-    if (dest.x < 0 || dest.y < 0 || dest.x + dest.w > n || dest.y + dest.h > n) return []
-    const sub = ["submarine", ...subPosition]
-    if (overlaps(dest, shipBox(sub)) || overlaps(dest, shipBox(sub, ...helm))) return []
-    if (planned.some((other, i) => i !== selectedShip && overlaps(dest, shipBox(other)))) return []
-    return [{ index: selectedShip, x: dest.x, y: dest.y, from: coord(x, y) }]
-  })
+  const chart = plot()
+  const hull = selectedShip + 1
+  const from = chart.poses[hull]
+  return chart.targets(hull).map((target) => ({
+    kind: "move",
+    hull,
+    target,
+    x: target % n,
+    y: Math.floor(target / n),
+    from: coord(from.x, from.y),
+  }))
 }
 export function permissionAvailable(k, index) {
   const bank = tubes[k]
@@ -228,16 +249,16 @@ export function queuedOrders() {
         )
     })
   }
-  if (depthAllowed)
-    list.push(
-      pendingDepth
-        ? "Pilot · " + depthLabel(pendingDepth) + " queued"
-        : "Pilot · depth change authorized",
-    )
-  if (pilotRequested)
-    list.push(helm.some(Boolean) ? "Pilot · move queued" : "Pilot · awaiting direction")
-  for (const move of convoyOrders)
-    list.push(vesselName(fleet[move.index][0]) + " · " + move.from + " → " + coord(move.x, move.y))
+  for (const order of course) {
+    if (depthOrder(order)) list.push("Pilot · " + depthLabel(nextDepth()) + " queued")
+    else if (pilotMove(order)) list.push("Pilot · move queued")
+    else
+      list.push(
+        vesselName(fleet[order.hull - 1][0]) + " · " + order.from + " → " + coord(order.x, order.y),
+      )
+  }
+  if (depthAllowed && !pendingDepth()) list.push("Pilot · depth change authorized")
+  if (pilotRequested && !course.some(pilotMove)) list.push("Pilot · awaiting direction")
   if (suspect !== null) list.push("Arrest hearing · " + crewName(suspect))
   return list
 }
@@ -246,16 +267,29 @@ function resolveOrders(verdictMessage = "") {
     messages = verdictMessage ? [verdictMessage] : []
   pingerReading = null
   convoyMotions.clear()
-  for (const { index, x, y } of convoyOrders) {
-    const motion = convoyMotions.get(index) ?? { at: Date.now(), dx: 0, dy: 0 }
-    motion.dx += fleet[index][1] - x
-    motion.dy += fleet[index][2] - y
-    convoyMotions.set(index, motion)
-    fleet[index][1] = x
-    fleet[index][2] = y
-    messages.push(vesselName(fleet[index][0]) + " moved to " + coord(x, y) + ".")
+  const changedDepth = course.some(depthOrder)
+  const moved = course.some(pilotMove)
+  const oldOffset = helm().map((delta) => -delta * unit)
+  for (const order of course) {
+    if (depthOrder(order)) {
+      stationDepth.pilot = nextDepth()
+      messages.push("Pilot changed to " + depthLabel(stationDepth.pilot).toLowerCase() + ".")
+    } else if (pilotMove(order)) {
+      subPosition = [order.target % n, Math.floor(order.target / n)]
+      messages.push("Pilot moved the submarine.")
+    } else {
+      const { x, y } = order
+      const index = order.hull - 1
+      const motion = convoyMotions.get(index) ?? { at: Date.now(), dx: 0, dy: 0 }
+      motion.dx += fleet[index][1] - x
+      motion.dy += fleet[index][2] - y
+      convoyMotions.set(index, motion)
+      fleet[index][1] = x
+      fleet[index][2] = y
+      messages.push(vesselName(fleet[index][0]) + " moved to " + coord(x, y) + ".")
+    }
   }
-  convoyOrders.length = 0
+  course = []
   suspect = null
   let sunk = enemySunk
   lastMisses[0] = []
@@ -320,21 +354,8 @@ function resolveOrders(verdictMessage = "") {
   }
   if (sunk && !enemySunk) sankAt = Date.now()
   enemySunk = sunk
-  if (pilotRequested && helm.some(Boolean)) {
-    subPosition = [subPosition[0] + helm[0], subPosition[1] + helm[1]]
-    messages.push("Pilot moved the submarine.")
-  }
-  const changedDepth = pendingDepth !== null,
-    moved = helm.some(Boolean)
-  const oldOffset = [-helm[0] * unit, -helm[1] * unit]
-  if (changedDepth) {
-    stationDepth.pilot = pendingDepth
-    messages.push("Pilot changed to " + depthLabel(pendingDepth).toLowerCase() + ".")
-  }
-  pendingDepth = null
   depthAllowed = false
   pilotRequested = false
-  helm = [0, 0]
   results = "Round " + round + " · " + (messages.length ? messages.join("\n") : "Passed.")
   round++
   opponentTurn = true
@@ -397,17 +418,16 @@ export function resetSize(size) {
   opponentTurn = false
   cueUntil = 0
   depthAllowed = false
-  pendingDepth = null
   stationDepth.pilot = "periscope"
   n = size
-  convoyOrders.length = 0
+  course = []
   suspect = null
   ejected.clear()
   for (const seat of crew) operators[seat] = seat
   spy = crew[Math.floor(Math.random() * crew.length)]
-  fleet = layouts[n].convoy.map((ship) => [...ship])
-  helm = [0, 0]
-  subPosition = [...layouts[n].sub]
+  const [sub, ...convoy] = presetLayout(size)
+  fleet = convoy.map(({ x, y, vertical }, i) => [fleets[size][i + 1], x, y, vertical])
+  subPosition = [sub.x, sub.y]
   pilotRequested = false
   selectedShip = 0
   for (const k of tubeStations) {
@@ -415,13 +435,13 @@ export function resetSize(size) {
     stationDepth[k] = "periscope"
     if (k !== "sonar") selection[k] = 0
     tubes[k] = Array.from({ length: tubeCount[k] }, () =>
-      newTube(k === "sonar" ? (n === 6 ? 2 : 3) : k === "missiles" ? 2 : 1),
+      newTube(k === "sonar" ? boardRules(n).sonar : k === "missiles" ? 2 : 1),
     )
   }
   enemyMoved = false
   enemySunk = false
   sankAt = 0
-  missileStock = presets[n].missiles
+  missileStock = boardRules(n).missiles
   const span = tubes.sonar[0].span
   pingerReading = {
     x: Math.floor((n - span) / 2),
@@ -461,13 +481,13 @@ export function setCaptainPanel(value) {
 }
 export function plotMove(dx, dy) {
   if (station === "pilot" && pilotRequested && canPlot(dx, dy)) {
-    helm = [dx, dy]
+    course = moveCourse(dx, dy)
     notify()
   }
 }
 export function choosePilotDepth(change) {
-  if (station === "pilot" && (!change || depthAllowed)) {
-    pendingDepth = change ? nextDepth() : null
+  if (station === "pilot" && (!change || depthAllowed) && canChooseDepth(change)) {
+    course = depthCourse(change)
     notify()
   }
 }
@@ -482,28 +502,37 @@ export function selectTube(index) {
 }
 export function requestDepth() {
   if (station !== "captain" || (!depthAllowed && freeActions() === 0)) return
+  if (depthAllowed && !canChooseDepth(false)) return
   depthAllowed = !depthAllowed
-  if (!depthAllowed) pendingDepth = null
+  if (!depthAllowed) course = depthCourse(false)
   notify()
 }
 export function requestPilot() {
   if (!pilotRequested && freeActions() === 0) return
+  if (pilotRequested && !canPlot(0, 0)) return
   pilotRequested = !pilotRequested
-  helm = [0, 0]
+  course = moveCourse(0, 0)
   notify()
 }
 export function clearHelm() {
-  helm = [0, 0]
+  if (!canPlot(0, 0)) return
+  course = moveCourse(0, 0)
   notify()
 }
 export function moveShip(coordinate) {
   if (station !== "captain" || !freeActions()) return
   const move = destinations().find((c) => coord(c.x, c.y) === coordinate)
-  if (move) convoyOrders.push(move)
+  if (move) course.push(move)
   notify()
 }
+function withoutLastConvoyMove() {
+  const last = convoyOrders().at(-1)
+  return course.filter((order) => order !== last)
+}
+export const canUndoShip = () => Boolean(plot(withoutLastConvoyMove()))
 export function undoShip() {
-  convoyOrders.pop()
+  if (!canUndoShip()) return
+  course = withoutLastConvoyMove()
   notify()
 }
 export function toggleArrest() {

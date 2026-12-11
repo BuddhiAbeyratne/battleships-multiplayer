@@ -16,7 +16,7 @@ function match(seconds = 0) {
     Object.assign(room.members.get(team), { team, captain: true })
   }
   room.phase = "playing"
-  room.battle = startBattle(6, "HMS", seconds, 0)
+  room.battle = startBattle(room.size, "HMS", seconds, 0)
   return room
 }
 

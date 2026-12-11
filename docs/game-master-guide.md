@@ -11,7 +11,7 @@ Use **End test session** when finished. The open crew tabs become inactive, and 
 ## Set up the match
 
 1. Select **Create room** and enter your name. Creating the room makes you its game master.
-2. Choose a 6 × 6 or 10 × 10 grid and issue the corresponding missile supply to each crew.
+2. Choose a 7 × 7 or 12 × 12 grid and issue the corresponding missile supply to each crew.
 3. Choose three, four, or five players per crew. The game master and spectators do not occupy crew seats.
 4. Select a team assignment method. Share the room code. Guests join as players or spectators. When ready, assign waiting players to balanced random teams or open team selection. Late players follow the same policy. Spectators stay outside the crews.
 5. Set spy mode during room creation. Three-player crews play with it off. Four- and five-player crews can enable it. In spy mode, use the [spy victory conditions](spy-mode-and-playtest.md#how-the-spy-wins).
@@ -22,8 +22,8 @@ Choose a slot before deployment. Have both crews connected, briefed and in their
 
 | Total slot | Grid per crew | Convoy lengths per crew | Missiles per crew | Setup | Rounds without hearings | Seconds per crew turn |
 | --- | --- | --- | ---: | ---: | ---: | ---: |
-| 15 min | 6 × 6 | 3, 3, 4, 4, 5 | 3 | 3 min | 4 | 90 |
-| 30 min | 10 × 10 | 2, 3, 3, 4, 5 | 5 | 3 min | 9 | 90 |
+| 15 min | 7 × 7 | 3, 3, 4, 4, 5 | 3 | 3 min | 4 | 90 |
+| 30 min | 12 × 12 | 2, 3, 3, 4, 5 | 5 | 3 min | 9 | 90 |
 
 The timed estimates use stationary convoys and unlimited torpedoes. Each crew also operates a submarine. It occupies three squares and stays underwater at periscope or dive depth. Track its damage separately from convoy points.
 
@@ -31,10 +31,10 @@ Start each submarine with two empty torpedo tubes, one empty missile tube, and o
 
 | Grid | Maximum launches per crew without hearings | Maximum distinct squares covered by missiles |
 | --- | --- | --- |
-| 6 × 6 | 2 in 4 turns | 8 of 36 (22.2%) |
-| 10 × 10 | 4 in 9 turns | 16 of 100 (16%) |
+| 7 × 7 | 2 in 4 turns | 8 of 49 (16.3%) |
+| 12 × 12 | 4 in 9 turns | 16 of 144 (11.1%) |
 
-These limits assume the match reaches its round limit and all missile footprints are disjoint. With a longer clock, firing the entire supply would take six crew turns on 6 × 6 (up to 12 of 36 squares) or ten on 10 × 10 (up to 20 of 100 squares).
+These limits assume the match reaches its round limit and all missile footprints are disjoint. With a longer clock, firing the entire supply would take six crew turns on 7 × 7 (up to 12 of 49 squares) or ten on 12 × 12 (up to 20 of 144 squares).
 
 In spy mode, lock spy actions and accusations through both turns of round one. From round two, allow the active crew’s spy one sabotage attached to an approved station action they carry out. Add one minute whenever a captain calls a hearing. Before starting another round, budget both crew turns and a minute for each captain who can still call judgment. If time is tight, captains may privately waive their hearing for that round. Start only if the complete round fits. Unused hearing time stays on the match clock.
 
@@ -49,7 +49,7 @@ The turn clock is a deadline. Resolve the committed orders after confirmation or
 3. Assign Torpedoes and Missiles to separate operators when team size permits. Otherwise one Weps operator covers both.
 4. At match start, spy mode privately assigns one randomly selected non-captain on each crew. Players can reveal their own assignment in the room.
 5. Ask each captain to name the submarine. Assign HMS to one team at random. Assign KMS to the other team.
-6. Have each team deploy its submarine and convoy on separate squares. Check all hull segments at both depths.
+6. Have each team deploy its submarine and convoy on separate squares. Both submarines start at periscope depth.
 
 ## Start play
 

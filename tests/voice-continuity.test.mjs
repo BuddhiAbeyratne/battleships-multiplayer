@@ -11,7 +11,7 @@ function staffedRoom(size = 3) {
   const room = createRoom(
     "AAAAAA",
     "gm",
-    { crewSize: size, size: 10 },
+    { crewSize: size, size: 12 },
     { name: "GM", mode: "choose" },
   )
   applyCommand(room, "gm", "open", { mode: "choose" })

@@ -1,11 +1,13 @@
 import type { CommsAction, RadioCast, Voice } from "../src/comms.ts"
 import {
   type BoardSize,
+  boardRules,
   type Deployment,
   fleets,
-  legalLayout,
   lengths,
+  type NavigationOrder,
   type Pose,
+  plotNavigation,
   squares,
 } from "../src/fleet.ts"
 import {
@@ -73,12 +75,12 @@ export interface Battle {
 }
 type Board = { size: BoardSize; deployments: Record<Team, Deployment> }
 export const opponent = (team: Team): Team => (team === "HMS" ? "KMS" : "HMS")
-export const roundLimit = (size: BoardSize) => (size === 6 ? 4 : 9)
+export const roundLimit = (size: BoardSize) => boardRules(size).rounds
 
 export function startBattle(size: BoardSize, team: Team, seconds: number, now: number): Battle {
   const fleet = (): BattleFleet => ({
     tubes: { torpedoes: [false, false], missiles: [false], sonar: [false] },
-    stock: size === 6 ? 3 : 5,
+    stock: boardRules(size).missiles,
     depth: "periscope",
     damage: fleets[size].map(() => []),
     misses: [],
@@ -125,29 +127,8 @@ function applyOwnOrder(
   }
 }
 
-function moveTargets(size: BoardSize, poses: Pose[], hull: number, reserved: Set<number>) {
-  const targets: number[] = []
-  const pose = poses[hull]
-  for (const forward of [-1, 1]) {
-    for (const sideways of [-1, 0, 1]) {
-      const x = pose.x + (pose.vertical ? sideways : forward)
-      const y = pose.y + (pose.vertical ? forward : sideways)
-      const moved = { ...pose, x, y }
-      if (
-        legalLayout(
-          size,
-          poses.map((p, i) => (i === hull ? moved : p)),
-        ) &&
-        squares(moved, fleets[size][hull]).every((p) => !reserved.has(p.y * size + p.x))
-      )
-        targets.push(y * size + x)
-    }
-  }
-  return targets
-}
-
 function span(bank: Bank, size: BoardSize) {
-  if (bank === "sonar") return size === 6 ? 2 : 3
+  if (bank === "sonar") return boardRules(size).sonar
   return bank === "missiles" ? 2 : 1
 }
 
@@ -155,18 +136,17 @@ export function legalChoices(board: Board, battle: Battle, member: Member): Choi
   if (member.team !== battle.team || battle.orders.length >= 4) return []
   const { size } = board
   const fleet = structuredClone(battle.fleets[battle.team])
-  const poses = structuredClone(board.deployments[battle.team].poses)
-  const reserved = poses.map(
-    (pose, i) => new Set(squares(pose, fleets[size][i]).map((p) => p.y * size + p.x)),
-  )
+  const poses = board.deployments[battle.team].poses
+  const course: NavigationOrder[] = []
   const used = battle.orders.map((o) => o.action)
   for (const order of battle.orders) {
-    applyOwnOrder(fleet, poses, order, size)
-    if (order.action.kind === "move") {
-      const i = order.action.hull
-      for (const p of squares(poses[i], fleets[size][i])) reserved[i].add(p.y * size + p.x)
-    }
+    const { action, target } = order
+    if (action.kind === "depth") course.push(action)
+    else if (action.kind === "move" && target !== null) course.push({ ...action, target })
+    else applyOwnOrder(fleet, poses, order, size)
   }
+  const plot = plotNavigation(size, poses, fleet.depth, course)
+  if (!plot) return []
   const choices: Choice[] = []
   function add(choice: Choice) {
     if (
@@ -222,21 +202,20 @@ export function legalChoices(board: Board, battle: Battle, member: Member): Choi
       }
     }
   }
-  if (!used.some((a) => a.kind === "depth"))
+  if (plot.canChangeDepth && !used.some((a) => a.kind === "depth"))
     add({
       id: "depth",
-      label: fleet.depth === "dive" ? "Return to periscope depth" : "Dive",
+      label: plot.depth === "dive" ? "Return to periscope depth" : "Dive",
       station: "pilot",
       action: { kind: "depth" },
     })
-  for (const [hull, pose] of poses.entries()) {
+  for (const [hull, pose] of plot.poses.entries()) {
     if (
       fleet.damage[hull].length === lengths[fleets[size][hull]] ||
       (hull === 0 && used.some((a) => a.kind === "move" && a.hull === 0))
     )
       continue
-    const blocked = new Set(reserved.flatMap((cells, i) => (i === hull ? [] : [...cells])))
-    const targets = moveTargets(size, poses, hull, blocked)
+    const targets = plot.targets(hull)
     if (targets.length)
       add({
         id: "move-" + hull,

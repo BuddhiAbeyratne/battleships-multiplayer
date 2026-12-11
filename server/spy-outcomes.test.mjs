@@ -4,7 +4,7 @@ import { squares } from "../src/fleet.ts"
 import { applyCommand, createRoom, expireTurns, roomView } from "./rooms.ts"
 import { startBattle } from "./turns.ts"
 
-function match({ size = 6, spyMode = true, first = "HMS" } = {}) {
+function match({ size = 7, spyMode = true, first = "HMS" } = {}) {
   const room = createRoom("TEST", "gm", { size, spyMode }, { name: "GM", mode: "choose" })
   applyCommand(room, "watcher", "join", { kind: "spectator", name: "Watcher" })
   for (const team of ["HMS", "KMS"]) {
@@ -42,8 +42,8 @@ function match({ size = 6, spyMode = true, first = "HMS" } = {}) {
 }
 
 for (const [size, first] of [
-  [6, "KMS"],
-  [10, "HMS"],
+  [7, "KMS"],
+  [12, "HMS"],
 ]) {
   test(`a deliberate clank and an accidental clank have the same private chart on the ${size} × ${size} board`, (t) => {
     t.mock.method(Math, "random", () => 0)
@@ -52,7 +52,7 @@ for (const [size, first] of [
       const { room, command, stage, submit, view } = match({ size, first })
       submit()
       submit()
-      if (size === 10) {
+      if (size === 12) {
         const move = view(first + "pilot").turn.choices.find((c) => c.id === "move-0")
         stage("pilot", move.id, move.targets[0])
       }
@@ -166,9 +166,9 @@ for (const reply of [
       submit()
     }
     if (reply === "pinger") {
-      const x = Math.min(hull[1] % 6, 4),
-        y = Math.min(Math.floor(hull[1] / 6), 4)
-      stage("sonar", "sonar-0-dive", x + y * 6)
+      const x = Math.min(hull[1] % room.size, room.size - 2),
+        y = Math.min(Math.floor(hull[1] / room.size), room.size - 2)
+      stage("sonar", "sonar-0-dive", x + y * room.size)
     } else if (reply !== "pass") {
       const aim = reply === "convoy" ? cells("HMS", 1)[0] : reply === "repeat" ? hull[0] : hull[1]
       const aimDepth = reply === "wrong depth" || reply === "convoy" ? "periscope" : depth

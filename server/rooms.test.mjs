@@ -149,7 +149,7 @@ for (const mode of ["random", "choose"]) {
   })
 }
 
-for (const size of [6, 10]) {
+for (const size of [7, 12]) {
   test(
     size +
       " × " +
@@ -322,7 +322,7 @@ test("concurrent creates share a room, which survives a runtime restart and can 
   assert.notEqual(replacement.code, first.code)
 })
 
-async function readyMatch(crewSize = 3, size = 6) {
+async function readyMatch(crewSize = 3, size = 7) {
   const gm = guest(),
     watcher = guest()
   const path = "/" + (await call(gm, "", { name: "Observer", mode: "choose", crewSize, size })).code
@@ -344,7 +344,7 @@ async function readyMatch(crewSize = 3, size = 6) {
 test("spectators see both crews’ resolved sonar readings for their operator lifetimes", async () => {
   const { gm, watcher, path, hms, kms } = await readyMatch()
   const start = await call(gm, path + "/start", {})
-  assert.equal(start.size, 6)
+  assert.equal(start.size, 7)
   const ping = async (operator, turn, depth, target) => {
     for (const [revision, choice, cell] of [
       [0, "load-sonar", null],
@@ -379,13 +379,13 @@ test("spectators see both crews’ resolved sonar readings for their operator li
   await verifyObservers([hmsReading])
 
   const sub = (await call(hms[0], path)).deployment.poses[0]
-  const patch = Math.min(sub.y, 4) * 6 + Math.min(sub.x, 4)
+  const patch = Math.min(sub.y, start.size - 2) * start.size + Math.min(sub.x, start.size - 2)
   await ping(kms[1], 2, "periscope", patch)
   await verifyObservers([hmsReading])
   await submit(kms[0], 2, 2)
   const kmsReading = {
     team: "KMS",
-    reading: `Contact at ${gridLabel(patch, 6)} · periscope depth`,
+    reading: `Contact at ${gridLabel(patch, start.size)} · periscope depth`,
     lastKnown: false,
   }
   await verifyObservers([{ ...hmsReading, lastKnown: true }, kmsReading])
@@ -401,7 +401,7 @@ test("spectators see both crews’ resolved sonar readings for their operator li
 })
 
 test("only opposing Sonar tracks a wounded tanker through a resolved move and reconnect", async () => {
-  const size = 10
+  const size = 12
   const { gm, watcher, path, hms, kms } = await readyMatch(3, size)
   await call(gm, path + "/start", {})
   const { deployment } = await call(kms[0], path)
@@ -470,8 +470,8 @@ test("active captain submits the reviewed station orders exactly once and wins l
   assert.equal(start.turn.deadline, null)
   const { deployment } = await call(kms[0], path)
   const sub = deployment.poses[0],
-    head = sub.y * 6 + sub.x,
-    step = sub.vertical ? 6 : 1
+    head = sub.y * start.size + sub.x,
+    step = sub.vertical ? start.size : 1
   const cmd = (key, action, turn, revision, choice, target = null) =>
     call(key, path + "/" + action, { turn, revision, choice, target })
   for (const key of [gm, watcher, kms[0], hms[1]])
@@ -480,7 +480,10 @@ test("active captain submits the reviewed station orders exactly once and wins l
   assert.equal((await cmd(hms[2], "stage", 1, 0, "torpedoes-0-periscope", head)).status, 400)
   assert.equal((await cmd(hms[2], "stage", 1, 0, "load-torpedoes")).turn.orders.length, 1)
   assert.equal((await cmd(hms[0], "submit", 1, 0)).status, 409)
-  assert.equal((await cmd(hms[2], "stage", 1, 1, "torpedoes-0-periscope", 36)).status, 400)
+  assert.equal(
+    (await cmd(hms[2], "stage", 1, 1, "torpedoes-0-periscope", start.size ** 2)).status,
+    400,
+  )
   assert.equal((await cmd(hms[2], "stage", 1, 1, "torpedoes-0-periscope", head)).status, 200)
   assert.equal((await cmd(hms[2], "stage", 1, 2, "torpedoes-0-dive", head)).status, 400)
   assert.equal((await cmd(hms[0], "stage", 1, 2, "torpedoes-1-periscope", head + step)).status, 200)
@@ -507,16 +510,23 @@ test("active captain submits the reviewed station orders exactly once and wins l
   assert.equal(playerChart.impact.at, next.charts.HMS.impact.at)
   assert.ok(playerChart.impact.ageMs >= next.charts.HMS.impact.ageMs)
   const tanker = (await call(hms[0], path)).deployment.poses[2]
-  const bow = tanker.y * 6 + tanker.x
+  const bow = tanker.y * start.size + tanker.x
   await cmd(kms[2], "stage", 2, 0, "load-torpedoes")
   await cmd(kms[2], "stage", 2, 1, "torpedoes-0-periscope", bow)
-  await cmd(kms[2], "stage", 2, 2, "torpedoes-1-periscope", bow + (tanker.vertical ? 6 : 1))
+  await cmd(
+    kms[2],
+    "stage",
+    2,
+    2,
+    "torpedoes-1-periscope",
+    bow + (tanker.vertical ? start.size : 1),
+  )
   assert.equal((await cmd(kms[0], "submit", 2, 3)).turn.charts.HMS.impact, undefined)
   assert.equal((await cmd(hms[0], "submit", 1, 4)).status, 409)
   await cmd(hms[2], "stage", 3, 0, "load-torpedoes")
   await cmd(hms[2], "stage", 3, 1, "torpedoes-0-periscope", head + 2 * step)
   const cargo = deployment.poses[1]
-  const cargoHit = cargo.y * 6 + cargo.x
+  const cargoHit = cargo.y * start.size + cargo.x
   await cmd(hms[2], "stage", 3, 2, "torpedoes-1-periscope", cargoHit)
   const final = await cmd(hms[0], "submit", 3, 3)
   assert.equal(final.result.winner, "HMS")
@@ -535,7 +545,7 @@ test("active captain submits the reviewed station orders exactly once and wins l
 })
 
 test("live depth orders resolve once and only the crew sees the direction", async () => {
-  const { gm, path, hms, kms, watcher } = await readyMatch(4, 10)
+  const { gm, path, hms, kms, watcher } = await readyMatch(4, 12)
   await call(gm, path + "/start", {})
   const [captain, pilot, sonar] = hms
   const depthChoice = (turn) => turn.choices?.find((choice) => choice.id === "depth")
@@ -612,7 +622,7 @@ test("live depth orders resolve once and only the crew sees the direction", asyn
     }
     if (turn === 1) {
       const { x, y } = committed.deployment.poses[0]
-      const target = y * 10 + x
+      const target = y * committed.size + x
       await call(kms[0], path + "/stage", {
         turn: 2,
         revision: 0,

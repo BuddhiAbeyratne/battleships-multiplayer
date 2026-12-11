@@ -76,9 +76,9 @@ Both loads, the submarine move and the shot resolve together. The captain hears 
 
 In moving-convoy play, the captain selects a convoy ship and a neighboring destination for each action. Plan successive moves in order and keep every surface hull inside the grid and clear of other convoy ships. For submarine movement, the captain requests a move. The pilot chooses the direction, and the submarine moves when orders resolve. The prototype uses a one-square move ahead, astern or diagonally.
 
-The submarine and convoy occupy separate grid squares at both depths during deployment and movement. Reserve current and queued hull positions until orders resolve.
+Deploy every hull on separate squares. At periscope depth, the submarine shares the surface ships’ movement restrictions. At dive depth it can pass beneath the convoy, and convoy ships can move over it. Resolve movement and depth changes in the order queued. A submarine may return to periscope depth only when all three of its squares are clear of surface hulls, including wrecks. Surface moves reserve their starting and queued positions for the turn.
 
-Sonar chooses one depth and a full patch anywhere on the enemy board. Use 2 × 2 on the 6 × 6 board and 3 × 3 on the 10 × 10 board. At resolution, return **Contact** if the patch contains any enemy submarine square at that depth, otherwise **No contact**. The pinger deals zero damage. Listening with passive sonar does not use a pinger.
+Sonar chooses one depth and a full patch anywhere on the enemy board. Use 2 × 2 on the 7 × 7 board and 3 × 3 on the 12 × 12 board. At resolution, return **Contact** if the patch contains any enemy submarine square at that depth, otherwise **No contact**. The pinger deals zero damage. Listening with passive sonar does not use a pinger.
 
 Once your crew hits more than half of an enemy surface ship’s distinct hull squares, your Sonar operator sees its full footprint. The track follows the ship each time a move resolves and lasts until it becomes a public wreck. Repeat hits on the same hull square count once, even after a move. Submarines stay hidden from this tracking system.
 
