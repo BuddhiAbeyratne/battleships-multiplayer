@@ -86,7 +86,7 @@ Sonar damage tracks follow wounded squares when the target moves. Wrecks remain 
 
 | Event | Who gets the clue | How long it lasts |
 | --- | --- | --- |
-| A pinger launches | Only the launching Sonar operator sees the reading when the launch turn resolves. | When the enemy turn resolves, the original reading changes color and gains the **Last known** label, even if the enemy passed. It stays visible through planning and clears when the launching crew’s next turn resolves. A new launch then supplies a fresh reading. |
+| A pinger launches | When the launch turn resolves, the launching Sonar operator sees the reading. Spectators and the GM see the same reading labeled with the launching crew. | When the enemy turn resolves, the original reading changes color and gains the **Last known** label, even if the enemy passed. It stays visible through planning and clears when the launching crew’s next turn resolves. A new launch then supplies a fresh reading. |
 | Sabotage or a malfunction makes a sound | The active captain hears an anonymous sound. Every player on the opposing crew, including its captain and Sonar, sees the same 4 × 4 area and depth. | The area clears when the receiving crew registers its first action, or when it passes its whole turn. |
 
 For example, Blue launches a pinger. Red can move a convoy ship on its reply. When Red’s turn resolves, Blue Sonar still sees the original reading, now marked **Last known**. Blue can consult it while planning any number of actions up to four. Even if Blue passes, the reading clears when that turn resolves.

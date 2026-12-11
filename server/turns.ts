@@ -20,6 +20,7 @@ import {
   type StationId,
   type Team,
   type TurnView,
+  teams,
 } from "../src/room-types.ts"
 
 type Bank = "torpedoes" | "missiles" | "sonar"
@@ -337,6 +338,11 @@ export function executionHistory(battle: Battle | undefined, team: Team | null):
   return (battle?.executions ?? []).map((entry) => sharedExecution(entry, team))
 }
 
+function sonarReading(battle: Battle, team: Team) {
+  const reading = battle.fleets[team].reading
+  return reading ? { team, reading, lastKnown: battle.team === team } : null
+}
+
 export function turnView(
   board: Board,
   battle: Battle,
@@ -344,6 +350,7 @@ export function turnView(
   spy: boolean,
   lastTurn: string | null,
 ): TurnView {
+  const ownReading = member.station === "sonar" && member.team && sonarReading(battle, member.team)
   return {
     number: battle.number,
     seconds: battle.seconds,
@@ -367,12 +374,11 @@ export function turnView(
           })),
         }
       : {}),
-    ...(member.station === "sonar" && member.team && battle.fleets[member.team].reading
-      ? {
-          sonar:
-            battle.fleets[member.team].reading +
-            (member.team === battle.team ? " · Last known" : ""),
-        }
+    ...(ownReading
+      ? { sonar: ownReading.reading + (ownReading.lastKnown ? " · Last known" : "") }
+      : {}),
+    ...(member.kind === "spectator" || member.kind === "gm"
+      ? { spectatorSonar: teams.flatMap((team) => sonarReading(battle, team) ?? []) }
       : {}),
   }
 }
