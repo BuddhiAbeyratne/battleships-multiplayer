@@ -204,7 +204,7 @@ test("sabotage is restricted to a spy's eligible station order from round two", 
   }
 })
 
-test("a qualifying hit does not share a timed, convoy, or scuttle victory with the losing spy", () => {
+test("a qualifying hit only shares an enemy victory after the submarine sinks in battle", () => {
   const { room, stage, submit, view, cells } = match()
   submit()
   submit()
@@ -217,18 +217,37 @@ test("a qualifying hit does not share a timed, convoy, or scuttle victory with t
     ["squares", { ships: 0, squares: 1 }],
     ["convoy", { ships: 5, squares: 19 }],
     ["scuttle", null],
+    ["submarine", { ships: 0, squares: 0 }],
   ]) {
     const restored = structuredClone(room)
     if (score)
       applyCommand(restored, "gm", "finish", {
-        lostSub: null,
+        lostSub: reason === "submarine" ? "HMS" : null,
         KMS: score,
         HMS: { ships: 0, squares: 0 },
       })
-    else applyCommand(restored, "HMScaptain", "leave", {})
+    else applyCommand(restored, "HMScaptain", "leave", { phase: "playing" })
     assert.equal(roomView(restored, "HMSpilot").result.reason, reason)
     assert.equal(roomView(restored, "HMSpilot").result.spyVictory, undefined)
     assert.equal(roomView(restored, "KMSpilot").result.spyVictory, "crew")
   }
   assert.equal(view("HMSpilot").result, null)
+})
+
+test("a pinger launch can cause a malfunction on a turn with only launches", (t) => {
+  const { stage, submit, view } = match()
+  stage("weapons", "load-torpedoes")
+  stage("weapons", "load-missiles")
+  stage("sonar", "load-sonar")
+  submit()
+  submit()
+  stage("weapons", "torpedoes-0-dive", 0)
+  stage("weapons", "torpedoes-1-dive", 1)
+  stage("weapons", "missiles-0-periscope", 0)
+  stage("sonar", "sonar-0-dive", 0)
+  t.mock.method(Math, "random", () => 0)
+  submit()
+  const reply = view("KMSweapons")
+  assert.equal(reply.executions.at(-1).clanks, 1)
+  assert.equal(reply.turn.charts.KMS.noise.depth, "periscope")
 })

@@ -515,7 +515,8 @@ export function resolveTurn(
     other.qualifyingSubHit = true
   const sabotage = orders.some((o) => o.sabotage)
   if (sabotage) own.sabotagedOnTurn = battle.number
-  const clank = sabotage || (orders.some((o) => o.action.kind !== "fire") && Math.random() < 0.1)
+  const noncombat = orders.some(({ action }) => action.kind !== "fire" || action.bank === "sonar")
+  const clank = sabotage || (noncombat && Math.random() < 0.1)
   if (clank) {
     other.noise = noiseClue(size, board.deployments[team].poses[0], own.depth)
     other.pendingReports ??= []

@@ -514,11 +514,11 @@ export function applyCommand(
     } else if (action === "leave") {
       if (member.kind === "gm") return "closed"
       requireValue(
-        !(isSeatedPlayer(member) && room.phase === "playing" && data.phase === "setup"),
+        !(isSeatedPlayer(member) && room.phase === "playing" && data.phase !== "playing"),
         409,
         member.captain
-          ? "The match has started. Confirm before scuttling your submarine."
-          : "The match has started. Confirm before forfeiting for your crew.",
+          ? "Refresh the room and confirm before scuttling your submarine."
+          : "Refresh the room and confirm before forfeiting for your crew.",
       )
       if (room.phase === "setup" && member.captain && member.team)
         room.deployments[member.team].ready = false
@@ -541,7 +541,8 @@ export function roomView(room: Room, key: string): RoomView {
     else if (
       result.reason === "submarine" &&
       result.lostSub === self.team &&
-      room.battle?.fleets[self.team].qualifyingSubHit
+      room.battle?.fleets[self.team].qualifyingSubHit &&
+      room.battle.fleets[self.team].damage[0].length === lengths.submarine
     )
       result = { ...result, spyVictory: "sabotage" }
   }

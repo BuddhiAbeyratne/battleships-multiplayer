@@ -707,7 +707,8 @@ for (const captain of [true, false]) {
       })
       assert.equal(staged.turn.orders.length, 1)
       const leaver = captain ? hms[0] : hms[2]
-      assert.equal((await call(leaver, path + "/leave", { phase: "setup" })).status, 409)
+      for (const stale of [{ phase: "setup" }, {}])
+        assert.equal((await call(leaver, path + "/leave", stale)).status, 409)
       const spectator = guest()
       await call(spectator, path + "/join", { kind: "spectator", name: "Visitor" })
       assert.equal((await call(spectator, path + "/leave", {})).status, 200)

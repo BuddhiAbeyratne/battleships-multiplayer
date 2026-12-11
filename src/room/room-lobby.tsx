@@ -80,7 +80,8 @@ export function RoomLobby({
   const captainsReady = captainsChosen(room.members)
   const crewsReady = teams.every((t) => crewReady(room.members, t, room.crewSize))
   const ownCrew = me.team ? room.members.filter((m) => m.team === me.team) : []
-  const forfeiting = room.phase === "playing" && isSeatedPlayer(me)
+  const seated = isSeatedPlayer(me)
+  const forfeiting = room.phase === "playing" && seated
   const leaveLabel =
     me.kind === "gm" ? "Close room" : me.captain ? "Scuttle and leave" : "Forfeit and leave"
   const leaveTitle =
@@ -339,8 +340,8 @@ export function RoomLobby({
               <a
                 key={role}
                 className="tour-link"
-                target={me.captain ? "_blank" : undefined}
-                rel={me.captain ? "opener" : undefined}
+                target={seated ? "_blank" : undefined}
+                rel={seated ? "opener" : undefined}
                 href={
                   import.meta.env.BASE_URL +
                   "docs/board-and-sprite-plan.html" +
@@ -354,7 +355,7 @@ export function RoomLobby({
                   (room.spyMode ? "on" : "off")
                 }
               >
-                Open {role} walkthrough{me.captain && " in a new tab"}
+                Open {role} walkthrough{seated && " in a new tab"}
               </a>
             ))
           )}
