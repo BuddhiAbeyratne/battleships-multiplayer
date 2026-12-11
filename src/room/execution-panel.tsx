@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react"
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react"
 import convoy from "../../assets/sprites/freighter.png"
 import missile from "../../assets/sprites/missile.png"
 import pinger from "../../assets/sprites/pinger.png"
@@ -25,7 +25,9 @@ export function ExecutionPanel({
   audible,
   preload,
   playing,
+  children,
 }: {
+  children?: ReactNode
   history: Execution[]
   audible: boolean
   playing: boolean
@@ -55,7 +57,7 @@ export function ExecutionPanel({
   useEffect(() => {
     if (timestamp !== undefined && log.current) log.current.scrollTop = log.current.scrollHeight
   }, [timestamp])
-  return (
+  const playback = (
     <section className="execution-panel" aria-label="Turn playback">
       <header className="watch-heading">
         <h2>{entry ? "Action playback" : "Submarine comms"}</h2>
@@ -116,5 +118,12 @@ export function ExecutionPanel({
         <p>Standing by for the first turn.</p>
       )}
     </section>
+  )
+  if (!children || live) return playback
+  return (
+    <>
+      {children}
+      {entry && playback}
+    </>
   )
 }

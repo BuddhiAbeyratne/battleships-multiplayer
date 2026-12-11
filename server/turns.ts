@@ -18,6 +18,7 @@ import {
   type OrderChoice,
   type SonarReport,
   type StationId,
+  type SurfaceTrack,
   type Team,
   type TurnView,
   teams,
@@ -307,6 +308,19 @@ export function battleCharts(board: Board, battle: Battle): TurnView["charts"] {
   return { HMS: chart(board, battle, "HMS"), KMS: chart(board, battle, "KMS") }
 }
 
+function surfaceTracks(board: Board, battle: Battle, enemy: Team): SurfaceTrack[] {
+  const tracks: SurfaceTrack[] = []
+  for (const [i, hull] of fleets[board.size].entries()) {
+    const hits = battle.fleets[enemy].damage[i].length
+    if (hull === "submarine" || hits * 2 <= lengths[hull] || hits === lengths[hull]) continue
+    const cells = squares(board.deployments[enemy].poses[i], hull).map(
+      ({ x, y }) => y * board.size + x,
+    )
+    tracks.push({ hull, cells })
+  }
+  return tracks
+}
+
 function sharedExecution(execution: Execution, team: Team | null): Execution {
   const depthChange = execution.actions.find((action) => action === "dive" || action === "rise")
   const actions: CommsAction[] = []
@@ -360,6 +374,9 @@ export function turnView(
     lastTurn,
     ...(member.team ? { ownDepth: battle.fleets[member.team].depth } : {}),
     charts: battleCharts(board, battle),
+    ...(member.kind === "player" && member.team && member.station === "sonar"
+      ? { surfaceTracks: surfaceTracks(board, battle, opponent(member.team)) }
+      : {}),
     ...(member.team === battle.team
       ? {
           ...(spy && battle.number >= 3 && !battle.orders.some((o) => o.sabotage)

@@ -400,6 +400,69 @@ test("spectators see both crews’ resolved sonar readings for their operator li
   await verifyObservers([])
 })
 
+test("only opposing Sonar tracks a wounded tanker through a resolved move and reconnect", async () => {
+  const size = 10
+  const { gm, watcher, path, hms, kms } = await readyMatch(3, size)
+  await call(gm, path + "/start", {})
+  const { deployment } = await call(kms[0], path)
+  const tanker = deployment.poses[2]
+  const bow = tanker.y * size + tanker.x
+  const step = tanker.vertical ? size : 1
+  const tracksAt = (head) => [
+    { hull: "tanker", cells: [head, head + step, head + 2 * step, head + 3 * step] },
+  ]
+  const read = async (key) => (await call(key, path)).turn
+  async function stage(key, turn, revision, choice, target = null) {
+    assert.equal((await call(key, path + "/stage", { turn, revision, choice, target })).status, 200)
+  }
+  async function submit(key, turn, revision) {
+    assert.equal((await call(key, path + "/submit", { turn, revision })).status, 200)
+  }
+
+  await stage(hms[2], 1, 0, "load-torpedoes")
+  await stage(hms[2], 1, 1, "torpedoes-0-periscope", bow)
+  await stage(hms[2], 1, 2, "torpedoes-1-periscope", bow + step)
+  await submit(hms[0], 1, 3)
+  assert.deepEqual((await read(hms[1])).surfaceTracks, [])
+  await submit(kms[0], 2, 0)
+
+  await stage(hms[2], 3, 0, "load-torpedoes")
+  await stage(hms[2], 3, 1, "torpedoes-0-periscope", bow)
+  await submit(hms[0], 3, 2)
+  assert.deepEqual((await read(hms[1])).surfaceTracks, [])
+  await submit(kms[0], 4, 0)
+
+  await stage(hms[2], 5, 0, "torpedoes-1-periscope", bow + 2 * step)
+  await submit(hms[0], 5, 1)
+  const observer = await read(hms[1])
+  assert.deepEqual(observer.surfaceTracks, tracksAt(bow))
+  assert.equal(observer.sonar, undefined)
+  for (const key of [gm, watcher, hms[0], hms[2], kms[0], kms[2]]) {
+    const other = await read(key)
+    assert.equal(Object.hasOwn(other, "surfaceTracks"), false)
+    assert.deepEqual(other.charts.HMS.hits, observer.charts.HMS.hits)
+    assert.deepEqual(other.charts.HMS.sunkHulls, [])
+  }
+  assert.deepEqual((await read(kms[1])).surfaceTracks, [])
+
+  const move = (await read(kms[0])).choices.find((choice) => choice.id === "move-2")
+  const destination = move.targets[0]
+  await stage(kms[0], 6, 0, move.id, destination)
+  assert.deepEqual((await read(hms[1])).surfaceTracks, tracksAt(bow))
+  await submit(kms[0], 6, 1)
+  assert.deepEqual((await read(hms[1])).surfaceTracks, tracksAt(destination))
+  await server.close()
+  await start()
+  assert.deepEqual((await read(hms[1])).surfaceTracks, tracksAt(destination))
+  assert.deepEqual((await read(kms[1])).surfaceTracks, [])
+
+  await stage(hms[2], 7, 0, "load-torpedoes")
+  await stage(hms[2], 7, 1, "torpedoes-0-periscope", destination + 3 * step)
+  await submit(hms[0], 7, 2)
+  assert.deepEqual((await read(hms[1])).surfaceTracks, [])
+  assert.deepEqual((await read(watcher)).charts.HMS.wrecks, tracksAt(destination)[0].cells)
+})
+
 test("active captain submits the reviewed station orders exactly once and wins live", async () => {
   const { gm, watcher, path, hms, kms } = await readyMatch()
   const start = await call(gm, path + "/start", {})

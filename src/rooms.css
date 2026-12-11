@@ -451,6 +451,46 @@
 .score-pair legend {
   font-weight: 650;
 }
+.result-sheet {
+  position: relative;
+}
+.result-confetti {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .result-confetti {
+    display: block;
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .result-confetti i {
+    position: absolute;
+    top: -12px;
+    width: 5px;
+    height: 10px;
+    background: var(--fleet-primary);
+    animation: result-confetti-fall 1.6s ease-in both;
+  }
+  .result-confetti i:nth-child(3n) {
+    background: var(--chart-warning);
+  }
+  .result-confetti i:nth-child(3n + 1) {
+    background: var(--fleet-foreground);
+    width: 7px;
+    height: 5px;
+  }
+  @keyframes result-confetti-fall {
+    from {
+      transform: translateY(0) rotate(-20deg);
+    }
+    to {
+      transform: translate(12px, 180px) rotate(210deg);
+      opacity: 0;
+    }
+  }
+}
 .result-sheet h1 {
   margin: 5px 0;
 }
@@ -551,6 +591,7 @@
 }
 .damage-chart {
   width: 100%;
+  align-self: start;
   table-layout: fixed;
   border-collapse: separate;
   border-spacing: 0;
@@ -688,6 +729,20 @@
 .chart-key img {
   width: 2.5rem;
   image-rendering: pixelated;
+}
+.chart-square[data-tracked] {
+  outline: 1px solid var(--chart-contact);
+  outline-offset: -2px;
+}
+.sonar-track-key {
+  margin-block: 0.25rem;
+  font-size: 0.8rem;
+  color: var(--chart-contact);
+}
+.sonar-track-key ul {
+  margin: 0;
+  padding-inline-start: 1rem;
+  font-weight: 400;
 }
 
 .watch-switch,

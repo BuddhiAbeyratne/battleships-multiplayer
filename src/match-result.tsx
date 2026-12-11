@@ -104,8 +104,15 @@ export function ResultScreen({ result }: { result: MatchResult }) {
       "Ships sunk were tied. " + names[winner] + " damaged more distinct enemy convoy squares."
   return (
     <section className="result-sheet" aria-label="Final match result">
-      <p>Final result</p>
-      <h1>{winner ? names[winner] + " wins" : "Draw"}</h1>
+      {winner && (
+        <div className="result-confetti" aria-hidden="true">
+          {[4, 11, 18, 27, 33, 39, 48, 56, 61, 68, 76, 82, 89, 96].map((left) => (
+            <i key={left} style={{ left: left + "%", animationDelay: (left % 7) * 70 + "ms" }} />
+          ))}
+        </div>
+      )}
+      <p>{winner ? "Crew victory" : "Final result"}</p>
+      <h1>{winner ? "Congratulations, " + names[winner] + "!" : "Draw"}</h1>
       <p>{explanation}</p>
       <table>
         <caption>Damage to the opposing convoy</caption>
