@@ -54,7 +54,10 @@ export function RoomLobby({
   onDeploy: () => void
 }) {
   const code = room.code
-  const preload = useMemo(() => lobbyAudioFiles(code, room.members), [code, room.members])
+  const preload = useMemo(
+    () => (room.phase === "setup" ? lobbyAudioFiles(code, room.members) : []),
+    [code, room.members, room.phase],
+  )
   const [watch, setWatch] = useState(false)
   const spectating = me.kind === "spectator" || (me.kind === "gm" && watch)
   const [copied, setCopied] = useState("")

@@ -1,4 +1,5 @@
 import {
+  assignPlayerVoices,
   type CommsAction,
   castCrew,
   clipName,
@@ -15,9 +16,10 @@ export function hearsComms(mode: PlayMode, kind: Member["kind"]) {
 }
 export function lobbyAudioFiles(code: string, members: Member[]) {
   const files = new Set(["tube-load.wav", "torpedo-fire.wav", "wrench.wav"])
+  const assigned = assignPlayerVoices(code, members)
   for (const team of ["HMS", "KMS"] as const) {
     if (!members.some((m) => m.team === team && m.captain)) continue
-    const cast = castCrew(code, members, team)
+    const cast = castCrew(members, team, assigned)
     const opening = team === "HMS" ? 1 : 2
     for (const phrase of [
       "tubesReady",
@@ -67,16 +69,9 @@ export function playbackTimeline(executions: Execution[]) {
     }
     for (const [order, action] of execution.actions.entries()) {
       const firing = action === "torpedoOne" || action === "torpedoTwo"
-      const [ready, station] = exchanges[action]
+      const [ready, station, , replyRole] = exchanges[action]
       const { cast } = execution
-      const stationVoice =
-        station === "Sonar"
-          ? cast.sonar
-          : station === "Weapons"
-            ? action === "missile" || action === "loadMissile"
-              ? cast.missiles
-              : cast.torpedoes
-            : cast.pilot
+      const stationVoice = cast[replyRole] ?? cast.pilot
       function line(phrase: Phrase, voice: Voice, speaker: string, part: number) {
         const variant = (execution.turn + order * 2 + part + (execution.team === "HMS" ? 0 : 1)) % 3
         const clip = clipName(phrase, variant, voice)
