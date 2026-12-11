@@ -3,10 +3,34 @@ import { readFile } from "node:fs/promises"
 import { test } from "node:test"
 import { resolveTurn, startBattle } from "../server/turns.ts"
 import { clipName, exchanges, phrases, voices } from "../src/comms.ts"
+import durations from "../src/comms-durations.json" with { type: "json" }
 import { startingLayout } from "../src/fleet.ts"
 import { hearsComms, playbackTimeline } from "../src/radio-playback.ts"
 
 const cast = { captain: "rex", torpedoes: "ara", missiles: "eve", pilot: "leo", sonar: "eve" }
+test("radio replies have varied pauses and torpedoes fire on cue", () => {
+  const execution = {
+    turn: 1,
+    team: "HMS",
+    cast,
+    actions: ["moveSub", "torpedoOne"],
+    at: 1000,
+    clanks: 0,
+    summary: "Turn resolved.",
+  }
+  const [entry] = playbackTimeline([execution])
+  const gaps = entry.beats.slice(0, 6).map((beat, i) => {
+    const clip = beat.audio.slice("comms/".length)
+    return entry.beats[i + 1].start - beat.start - durations[clip]
+  })
+  const [call, reply, nextOrder, secondCall, secondReply, fire] = gaps
+  const replyGaps = [call, reply, secondCall, secondReply]
+  assert.ok(replyGaps.every((gap) => gap >= 240 && gap <= 520))
+  assert.ok(new Set(replyGaps).size > 1)
+  assert.ok(nextOrder >= 440 && nextOrder <= 720)
+  assert.equal(fire, 0)
+})
+
 test("every live action has three captioned Grok takes in each voice", async () => {
   const names = Object.keys(exchanges)
   const actions = names
