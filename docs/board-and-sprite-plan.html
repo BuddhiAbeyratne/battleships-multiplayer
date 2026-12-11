@@ -1,0 +1,1079 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>BattleShips · Crew stations</title>
+<style id="public-style">
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+h1,h2,h3,p{margin:0}
+.public-board,.layout,#hearing{--ink:#e3eee9;--soft:#a3b9b8;--line:#345155;--sea:#142b32;--mint:#b5e3bf;--mono:var(--font-mono,ui-monospace,monospace);font:14px/1.35 var(--font-sans,system-ui,sans-serif);color:var(--ink);background:var(--sea);border-radius:12px;overflow:hidden;color-scheme:dark}
+.public-line,.bridge-head,.public-signal,.crew-id,.chart-key,.chart-key span{display:flex;align-items:center}
+.public-line,.bridge-head{justify-content:space-between;background:#10242b;border-bottom:1px solid var(--line);padding:9px 16px}
+.match-line{display:flex;align-items:center;gap:14px;color:var(--soft);font:11px var(--mono)}.match-line [data-count]{color:var(--mint)}
+.public-line h1,.bridge-head h1{font-size:21px;letter-spacing:-.04em;line-height:1.1}
+.public-line>span,.bridge-head>span,.public-signal,.intel-summary{font:11px/1.4 var(--mono);color:var(--soft)}
+.twin-charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.public-team{padding:10px 14px 6px;min-width:0}
+.public-team+.public-team{border-left:1px solid var(--line)}
+.crew-id{gap:8px;line-height:1.1;margin-bottom:2px}
+.crew-id img{width:42px;height:30px;image-rendering:pixelated}
+.crew-id strong{font-size:17px;letter-spacing:-.02em}
+.crew-id small{display:block;margin-top:3px;color:var(--soft);font-size:11px}
+[data-active=true] .crew-id small{color:var(--mint)}
+.fog-chart{display:block;width:100%;height:var(--sea-size,230px);margin:3px auto}
+.intel-summary{margin-top:5px;text-align:center;font-size:10px}
+.chart-key{justify-content:center;flex-wrap:wrap;gap:5px 13px;padding:8px;color:#b8c9c6;font:11px var(--mono)}
+.chart-key span{gap:5px}.chart-key i{width:11px;height:9px;display:inline-block;background:#304f56;border:1px solid #749296}
+.chart-key .key-fog{background:repeating-linear-gradient(135deg,#213e45 0 2px,#506366 2px 3px)}
+.chart-key .key-contact{background:#3a695c;border-color:#a5dbb4}.chart-key .key-clear{background:#55676c;border:1px dashed #bbcaca}
+.chart-key .key-hit{border-radius:50%;background:#ad555b;border-color:#ff9b96;box-shadow:inset 0 0 0 2px #54363e}
+.public-signal{border-top:1px solid var(--line);justify-content:space-between;padding:7px 16px}
+.public-signal strong{color:var(--mint)}.public-signal img{width:20px;height:auto;vertical-align:middle;image-rendering:pixelated}
+.cue-arrives{animation:cue .45s ease-out}@keyframes cue{from{opacity:.4;transform:translateY(3px)}}
+.track-pulse{transform-origin:center;transform-box:fill-box;animation:ripple 2s ease-out infinite}@keyframes ripple{from{transform:scale(.72)}to{transform:scale(1.22);opacity:.4}}
+.rotate-prompt{display:none;padding:28px;text-align:center;font:16px/1.5 system-ui,sans-serif}.rotate-prompt strong{font-size:21px}
+@media(pointer:coarse) and (max-device-width:600px) and (orientation:portrait){body>.rotate-prompt{display:block}body>main,body>.public-board{display:none!important}}
+.sinking .settling,.sinking .slipping,.sinking .bubbles,.splash{animation-duration:900ms;animation-delay:var(--lag,0ms);animation-fill-mode:both;animation-timing-function:ease-out;transform-box:fill-box;transform-origin:center}
+.settling{animation-name:settle}.slipping{animation-name:slip}.bubbles{animation-name:bubbles}
+.splash{animation-name:splash;stroke:#b8d4cf;stroke-width:.8;fill:none;pointer-events:none}
+@keyframes settle{0%,20%{opacity:0}65%{opacity:.9}100%{opacity:1}}
+@keyframes slip{0%{opacity:1}58%,100%{opacity:0;transform:translateY(2px) rotate(4deg) scale(.9)}}
+@keyframes bubbles{0%{opacity:0}28%{opacity:.9}100%{opacity:0;transform:translateY(-7px)}}
+@keyframes splash{from{opacity:1;transform:scale(.25)}to{opacity:0;transform:scale(1.25)}}
+.convoy-shift{animation:move-mark 400ms ease-out var(--lag,0ms) both}
+@keyframes move-mark{from{transform:translate(var(--dx),var(--dy))}to{transform:translate(0,0)}}
+@media(prefers-reduced-motion:reduce){.convoy-shift{animation:none}.slipping,.bubbles,.splash{display:none}.sinking .settling{animation:none}.track-pulse,.cue-arrives{animation:none}}
+</style>
+<style>
+body{margin:0;font:14px/1.4 var(--font-sans,system-ui,sans-serif);color:var(--foreground,#192f38)}
+button,select,summary{font:inherit;cursor:pointer}
+button:focus-visible,summary:focus-visible,select:focus-visible{outline:2px solid #7bb89f;outline-offset:2px}
+button:disabled,select:disabled{opacity:.58;cursor:default}
+.controls,.stations,.pair,.topline,.status,.bridge-head>div,footer,.settings label{display:flex;align-items:center}
+.controls{justify-content:space-between;gap:5px;margin:0 0 7px}.stations{gap:2px;flex-wrap:wrap}
+.stations button,.settings summary,#open-display{border:0;background:transparent;color:inherit;font-size:12px;font-weight:600;padding:7px 9px;border-radius:5px}
+.stations [aria-pressed=true]{background:var(--secondary,#d8e5df);color:var(--secondary-foreground,#172d28)}
+.settings{position:relative}.settings summary{font-weight:450;white-space:nowrap}
+.settings>div{position:absolute;right:0;top:100%;z-index:5;min-width:145px;border:1px solid var(--border,#80928e);background:var(--card,#eef3f0);padding:10px;border-radius:6px}.settings label{justify-content:space-between;gap:6px}
+.layout{--plot-height:var(--sea-size,230px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.97fr);grid-template-rows:auto auto auto}
+.bridge-head{grid-column:1/-1}.bridge-head>div{gap:9px}.bridge-head>div span{font-size:13px;font-weight:600;color:#c3d6d3}.bridge-head b{color:#678584;font-weight:400}.lamp{width:6px;height:6px;background:#a5deb7;border-radius:50%}
+.console,aside{min-width:0}.console{display:flex;align-items:stretch;flex-direction:column;padding:10px 14px;background:#142d35;border-right:1px solid var(--line)}
+.console[data-tone=sonar]{background:#15332f}.console[data-layer=dive]{background:#172b39}
+.topline,.status{font:10px/1.2 var(--mono);color:#b6ceca;justify-content:space-between;gap:6px}
+.topline{text-transform:uppercase;letter-spacing:.045em}.status{margin-top:auto;flex-wrap:wrap}.status span:last-child{color:var(--ink)}
+#plot{display:block;width:100%;height:var(--plot-height);margin:4px auto;touch-action:manipulation}
+.dived-hull{filter:brightness(.75) saturate(.75)}
+aside{padding:12px 14px;height:calc(var(--plot-height) + 58px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#506a68 transparent}
+aside button,aside select,.depth-strip button,#resolve,#hearing button{background:#203c42;color:#e3efea;border:1px solid #496467;padding:5px 9px;border-radius:5px;min-height:32px;font-size:12px;line-height:1.2}
+aside button:hover:enabled,.depth-strip button:hover:enabled{border-color:#a9cbbb}
+aside [aria-pressed=true],.depth-strip [aria-pressed=true],#resolve,#fire:enabled{color:#132b28;background:#b5e3bf;border-color:#b5e3bf}
+h3,label.field,#weapon-permissions legend{font-size:12px;font-weight:650;margin-bottom:5px}
+.note,#orders,.field{font-size:12px}.note{color:var(--soft);line-height:1.4;margin-top:6px}
+.pair{gap:5px;flex-wrap:wrap}aside section+section:not([hidden]){margin-top:8px}
+#captain-tabs{display:flex;gap:2px;padding-bottom:7px;border-bottom:1px solid var(--line);margin-bottom:7px}
+#captain-tabs button{border-color:transparent;background:transparent;color:#aec4bf;min-height:29px}
+#captain-tabs [aria-pressed=true]{background:#2e4d4e;color:#e6f4e5}
+#weapon-permissions fieldset{border:0;margin:0 0 6px;padding:0;display:flex;gap:4px;flex-wrap:wrap}
+#weapon-permissions legend{font-weight:550;color:#b6ceca}
+#weapon-permissions button{min-height:30px}
+#captain-tabs+#intro[hidden]+section{margin-top:0}
+#command h3,#captain h3{display:none}.roster{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.roster button{display:flex;align-items:center;gap:6px}
+.roster img{height:8px;object-fit:contain;image-rendering:pixelated}
+.bays{display:flex;gap:6px;margin-bottom:8px}.bays button{flex:1;text-align:left;padding:8px;font-weight:650}.bays small{display:block;margin-top:4px;font:11px var(--mono)}
+.tube-slot{display:inline-grid;place-items:center;float:right;width:41px;height:17px;overflow:hidden;margin-left:5px;border:1px solid #607477;border-radius:10px;background:#182b31}
+.tube-slot img{image-rendering:pixelated;max-width:36px;height:21px}#pinger-state{min-height:27px}#pinger-state small{display:block;font-weight:400;color:var(--soft)}
+#aim-controls{margin-top:8px}.actions{margin-top:6px}#orders{padding-left:17px}.note:empty{display:none}
+#directions{display:grid;grid-template-columns:repeat(3,40px);gap:3px}#directions button{font-size:16px;min-height:32px}
+.depth-strip{order:2;display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:5px}
+.depth-strip>span{font:10px var(--mono);color:var(--soft)}.depth-strip button{font-size:11px;min-height:27px;padding:4px 7px}.depth-strip svg{width:12px;height:10px}
+.console:has(.depth-strip:not([hidden])) #plot{height:calc(var(--plot-height) - 32px)}
+.signal-summary{display:flex;align-items:center;gap:9px;margin:18px 0 8px;padding-top:12px;border-top:1px solid var(--line)}.signal-summary i{width:9px;height:9px;border:1px solid #99ceae;border-radius:50%}.signal-summary span{font:12px var(--mono);color:var(--soft)}
+footer{grid-column:1/-1;justify-content:space-between;border-top:1px solid var(--line);padding:5px 14px;font:11px var(--mono);color:#c5d8cb}
+#results{white-space:pre-line}#hearing{padding:16px}#clock{font:24px var(--mono)}
+#open-display{margin-top:4px}#display-status{font-size:12px}
+.phone-portrait body>.rotate-prompt{display:block}.phone-portrait body>main{display:none!important}
+.phone-landscape body>.rotate-prompt{display:none}.phone-landscape body>main{display:block!important}
+.phone-landscape .layout:has(footer:not([hidden])){--plot-height:calc(var(--sea-size) - 38px)}
+.phone-landscape .fog-chart{height:calc(var(--sea-size) - 10px)}
+.phone-landscape .public-team{padding-block:4px}.phone-landscape .intel-summary{margin-top:2px}
+.phone-landscape .crew-id img{width:32px;height:auto}.phone-landscape .chart-key{padding-block:4px}
+.phone-landscape main{padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
+.phone-landscape aside button,.phone-landscape aside select,.phone-landscape #resolve{min-height:40px}
+@media(max-width:600px){.stations button,.settings summary{padding:6px;font-size:11px}.console,aside,.public-team{padding:8px}.topline,.status{font-size:9px}}
+@media(max-width:390px){.controls{align-items:start}.stations{gap:0}.layout{grid-template-columns:minmax(0,.9fr) minmax(0,1fr)}.crew-id{gap:3px}.crew-id strong{font-size:13px}.crew-id img{width:24px;height:auto}.public-team{padding:5px}.chart-key{gap:5px}.bridge-head>div{gap:5px}}
+</style>
+</head>
+<body>
+<section class="rotate-prompt" role="status"><strong>Turn your phone sideways</strong><p>BattleShips plays in landscape. Your turn stays in place.</p></section>
+<main>
+  <header class="controls">
+    <nav class="stations" aria-label="View a role"></nav>
+    <button id="open-display" hidden>Pop out ↗</button><details class="settings"><summary>Match</summary><div>
+      <label>Board <select id="size"><option value="6" selected>6 × 6</option><option value="10">10 × 10</option></select></label>
+      <label><input type="checkbox" id="spy-mode" checked> Spy mode</label>
+    </div></details>
+  </header>
+  <section id="public-preview" aria-label="Spectators" hidden>
+    <div id="public-screen"></div>
+    <span id="display-status" role="status"></span>
+  </section>
+  <section id="hearing" hidden aria-labelledby="hearing-title">
+    <h2 id="hearing-title" tabindex="-1">Arrest hearing</h2>
+    <p id="speaker" aria-live="polite"></p><p id="clock" role="timer"></p>
+    <div id="verdict" hidden><p>Choose the verdict for the bell. The default is retain.</p>
+      <button id="retain" class="permission">Retain</button> <button id="eject" class="permission">Eject</button></div>
+  </section>
+  <div class="layout">
+    <header class="bridge-head"><div><i class="lamp"></i><span>HMS Petrel</span><b>/</b><h1 id="title"></h1></div><span id="scope"></span></header>
+    <div class="console" id="console">
+      <div class="topline"><span id="screen"></span><span id="badge"></span></div>
+      <div class="depth-strip" id="layers"><span id="layer-label">Plot depth</span><div class="pair" role="group" aria-labelledby="layer-label">
+        <button type="button" data-layer="periscope"><svg viewBox="0 0 20 12" aria-hidden="true"><path d="M1 3h18M4 5h12l-3 3H7z" fill="currentColor" stroke="currentColor"/></svg>Periscope</button>
+        <button type="button" data-layer="dive"><svg viewBox="0 0 20 12" aria-hidden="true"><path d="M1 1h18M6 5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Dive</button>
+      </div></div>
+      <svg id="plot" role="img" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div class="status"><span id="legend"></span><span id="readout"></span></div>
+    </div>
+    <aside>
+      <nav id="captain-tabs" aria-label="Captain controls"><button value="permissions">Permissions</button><button value="command">Convoy</button><button value="turn">Orders</button></nav>
+      <p id="intro" class="note" hidden></p>
+      <section id="sonar">
+        <h3 id="pinger-state">Dedicated pinger tube</h3>
+        <button id="load-pinger">Load pinger · 1 action</button>
+        <p class="note" id="pinger-note"></p>
+        <div class="signal-summary"><i></i><div><h3 id="signal-title"></h3><span id="signal-location"></span></div></div>
+      </section>
+
+      <section id="weps" hidden>
+        <h3 id="weapon-budget">Weapon tubes</h3><div id="bays" class="bays" role="group" aria-label="Select a tube"><button value="0"></button><button value="1"></button></div>
+        <button id="load">Load bay</button><div id="aim-controls"><h3>Target square</h3><div class="pair"><select id="col" aria-label="Target column"></select><select id="row" aria-label="Target row"></select></div>
+        <div class="actions pair"><button id="arm">Arm bay</button><button id="fire">Fire bay</button></div></div>
+        <p class="note" id="bay-note" aria-live="polite"></p>
+      </section>
+      <section id="permissions" hidden>
+        <div id="weapon-permissions"></div>
+        <div class="pair"><button id="pilot-request" class="permission">Request pilot move</button>
+        <button id="depth-request" class="permission">Allow depth change</button></div>
+
+      </section>
+      <section id="command" hidden><h3>Captain’s orders</h3>
+        <label class="field" for="destination" id="convoy-label">Convoy destination</label>
+        <div class="pair"><select id="destination"></select><button id="move-ship">Queue move</button></div>
+        <button id="undo-ship" hidden>Undo last convoy move</button>
+      </section>
+      <section id="turn" hidden><h3>Queued orders</h3><ul id="orders"></ul><p id="results" class="note" aria-live="polite"></p>
+        <div class="actions"><button id="arrest" class="permission">Arrest mode</button></div>
+        <div class="pair" id="nomination" hidden><label for="suspect">Suspect</label><select id="suspect"></select></div>
+        <p id="arrest-note" class="note"></p>
+      </section>
+
+      <section id="captain" hidden><h3>Convoy roster</h3><div class="roster" id="roster"></div></section>
+      <section id="helm-controls" hidden>
+        <h3 id="depth-heading">Boat depth</h3>
+        <div class="pair"><button id="hold-depth" class="permission">Hold depth</button><button id="change-depth" class="permission"></button></div>
+        <p class="note" id="depth-status" aria-live="polite"></p>
+        <h3 style="margin-top:12px">Plot a move</h3><div id="directions" aria-label="Movement directions"></div>
+        <p class="note" id="heading"></p>
+        <button id="clear-helm" hidden>Clear move</button>
+      </section>
+    </aside>
+    <footer><span id="free-budget-summary"></span><button id="resolve">Commit turn →</button></footer>
+
+  </div>
+</main>
+</main>
+<template id="public-template">
+  <article class="public-board" aria-label="Public match display">
+    <header class="public-line"><h1>Spectator</h1><div class="match-line"><span data-count></span><span data-round></span></div></header>
+    <div class="twin-charts">
+    <div class="public-team" data-team="0"><div class="crew-id"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAcCAYAAAATFf3WAAAAvElEQVR42mNgGCrg+fUl/2F41IHkgmNnj/438IgA49W3z+PF357uRcGE1FPdge590wlidEfiU0vIA0R5glQHkupIQpigY8lxILUdCcNUdSAtHEl1B1LTkVRNg9RwJM1yMaWOpHkxQ64j6VYOkuLIQReCxDpyQNIgqY40TSsF4wFzICFHDjoHwhxJtMOwORCmmVoYmyMHlQNhGNmBFOViarc1sTlyUDmQ6g3WUQeOOpCeoKK95T8uPOrAoQ4APXRSpypNViUAAAAASUVORK5CYII=" alt=""><div><strong>HMS Petrel</strong><small></small></div></div><svg class="fog-chart" role="img"></svg><p class="intel-summary"></p></div>
+    <div class="public-team" data-team="1"><div class="crew-id"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAcCAYAAAATFf3WAAAAoElEQVR42mNgGCrg+fUl/2F41IHkgmNnj/438IgA4/+XF1AVU92BR7viqIqp4glaOpBUTwxKByJjgg789nQvVfGgdyCpnqB7FJPq2EGVBjtCHMB4UDkQ5ihceEAyCSHH4HTYQGQSutckhEKHbEdR4kCS0g+96mK6O4oYBw6oo3A5cNA4ihgHDsoG66BvUY86cNSB9AQV7S3/ceFRBw51AABsUkB19idCQQAAAABJRU5ErkJggg==" alt=""><div><strong>KMS Grebe</strong><small></small></div></div><svg class="fog-chart" role="img"></svg><p class="intel-summary"></p></div>
+    </div>
+    <div class="chart-key" aria-label="Map legend"><span><i class="key-fog"></i>Fog</span><span><i class="key-contact"></i>Contact</span><span><i class="key-clear"></i>No contact</span><span><i class="key-hit"></i>Hit</span><span>× Miss</span><span>▰ Wreck</span></div>
+    <div class="public-signal" aria-live="polite"><strong><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAaCAYAAACkVDyJAAAAeUlEQVR42mNgGAUDAVLbW/4TwlSzbO2N4/+JxYPfwmd7y/6DMDYLFV0DcGJcFmIzD0MSXRGyhUldEzEwLgtxmUeShaT4EK+F6JLIisixEJ95AxeHoxYODwvxlTTkWEhR0Tb8LRwetQUxFtrGJsHx8PAh3ZsYo4BUAABXh9OKsAk2uwAAAABJRU5ErkJggg==" alt="" hidden><span data-phase></span></strong></div>
+  </article>
+</template>
+<script>
+const $ = id => document.getElementById(id)
+const art = {
+  "cargo-liner": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAAAQCAYAAACBSfjBAAAA20lEQVR42mNgGAWjYNABaWOH/yMZUxRwTiHR/6/ePIEXo6vZWRfx/9XebqwYJAdTPxzU4U1x2AIHVwDOX7cKjkGGw3BvajAKH2bxcFGHNQBhAQMyBBaA+JL4aACiAeTAGA1AhBgIo4thLSOxBSApWRhmGT48XNQhJy6CAZhS14CCcQXgstxAnIUvSA6mfiipgwUYNnU0CUAYBmURZD66A4eKOlgAYhMjOgCJzcLDMQBxqcPaXiS1HBjpAYizHUhs4I3kSoSorhspATkcMdldu5HeB6Zqn3g04IgDAEg6GGPBRRQHAAAAAElFTkSuQmCC",
+  "escort": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAQCAYAAAB3AH1ZAAAAoUlEQVR42mNgGAVYgLSxw39KMEUWO4VE/7968wReTEgNyQ6BaSDGcJia+etW4cQkOwSmAaQZ5gB8QYzuAGyORhYj6BBshpHrAFx68DqEkG8IRQGuECA6anAZllLXgIIpdQAM08QB2DC6xTBxoh1AShTgcwC6xRgOQNaAyzBCvsOGCVqMXg4QazkhBxBtMa6ilxSHYMNkF82U1gFUrRPoZTEAGtc1svMw3WYAAAAASUVORK5CYII=",
+  "freighter": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAQCAYAAABQrvyxAAAA20lEQVR42mNgGAWDEEgbO/wfSEyRw51Cov9fvXkCL0ZXs7Mu4v+rvd1YMUgOpp5YdSR7BKYBm+NweWD+ulVwDLIchntTg1H4MIeRog5mD9EegWkAaUYPBWyY1h6AYaI9gqxpsHgAxCY6RrB5gJQkBLMMHyZFHboHCMYILg+k1DWgYFweWJYbiDNzguRg6olVh8sDMEwTD8AwKGkg89E9QIw6XB6AiRHtAWKTEC08gM/hGB4gNZ3SywMEHY5eDxDreFpnYqIdjqvpQIpHaIHJbloMdBuIqm2ioeJwAKieICUupTzlAAAAAElFTkSuQmCC",
+  "submarine": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAQCAYAAABQrvyxAAAA10lEQVR42mNgGE5A2tjhPwwPWQ+k1DVQxQMDEhi4PIDsGFJw7dql/8nVS5bH0T0AM2jn8yskY5gHrt48AcbkmkGSR5A9gOxwkBg+DFK75PxBrBjmAWQxmPmEzCXZI8geIMbh6B5I6+nEwJR4gGiPwCxBxtgcictiankAnx14PUJLD8AwNTyArg5rKQNTQGz0oltMCibFDhB2CokGY6I8AFI4WDyA7nCceQG9FIJpJDWkYGbA6gFy9JPkcFweQPcIKRjZA+ToJ8nhhCqygcYUt18GvcOHMgAAlRoq58I/fS8AAAAASUVORK5CYII=",
+  "tanker": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAQCAYAAACm53kpAAAA1ElEQVR42mNgGAWjAANIGzv8H8qYYo9fvXli0GKnkGii1JAUEOgen79uFRiDDDo+rej/12OT4RjEB2GQHEwdMqa1HmIDAEQTnSLQPY7uMGyYkGdopQfdc9gwTA/MXwQDApujhkMAwDDBgBiKAUAoC2CzB2dADNUASKlrQMGEAgCGR2wAgMRhNQTRAQDC5akhcAwTI2QJrfSQkwXQPY4RALgch+wIbBifZ2ilh5BaZD0EPY7eDsDnyMGCiQ0AojyOq+lLiiWDEZPdNB7qfQCq9wlGgscBMrWBecQl0sIAAAAASUVORK5CYII="
+}
+const wreckArt={
+  "cargo-liner": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAAAQCAYAAACBSfjBAAABbUlEQVR42u2XsQ3CQAxFmYYJ6OiQqBAdDUh0bEABYhM6muzADFRsFORIH5mPL/YlASSSkyzCRZf7fv4+wmg0jGEM4x/HubiUn4hv6m+SS2fgdodjFbf79RmYy4nitK0+x9NZa3Gz1aaM6ud52T+itzFMDc6CNpkvXgLzIiwVANhFZZGcQGzioBRA1qtzlwhp146zYGlguK8F7NfLKlgY3OdVNtpe8hwBmAIROY4AS7RpqHUOdQvEiwHISsACiGsNUTtQg5T5nBazCmlBtACybtZraYu0uAlQRCFEqP7Ooe/zWriR51FxzyEMzNoXrYyItK/Ww9fQxppT8bZfBGAqMV6rzxRsVucOhsF7wyWR4nrnFdzPGqOBNW6FrDPQe2idoFRi1jrZC9A0OM+FETem1jQG57Vyl+G5A8nluJ+BIIcceFxIK7JeF7yHtYmIM3LcH3UJt20rQL8c8iuW21bRovbmLyJeByLO6B2cPo4H+3fqpzjL/xAAAAAASUVORK5CYII=",
+  "escort": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAQCAYAAAB3AH1ZAAAAz0lEQVR42mNgGAVEgJTyiv8gPKAOIKRm5tIF/2GYYguRDQNZjszHZ4matRNJ6rH6FGYpCJ+6sAPOXloVC2eDLMLnAJheZP0EHQFzKUwjsmZkB+CyHNkMZH3IZuEMEXRNuDDIETBMyGJkXBzpC8bIYiiOAPnKKSQKjE1cveEYpBDGhsmDMEg9Np/AxGEWwjC6XoxQRHYAOka2HGQ4vijAZiG65Qy4Eg+uUED3Pb7EBJJD9ykyJpgL8IUEIQfAQodoy/A5ghBGdsSgLyFHASEAAGilmmCKJRsOAAAAAElFTkSuQmCC",
+  "freighter": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAQCAYAAABQrvyxAAAA9UlEQVR42u1VOw7CMAzNaTgBG1slJsTGAhIbN2AAcRM2lt6BMzBxoyJXcvT6ZDsV/yGWnpRYsfPeq9umVKNGjUGc20v3DP6G/O5wzLjdrz0w1562g/1k1nTvMuElI5S8kmbilojoQhHm1UfAnqOFsfPT+cKE9RS8CzTPBEWYB+6p6+ie7Faz2mQIWdxbORGha6nX5tZYYJ2c3a+XPThv9RZgH1MIFlvkPQFaWzIFCWAehbCJLAKhRrkCPGBzaeCRx77oHBPlEWKiLALPhiM0FqWXC8cHBXiEI8dLZqXo5YoQibAEeI6W8NH/B35lkPxPSdX4UjwAY/upUXg9vvUAAAAASUVORK5CYII=",
+  "submarine": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAQCAYAAABQrvyxAAAA6UlEQVR42mNgGAXDBMxcuuA/CA+YA1LKK/4PSYcjewCG8TmUVDwgsYDsCZhDkD0Iwqcu7ABjdLmlVbFgWs3a6f+AxQTMUciOgzkYhtHlkT2AK/RpHnvYHIQPYwt9WAzA5GEOwWc2rlgm2jMwRU4hUTixias3URikFuYR5GSEbj6y4/DZi64er0dAFoIwMQbis4iQ+cQGBixASPIISBGlHiEUUsSGOnrMw8RAbsNqB0gSRsPY5HgGlweKI33/o2NSzIW5B2/owxTiin5iMbonQHx0NYQcjM1cvI6ndw1PKBAGTTuJ3GbKiAAAndmQRvDaqxAAAAAASUVORK5CYII=",
+  "tanker": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAQCAYAAACm53kpAAABNklEQVR42u1WuwrCQBDM1/gFdnaCldjZKNj5BxaKf2Jnk3/wG6z8o8gKE4Zl9i7GM9UtDMR77M7M7SU2TY0aNXzc2ntXAlPyK5r4eL588Hw9emCM4dcDs8Wy+/chWQ3FZbQxEJITrYTzcyS+dCd5A067jTyMQSaojcB8te7BxSJTUgWZtOWLOugbMyHcP9v+9noYxs27qUTnDMi5jnHkBblvrpJfl+KBOa4TdoQVWm73PYwg/1ZjVsCv4THVyj6HkTOo/Ln2N9i856C4oEaYWxmg4AtwEX4GQU9YGcsE1XxkBMRHB6HGwSV0NHIzBS7mhSvSKRP8XCofnz44eOHYz8h+WsaYgJPKvWi5u1TH5YTbHVYGKKGjP8VRsiFI3Vt/X/lq5YjjBca5fhY69T/LYidUo0bReAM8bsCv0rCFxgAAAABJRU5ErkJggg=="
+}
+const payloadArt={
+  "torpedoes": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAQCAYAAAAMJL+VAAAAU0lEQVR42mNgGAWDAhR2d/4HYbpaAuOTgom2BITX7NtENN7ZGAPHWC0i12B0w2G4L8EHvyWVfR1EY6ItQLfEKSSKaEyS4TA+KRbA8MAm01EwYAAAkSYXgu/9P7oAAAAASUVORK5CYII=",
+  "missiles": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABkAAAAQCAYAAADj5tSrAAAAYUlEQVR42mNgGAWDGrTPnPUfhElRT1OLSHUQVs1Xrh/HiZHVLF45H4yR5XEaXhzp+x+ECVmCLg+z5PDUVDjGaRm6JTDNxGJkS/BahBxcTiFRWDG6PDZLBj7i6ZaER8GAAwDQJAMXG3rzYQAAAABJRU5ErkJggg==",
+  "sonar": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAASklEQVR42mNgGJ4gorzoPzomSeO0fRswMEGDYBr3zEr5b5eGiWFyWA3BphlmM1GG4DMA3RCiDYAZgu4VkrxBdBhQJRaokg5GKAAADUbZQJsjxlgAAAAASUVORK5CYII="
+}
+const hulls = {submarine:3, escort:2, freighter:3, tanker:4, 'cargo-liner':5}
+const presets={6:{missiles:3,rounds:4,minutes:15},10:{missiles:5,rounds:9,minutes:30}}
+const tubeCount={torpedoes:2,missiles:1,sonar:1}
+const layouts = {
+  6: {sub:[0,4], convoy:[['cargo-liner',0,0],['tanker',5,1,true],['tanker',0,2],['freighter',3,3,true],['freighter',0,5]]},
+  10:{sub:[2,4], convoy:[['cargo-liner',1,1],['freighter',7,1,true],['escort',0,6,true],['tanker',5,7],['freighter',2,9]]}
+}
+const stations = {
+  sonar:['Sonar','Hydrophone plot','Enemy waters','Read the scan at the selected depth. Sonar shares confirmed hull damage with Weps.'],
+  pilot:['Pilot','Navigation plot','Own waters','At periscope depth, you can see the underside of convoy ships. Diving takes them out of view.'],
+  torpedoes:['Torpedoes','Torpedo control','Enemy waters','Load both tubes with one order. Set a target and fire each tube separately.'],
+  missiles:['Missiles','Missile control','Enemy waters','One missile order per crew turn. Load the empty tube, fire a missile loaded on an earlier turn, or hold it.'],
+  captain:['Captain','Convoy plot','Own waters','Authorize crew orders, move a friendly convoy ship, or call an arrest hearing. Each uses one of four actions.']
+}
+const unit=16, pad=12
+const letter=x=>String.fromCharCode(65+x)
+const coord=(x,y)=>letter(x)+(y+1)
+const vesselName=id=>({'cargo-liner':'Cargo liner',escort:'Escort',freighter:'Freighter',tanker:'Tanker'})[id]
+const directions=[
+  ['Astern to northwest','↖',-1,-1],['Ahead to northeast','↗',1,-1],
+  ['Astern','←',-1,0],['Ahead','→',1,0],
+  ['Astern to southwest','↙',-1,1],['Ahead to southeast','↘',1,1]
+]
+const depthName = () => stationDepth[station]==='periscope'?'Periscope depth':'Dive depth'
+const stationDepth={sonar:'periscope',torpedoes:'periscope',missiles:'periscope',pilot:'periscope',captain:'periscope'}
+let enemyMoved=false, enemySunk=false, sankAt=0, seenReport=null
+let escortMotion=null
+const convoyMotions=new Map()
+// Positions are snapshots after orders resolve. Damage is indexed from the stern.
+function trackedShip() {
+  return {id:'escort',x:enemyMoved?2:1,y:enemyMoved?3:2,damaged:enemySunk?[0,1]:[0],depth:'periscope'}
+}
+let station='captain', n=10, helm=[0,0], selectedShip=0
+let fleet=[], subPosition=[0,0], pilotRequested=false
+let round=1, missileStock=0
+let pilotMotion=null
+let captainPanel='permissions'
+let crewReports=[], lastMisses=[]
+let depthAllowed=false, pendingDepth=null
+let publicPreview=true, publicWindow=null, opponentTurn=false, cueUntil=0, cueTimeout, opponentTimer
+const depthLabel=value=>value==='dive'?'Dive depth':'Periscope depth'
+const nextDepth=()=>stationDepth.pilot==='dive'?'periscope':'dive'
+
+const convoyOrders=[]
+const crew=['sonar','pilot','torpedoes','missiles']
+let spy, suspect=null, hearing=null, clockId
+const ejected=new Set()
+const operators={}
+function reassign(person) {
+  const seats=crew.filter(k=>operators[k]===person)
+  if(ejected.size===1){
+    const lead=person==='torpedoes'?'missiles':'torpedoes'
+    operators.torpedoes=lead; operators.missiles=lead
+    if(person==='pilot'||person==='sonar') operators[person]='missiles'
+  }else{
+    for(const seat of seats) operators[seat]='captain'
+  }
+}
+const crewName=k=>stations[k][0]+' operator'
+
+const systems=['torpedoes','missiles']
+const tubeStations=[...systems,'sonar']
+const isWeapon=()=>systems.includes(station)
+const loadAllowed={torpedoes:false,missiles:false,sonar:false}
+const tubes={torpedoes:[],missiles:[],sonar:[]}
+const selection={torpedoes:0,missiles:0}
+const selectedTube=()=>tubes[station][selection[station]]
+const loadQueued=k=>tubes[k].some(t=>t.loading)
+const granted=k=>Number(loadAllowed[k])+tubes[k].filter(t=>t.fireAllowed).length
+const freeActions=()=>4-Number(depthAllowed)-convoyOrders.length-Number(suspect!==null)-Number(pilotRequested)-tubeStations.reduce((sum,k)=>sum+granted(k),0)
+function loadableTubes(k) {
+  const empty=tubes[k].filter(t=>!t.loaded)
+  return k==='missiles'?empty.slice(0,missileStock):empty
+}
+function newTube(span) {
+  return {span,fireAllowed:false,loaded:false,loading:false,armed:false,firing:false,x:null,y:null,depth:'periscope',result:''}
+}
+function stateOf(t) {
+  if(t.firing) return 'Fire queued'
+  if(t.armed) return 'Armed'
+  if(t.loading) return 'Load queued'
+  return t.loaded?'Loaded':'Empty'
+}
+function footprint(b) {
+  if(b.x===null||b.y===null) return null
+  // At the far edge the square remains inside a full, in-bounds missile patch.
+  const x=Math.min(b.x,n-b.span), y=Math.min(b.y,n-b.span)
+  return {x,y,text:coord(x,y)+(b.span===1?'':'–'+coord(x+b.span-1,y+b.span-1))}
+}
+function shipBox([id,x,y,v],dx=0,dy=0) {
+  return {x:x+dx,y:y+dy,w:v?1:hulls[id],h:v?hulls[id]:1}
+}
+function overlaps(a,b) {
+  return a.x<b.x+b.w && b.x<a.x+a.w && a.y<b.y+b.h && b.y<a.y+a.h
+}
+const aimable=t=>(t.loaded||(station==='torpedoes'&&t.loading))&&!t.firing
+function changeAim(x,y) {
+  const t=selectedTube()
+  if(!aimable(t)) return
+  t.x=x; t.y=y; t.armed=false
+  render()
+}
+function previewMove(ship,delta) {
+  if(!delta.some(Boolean)) return ''
+  const box=shipBox(ship,...delta)
+  return shape(box.x,box.y,box.w,box.h,'fill="#cce6bb" fill-opacity=".14" stroke="#d6ecc3" stroke-width="1" stroke-dasharray="3 1.4"')
+}
+function shape(x,y,w,h,attrs) {
+  return '<rect x="'+(pad+x*unit)+'" y="'+(pad+y*unit)+'" width="'+(w*unit)+'" height="'+(h*unit)+'" '+attrs+'/>'
+}
+function vessel(id,x,y,vertical=false,texture=art[id]) {
+  return '<image href="'+texture+'" width="'+hulls[id]*unit+'" height="16" style="image-rendering:pixelated" transform="translate('+(pad+unit*(x+(vertical?1:0)))+' '+(pad+unit*y)+') rotate('+(vertical?90:0)+')"/>'
+}
+function wound(x,y) {
+  return '<g class="wound" transform="translate('+(pad+unit*x+8)+' '+(pad+unit*y+8)+')"><circle r="5.5" fill="#4e1e2c" fill-opacity=".65"/><g fill="none" stroke="#ff8b88"><circle class="track-pulse" r="5.9" stroke-width=".7"/><circle r="3.7" stroke-width=".9"/></g><circle r="1.7" fill="#ff6f6d"/></g>'
+}
+function underside(x,y,length,vertical=false) {
+  const w=length*unit
+  return '<g class="underside" transform="translate('+(pad+unit*(x+(vertical?1:0)))+' '+(pad+unit*y)+') rotate('+(vertical?90:0)+')"><path d="M2 5 L6 3 H'+(w-10)+' L'+(w-2)+' 8 L'+(w-10)+' 13 H6 L2 11Z" fill="#142f3a" stroke="#79b4b1" stroke-width=".85"/><path d="M6 8H'+(w-6)+'" stroke="#58898c" stroke-width=".8"/></g>'
+}
+// Effects share the resolution clock, including when a chart redraws mid-animation.
+const effectDuration=900
+function effectAge(at) {
+  if(!at) return null
+  const age=Date.now()-at
+  return age>=0&&age<effectDuration?age:null
+}
+function wreck(id,x,y,vertical=false,at=0) {
+  const settled=vessel(id,x,y,vertical,wreckArt[id])
+  const age=effectAge(at)
+  if(age===null) return '<g class="wreck">'+settled+'</g>'
+  const cx=pad+(x+(vertical ? 0.5 : hulls[id]/2))*unit, cy=pad+(y+(vertical?hulls[id]/2:.5))*unit
+  return '<g class="wreck sinking" style="--lag:-'+age+'ms"><g class="settling">'+settled+'</g>'+
+    '<g class="slipping">'+vessel(id,x,y,vertical)+'</g>'+
+    '<g transform="translate('+cx+' '+cy+')"><g class="bubbles" stroke="#b5d4cd" fill="none" stroke-width=".65"><circle cx="-4" cy="0" r="1.5"/><circle cx="0" cy="-2" r="1"/><circle cx="3" cy="1" r=".75"/></g></g></g>'
+}
+function movingMark(mark,motion) {
+  if(!motion) return mark
+  const age=effectAge(motion.at)
+  if(age===null||age>=400) return mark
+  return '<g class="convoy-shift" style="--lag:-'+age+'ms;--dx:'+motion.dx*unit+'px;--dy:'+motion.dy*unit+'px">'+mark+'</g>'
+}
+function trackedOverlay() {
+  const ship=trackedShip()
+  if(ship.damaged.length===hulls[ship.id]) return wreck(ship.id,ship.x,ship.y,false,sankAt)
+  if(stationDepth[station]!==ship.depth) return ''
+  return movingMark(ship.damaged.map(offset=>wound(ship.x+offset,ship.y)).join(''),escortMotion)
+}
+function describeTrack() {
+  const ship=trackedShip()
+  if(enemySunk) return 'Escort sunk · '+coord(ship.x,ship.y)+'–'+coord(ship.x+1,ship.y)+'. The full wreck stays on the chart.'
+  const position=coord(ship.x+ship.damaged[0],ship.y)
+  return (enemyMoved?'After moving':'First hit')+' · '+position+' at periscope depth. '+(stationDepth[station]==='dive'?'Switch to Periscope to see the track.':'Sonar and Weps share this pulse.')
+}
+function grid(prefix='station',tone=station,size=n) {
+  const acoustic=tone==='sonar', b=size*unit
+  let s='<defs><pattern id="'+prefix+'grain" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M1 6l2 -2m3 -3l1 -1" stroke="#81a8a4" opacity=".28" stroke-width=".8"/></pattern><pattern id="'+prefix+'hatch" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 5l5 -5" stroke="#b8e5bf" opacity=".6" stroke-width=".6"/></pattern></defs>'
+  s+=shape(0,0,size,size,'fill="'+(tone==='fog'?'#1b343b':stationDepth[tone]==='dive'&&tone!=='captain'?'#1d3047':acoustic?'#244749':'#28505e')+'"')
+  s+=shape(0,0,size,size,'fill="url(#'+prefix+'grain)"')
+  for(let i=0;i<=size;i++){
+    const p=pad+i*unit
+    s+='<path d="M'+p+' '+pad+'v'+b+' M'+pad+' '+p+'h'+b+'" fill="none" stroke="'+(acoustic?'#71a38c':'#80a7b2')+'" opacity=".55" stroke-width=".4"/>'
+    if(i<size) s+='<g font-family="monospace" text-anchor="middle" fill="#c1d9d2" font-size="5.4"><text x="'+(p+8)+'" y="8">'+letter(i)+'</text><text x="5" y="'+(p+9)+'">'+(i+1)+'</text></g>'
+  }
+  return s
+}
+function readout(label,value,detail,legend,badge) {
+  $('readout').setAttribute('aria-label',label)
+  $('readout').textContent=value
+  $('plot').setAttribute('aria-description',detail)
+  $('legend').textContent=legend
+  $('badge').textContent=badge
+}
+function sonar() {
+  const t=tubes.sonar[0]
+  drawTube($('pinger-state'),'sonar',t,'Pinger tube')
+  $('load-pinger').hidden=t.loaded
+  $('load-pinger').disabled=!loadAllowed.sonar
+  $('load-pinger').textContent=t.loading?'Cancel load':'Load pinger · 1 action'
+  $('pinger-note').textContent=t.loaded?'Ready in tube.':t.loading?'Load queued.':loadAllowed.sonar?'Load authorized.':'Awaiting load permission.'
+  const report=crewReports[0]
+  $('signal-title').textContent=report?'Contact report':'Passive listening'
+  $('signal-location').textContent=report?coord(report.x,report.y)+'–'+coord(report.x+report.span-1,report.y+report.span-1)+' · Periscope depth':'No active return'
+  if(!report || stationDepth.sonar!==report.depth){
+    readout('Hydrophone','Listening','Passive sonar online.','Passive listening',depthName())
+    return trackedOverlay()
+  }
+  const {x,y,span}=report
+  const area=coord(x,y)+'–'+coord(x+span-1,y+span-1)
+  readout('Contact',area,'Contact inside the marked area.','Pinger return',depthName())
+  return shape(x,y,span,span,'class="scan" fill="#66d79c" fill-opacity=".45" stroke="#acf3c3" stroke-width="1"')+trackedOverlay()
+}
+function canPlot(dx,dy) {
+  const box=shipBox(['submarine',...subPosition],dx,dy)
+  return box.x>=0 && box.y>=0 && box.x+box.w<=n && box.y+box.h<=n
+}
+function drawHelm() {
+  $('depth-heading').textContent='Boat · '+depthLabel(stationDepth.pilot)
+  $('change-depth').textContent=nextDepth()==='dive'?'Dive':'Return to periscope'
+  $('change-depth').disabled=!depthAllowed
+  $('change-depth').setAttribute('aria-pressed',String(pendingDepth!==null))
+  $('hold-depth').setAttribute('aria-pressed',String(pendingDepth===null))
+  $('depth-status').textContent=pendingDepth?'Queued for resolution · '+depthLabel(pendingDepth):depthAllowed?'Depth change authorized.':'Holding at '+depthLabel(stationDepth.pilot).toLowerCase()+' · 0 actions.'
+
+  directions.forEach(([name,arrow,dx,dy],i)=>{
+    const b=$('directions').children[i]
+    b.value=[dx,dy].join(',')
+    b.textContent=arrow
+    b.style.gridColumn=String(dx+2); b.style.gridRow=String(dy+2)
+    b.disabled=!pilotRequested || !canPlot(dx,dy)
+    b.setAttribute('aria-label',name)
+    b.setAttribute('aria-pressed',String(helm[0]===dx && helm[1]===dy))
+  })
+  $('heading').textContent=pilotRequested?'Move authorized · one square.':'Awaiting the captain’s move request.'
+  $('clear-helm').hidden=!helm.some(Boolean)
+}
+function pilot() {
+  const [x,y]=subPosition, [dx,dy]=helm, tx=x+dx, ty=y+dy
+  const moved=!!(dx||dy)
+  readout('Movement preview',coord(tx,ty)+'–'+coord(tx+2,ty),moved?'The dashed outline shows the proposed hull position. The solid hull stays at its current position until orders resolve.':'The solid hull marks your current position.','Own submarine',depthName())
+  const surface=stationDepth[station]==='periscope'?fleet.map(([id,cx,cy,v])=>underside(cx,cy,hulls[id],v)).join(''):''
+  return surface+'<g class="pilot-hull '+(stationDepth.pilot==='dive'?'dived-hull':'')+'">'+vessel('submarine',x,y)+'</g>'+previewMove(['submarine',x,y],helm)
+}
+function drawTube(control,system,t,label) {
+  const state=stateOf(t)
+  if(control.dataset.system===system&&control.dataset.state===state) return
+  const changed=control.dataset.system===system
+  control.dataset.state=state
+  control.dataset.system=system
+  const filled=t.loaded||t.loading
+  const payload=filled?'<img alt="" src="'+payloadArt[system]+'">':''
+  control.innerHTML='<span class="tube-slot" aria-hidden="true">'+payload+'</span>'+label+'<small>'+state+'</small>'
+  if(changed&&filled&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const icon=control.querySelector('img')
+    const from=state==='Load queued'?'translateX(-9px)':state==='Fire queued'?'translateX(-3px)':'scale(.86)'
+    icon.animate([{transform:from,opacity:.55},{transform:'none',opacity:1}],{duration:230,easing:'ease-out'})
+  }
+}
+function weaponPlot() {
+  const bank=tubes[station], t=selectedTube(), patch=footprint(t)
+  const queued=loadQueued(station), empty=bank.some(t=>!t.loaded&&!t.loading)
+  const hasAmmo=station==='torpedoes'||missileStock>0
+  $('weapon-budget').textContent=station==='torpedoes'?'Torpedo bay':'Missile bay'
+  $('load').hidden=!queued&&!empty
+  $('load').textContent=queued?'Cancel load':(station==='torpedoes'?'Load empty tubes · 1 action':'Load missile · 1 action')
+  $('load').disabled=queued?bank.some(t=>t.loading&&t.firing):(!loadAllowed[station]||!hasAmmo)
+  $('aim-controls').hidden=!(aimable(t)||t.firing)
+  Array.from($('bays').children).forEach((button,i)=>{
+    button.hidden=i>=bank.length
+    if(button.hidden) return
+    drawTube(button,station,bank[i],'Tube '+(i+1))
+    button.setAttribute('aria-pressed',String(i===selection[station]))
+  })
+  for(const [id,value] of [['col',t.x],['row',t.y]]){
+    $(id).value=value===null?'':value
+    $(id).disabled=!aimable(t)
+  }
+  $('arm').disabled=!patch||!aimable(t)
+  $('arm').textContent=t.armed?'Disarm tube':'Arm tube'
+  $('fire').disabled=!t.firing&&(!t.armed||!t.fireAllowed)
+  $('fire').textContent=t.firing?'Cancel shot':'Fire tube · 1 action'
+  const notes=[]
+  if(station==='missiles') notes.push(missileStock+' of '+presets[n].missiles+' missiles in reserve.')
+  if(t.firing) notes.push('Shot queued for the captain. Cancel the shot to change this target.')
+  else if(!t.loaded&&!t.loading&&!loadAllowed[station]) notes.push('Awaiting load permission.')
+  else if(station==='missiles'&&t.loading) notes.push('This turn’s missile order is the load. Earliest fire is round '+(round+1)+'.')
+  else if((t.loaded||t.loading)&&!t.fireAllowed) notes.push('Awaiting fire permission for this tube.')
+  else if(t.loading) notes.push('This torpedo can fire this turn or stay loaded for a later round.')
+  else if(t.loaded) notes.push('Fire authorized.')
+  if(t.result) notes.push('Last shot: '+t.result)
+  $('bay-note').textContent=notes.join(' ')
+  readout('Tube '+(selection[station]+1),patch?patch.text+' · '+depthName():stateOf(t),
+    patch?'Target square '+coord(t.x,t.y)+'.':aimable(t)?'Choose a target on the grid or use the coordinates.':'Each empty tube receives one round while ammunition is available.',
+    enemySunk?'Broken hull · wreck':'Red rings · wound',stations[station][0])
+  return missOverlay(lastMisses[0].filter(m=>m.depth===stationDepth[station]))+trackedOverlay()+(patch?shape(patch.x,patch.y,t.span,t.span,'fill="#f2be7c" fill-opacity=".16" stroke="#ffd291" stroke-width="1.15"'):'')
+}
+// Validate successive one-cell orders against the planned positions of every friendly hull.
+function plannedFleet() {
+  const planned=fleet.map(ship=>[...ship])
+  for(const {index,x,y} of convoyOrders){
+    planned[index][1]=x; planned[index][2]=y
+  }
+  return planned
+}
+function destinations() {
+  const planned=plannedFleet(), ship=planned[selectedShip]
+  const [,x,y,v]=ship
+  return directions.flatMap(([name,arrow,dx,dy])=>{
+    const dest=shipBox(ship,v?-dy:dx,v?dx:dy)
+    if(dest.x<0||dest.y<0||dest.x+dest.w>n||dest.y+dest.h>n) return []
+    if(planned.some((other,i)=>i!==selectedShip&&overlaps(dest,shipBox(other)))) return []
+    return [{index:selectedShip,x:dest.x,y:dest.y,from:coord(x,y)}]
+  })
+}
+function drawCommand() {
+  const ship=fleet[selectedShip], choices=destinations()
+  $('convoy-label').textContent='Move '+vesselName(ship[0])+' from '+coord(...plannedFleet()[selectedShip].slice(1,3))
+  $('destination').replaceChildren(...choices.map(c=>new Option(coord(c.x,c.y),coord(c.x,c.y))))
+  if(!choices.length) $('destination').add(new Option('No open square',''))
+  $('move-ship').disabled=freeActions()===0||!choices.length
+  $('destination').disabled=$('move-ship').disabled
+  $('undo-ship').hidden=!convoyOrders.length
+  const reserved=suspect!==null
+  $('arrest').textContent=reserved?'Cancel arrest':'Arrest mode'
+  $('arrest').setAttribute('aria-pressed',String(reserved))
+  $('arrest').disabled=!reserved&&(!$('spy-mode').checked||round<2||ejected.size>=2||!freeActions())
+  $('nomination').hidden=!reserved
+  if(reserved){
+    $('suspect').replaceChildren(...crew.filter(k=>!ejected.has(k)).map(k=>new Option(crewName(k),k)))
+    $('suspect').value=suspect
+  }
+  $('arrest-note').textContent=!$('spy-mode').checked?'Available in spy mode.':round<2?'Arrests open in round 2.':
+    reserved?'One action reserved. The hearing begins when the turn is committed.':(2-ejected.size)+' ejections remaining.'
+}
+function captain() {
+  const convoy=fleet
+  let s=''
+  convoy.forEach(([id,x,y,v],i)=>{
+    let mark=vessel(id,x,y,v)
+    if(i===selectedShip) mark+=shape(x,y,v?1:hulls[id],v?hulls[id]:1,'fill="none" stroke="#d6eabf" stroke-width="1"')
+    if(i===0) mark+=wound(x+(v?0:1),y+(v?1:0))
+    s+=movingMark(mark,convoyMotions.get(i))
+  })
+  const planned=plannedFleet()
+  planned.forEach(([id,x,y,v],i)=>{
+    if(x!==convoy[i][1]||y!==convoy[i][2]) s+=previewMove(convoy[i],[x-convoy[i][1],y-convoy[i][2]])
+  })
+  const [id,x,y,v]=convoy[selectedShip], len=hulls[id]
+  readout('Selected convoy ship',vesselName(id)+' · '+coord(x,y)+'–'+coord(x+(v?0:len-1),y+(v?len-1:0)),selectedShip===0?'One hull square damaged at '+coord(x+1,y)+'.':'All '+len+' hull squares intact.','Red rings · damage',convoy.length+' ships')
+  for(const b of $('roster').children){
+    const [name,cx,cy]=fleet[Number(b.value)]
+    b.firstChild.textContent=vesselName(name)+' · '+coord(cx,cy)
+    b.setAttribute('aria-pressed',String(Number(b.value)===selectedShip))
+  }
+  return s
+}
+function permissionAvailable(k,index) {
+  const bank=tubes[k]
+  if(index===-1) return loadAllowed[k] ? !loadQueued(k) : freeActions()>0 && loadableTubes(k).length>0
+  const t=bank[index]
+  if(t.firing) return false
+  if(t.fireAllowed) return true
+  return freeActions()>0 && (t.loaded || (k==='torpedoes' && loadAllowed[k] && loadableTubes(k).includes(t)))
+}
+function togglePermission(k,index) {
+  if(!permissionAvailable(k,index)) return
+  if(index===-1){
+    loadAllowed[k]=!loadAllowed[k]
+    if(!loadAllowed[k]) for(const t of tubes[k]) if(!t.loaded) t.fireAllowed=false
+  }else{
+    const t=tubes[k][index]
+    t.fireAllowed=!t.fireAllowed
+    if(!t.fireAllowed) t.armed=false
+  }
+  render()
+}
+function showOrders() {
+  const list=[]
+  for(const button of $('weapon-permissions').querySelectorAll('button')){
+    const k=button.dataset.system, i=Number(button.value)
+    button.setAttribute('aria-pressed',String(i===-1?loadAllowed[k]:tubes[k][i].fireAllowed))
+    button.disabled=!permissionAvailable(k,i)
+  }
+  for(const group of $('weapon-permissions').querySelectorAll('fieldset')){
+    const k=group.querySelector('button').dataset.system
+    const loaded=tubes[k].flatMap((t,i)=>t.loaded?[i+1]:[])
+    const count=tubeCount[k]
+    group.querySelector('legend').textContent=stations[k][0]+' · '+loaded.length+'/'+count+' loaded'
+  }
+  $('depth-request').setAttribute('aria-pressed',String(depthAllowed))
+  $('depth-request').disabled=!depthAllowed&&freeActions()===0
+  $('pilot-request').setAttribute('aria-pressed',String(pilotRequested))
+  $('pilot-request').disabled=!pilotRequested && freeActions()===0
+  for(const k of tubeStations){
+    if(loadQueued(k)) list.push(stations[k][0]+(k==='torpedoes'?' · load torpedo tubes':k==='missiles'?' · load one missile':' · load pinger'))
+    tubes[k].forEach((t,i)=>{
+      if(t.firing) list.push(stations[k][0]+' · fire tube '+(i+1)+' · '+footprint(t).text+' · '+t.depth)
+    })
+  }
+  $('free-budget-summary').textContent=opponentTurn?'Standing by':freeActions()+' / 4 actions free'
+  if(depthAllowed) list.push(pendingDepth?'Pilot · '+depthLabel(pendingDepth)+' queued':'Pilot · depth change authorized')
+  if(pilotRequested) list.push(helm.some(Boolean)?'Pilot · move queued':'Pilot · awaiting direction')
+  for(const move of convoyOrders) list.push(vesselName(fleet[move.index][0])+' · '+move.from+' → '+coord(move.x,move.y))
+  if(suspect!==null) list.push('Arrest hearing · '+crewName(suspect))
+  $('orders').replaceChildren(...(list.length?list:['No pending orders.']).map(text=>{
+    const li=document.createElement('li'); li.textContent=text; return li
+  }))
+}
+function resolveOrders(verdictMessage='') {
+  const enemy=trackedShip(), messages=verdictMessage?[verdictMessage]:[]
+  convoyMotions.clear()
+  for(const {index,x,y} of convoyOrders){
+    const motion=convoyMotions.get(index)??{at:Date.now(),dx:0,dy:0}
+    motion.dx+=fleet[index][1]-x
+    motion.dy+=fleet[index][2]-y
+    convoyMotions.set(index,motion)
+    fleet[index][1]=x; fleet[index][2]=y
+    messages.push(vesselName(fleet[index][0])+' moved to '+coord(x,y)+'.')
+  }
+  convoyOrders.length=0; suspect=null
+  let sunk=enemySunk
+  lastMisses[0]=[]
+  for(const k of tubeStations){
+    const bank=tubes[k]
+    const loadCount=bank.filter(t=>t.loading).length
+    if(loadCount) messages.push(stations[k][0]+' loaded '+loadCount+(loadCount===1?' tube.':' tubes.'))
+    for(const t of bank){
+      if(!t.loading) continue
+      t.loaded=true; t.loadedRound=round; t.loading=false
+      if(k==='missiles') missileStock--
+    }
+    for(const [i,t] of bank.entries()){
+      if(!t.firing) continue
+      const patch=footprint(t)
+      const covers=offset=>t.depth===enemy.depth && overlaps({x:patch.x,y:patch.y,w:t.span,h:t.span},{x:enemy.x+offset,y:enemy.y,w:1,h:1})
+      let result='Miss'
+      if(!enemySunk && covers(1)){result='Hit'; sunk=true}
+      else if(!enemySunk && covers(0)) result='Previously damaged square'
+      if(result==='Miss') lastMisses[0].push({x:patch.x,y:patch.y,span:t.span,depth:t.depth,at:Date.now()})
+      t.result=result+' at '+patch.text+'.'
+      messages.push(stations[k][0]+' tube '+(i+1)+' · '+t.result)
+      t.loaded=false; t.firing=false; t.armed=false; t.x=null; t.y=null
+    }
+    loadAllowed[k]=false
+    for(const t of bank) t.fireAllowed=false
+  }
+  if(sunk&&!enemySunk) sankAt=Date.now()
+  enemySunk=sunk
+  if(pilotRequested && helm.some(Boolean)){
+    subPosition=[subPosition[0]+helm[0],subPosition[1]+helm[1]]
+    messages.push('Pilot moved the submarine.')
+  }
+  const changedDepth=pendingDepth!==null, moved=helm.some(Boolean)
+  const oldOffset=[-helm[0]*unit,-helm[1]*unit]
+  if(changedDepth){
+    stationDepth.pilot=pendingDepth
+    messages.push('Pilot changed to '+depthLabel(pendingDepth).toLowerCase()+'.')
+  }
+  pendingDepth=null; depthAllowed=false
+  pilotRequested=false; helm=[0,0]
+  $('results').textContent='Round '+round+' · '+(messages.length?messages.join('\n'):'Passed.')
+  round++
+  opponentTurn=true
+  // The opposing crew is simulated in this single-crew mock.
+  opponentTimer=setTimeout(()=>{
+    if(!enemySunk&&!enemyMoved){
+      const before=trackedShip()
+      enemyMoved=true
+      const after=trackedShip()
+      escortMotion={at:Date.now(),dx:before.x-after.x,dy:before.y-after.y}
+    }
+    opponentTurn=false
+    lastMisses[1]=[]
+    cuePhonesUp()
+    render()
+  },4500)
+  crewReports[1]=null
+  cuePhonesUp()
+  pilotMotion=(changedDepth||moved)?{oldOffset,changedDepth}:null
+  render()
+}
+function showPilotMotion() {
+  const {oldOffset,changedDepth}=pilotMotion
+  pilotMotion=null
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const hull=$('plot').querySelector('.pilot-hull')
+  const diving=stationDepth.pilot==='dive'
+  const start='translate('+oldOffset[0]+'px,'+oldOffset[1]+'px)'
+  hull.style.transformBox='fill-box'
+  hull.style.transformOrigin='center'
+  const startScale=changedDepth ? (diving ? 1.15 : .85) : 1
+  hull.animate([{transform:start+' scale('+startScale+')',opacity:changedDepth ? 0.55 : 1},
+    {transform:'translate(0,0) scale(1)',opacity:1}],{duration:480,easing:'ease-out'})
+}
+// Only this public snapshot is sent to the shared display.
+function publicSnapshot() {
+  const cue=!hearing&&Date.now()<cueUntil
+  return {round:opponentTurn?round-1:round,active:opponentTurn?1:0,
+    boards:[0,1].map(team=>{
+      const escort=trackedShip()
+      const [,x,y,vertical]=fleet[0]
+      const hits=team===0?(enemySunk?[]:escort.damaged.map(d=>[escort.x+d,escort.y])):[[x+(vertical?0:1),y+(vertical?1:0)]]
+      const wrecks=team===0&&enemySunk?[{id:escort.id,x:escort.x,y:escort.y,at:sankAt}]:[]
+      return {size:n,hits,wrecks,report:crewReports[team],misses:lastMisses[team]}
+    }),actions:opponentTurn?4:freeActions(),phase:hearing?'Judgment in progress':cue?'Phones up':'Orders open',cue}
+}
+function missOverlay(misses) {
+  return misses.map(({x,y,span,depth,at})=>{
+    const cx=pad+(x+span/2)*unit,cy=pad+(y+span/2)*unit
+    const box=span>1?shape(x,y,span,span,'fill="none" stroke="#9eafb2" stroke-width=".7" stroke-dasharray="2 2"'):''
+    const age=effectAge(at)
+    const ripple=age===null?'':'<circle class="splash" cx="'+cx+'" cy="'+cy+'" r="6" style="--lag:-'+age+'ms"/>'
+    return '<g><title>Miss · '+depthLabel(depth)+'</title>'+ripple+box+'<path d="M'+(cx-2)+' '+(cy-2)+'l4 4m0 -4l-4 4" stroke="#bac8c7" stroke-width=".9"/></g>'
+  }).join('')
+}
+function paintFog(panel,board,index) {
+  const svg=panel.querySelector('.fog-chart')
+  const key=JSON.stringify(board)
+  if(svg.dataset.snapshot===key) return
+  const previous=svg.dataset.snapshot?JSON.parse(svg.dataset.snapshot):null
+  svg.dataset.snapshot=key
+  const {size,report}=board
+  const bounds=pad+size*unit+2
+  svg.setAttribute('viewBox','0 0 '+bounds+' '+bounds)
+  let marks=''
+  if(report){
+    const clear=report.type==='clear'
+    marks+=shape(report.x,report.y,report.span,report.span,'fill="'+(clear?'#9baaad':'#78d9b4')+'" fill-opacity=".35" stroke="'+(clear?'#adb9ba':'#9de5b9')+'" stroke-width=".9"'+(clear?' stroke-dasharray="3 2"':''))
+  }
+  for(const [x,y] of board.hits) marks+=wound(x,y)
+  for(const w of board.wrecks) marks+=wreck(w.id,w.x,w.y,w.vertical,w.at)
+  svg.innerHTML=grid('fog'+index,'fog',size)+marks+missOverlay(board.misses)
+  const motionOK=!matchMedia('(prefers-reduced-motion: reduce)').matches
+  if(previous&&previous.size===size&&motionOK){
+    const marker=svg.querySelector('.wound')
+    if(marker&&previous.hits.length===1&&board.hits.length===1){
+      const [x,y]=board.hits[0], [px,py]=previous.hits[0]
+      if(px!==x||py!==y) marker.animate([{translate:(px-x)*unit+'px '+(py-y)*unit+'px'},{translate:'0 0'}],{duration:400})
+    }
+  }
+  const summary=[report?(report.type==='clear'?'No contact':'Contact')+' '+coord(report.x,report.y)+'–'+coord(report.x+report.span-1,report.y+report.span-1):'',...board.hits.map(([x,y])=>'Hit '+coord(x,y)),...board.wrecks.map(w=>'Wreck '+coord(w.x,w.y)),...board.misses.map(m=>'Miss '+coord(m.x,m.y)+' · '+depthLabel(m.depth))].filter(Boolean).join('   /   ')
+  panel.querySelector('.intel-summary').textContent=summary||'Uncharted waters'
+  svg.setAttribute('aria-label',panel.querySelector('strong').textContent+' view of enemy waters. '+summary)
+}
+function paintPublicBoard(root,state) {
+  root.querySelector('[data-round]').textContent='Round '+String(state.round).padStart(2,'0')
+  root.querySelectorAll('[data-team]').forEach((el,i)=>{
+    paintFog(el,state.boards[i],i)
+    el.dataset.active=String(i===state.active)
+    const waters=i===0?'KMS Grebe waters':'HMS Petrel waters'
+    el.querySelector('small').textContent=waters+(i===state.active?' · Active crew':'')
+  })
+  root.querySelector('[data-count]').textContent=state.actions+(state.actions===1?' action':' actions')+' available'
+  const phase=root.querySelector('[data-phase]')
+  root.querySelector('.public-signal').hidden=state.phase==='Orders open'
+  if(phase.textContent!==state.phase) phase.textContent=state.phase
+  const icon=root.querySelector('.public-signal img')
+  icon.hidden=!state.cue
+  icon.classList.toggle('cue-arrives',state.cue)
+}
+function paintPublic() {
+  const state=publicSnapshot()
+  paintPublicBoard($('public-screen'),state)
+  if(publicWindow&&!publicWindow.closed){
+    try {
+      const board=publicWindow.document.querySelector('.public-board')
+      if(board) paintPublicBoard(board,state)
+      else publicWindow=null
+    } catch {
+      publicWindow=null
+    }
+  }
+}
+function cuePhonesUp() {
+  clearTimeout(cueTimeout)
+  cueUntil=Date.now()+4000
+  cueTimeout=setTimeout(paintPublic,4050)
+}
+function selectShip(i) {
+  selectedShip=i; render()
+}
+function render() {
+  if(freeActions()<4) crewReports[0]=null
+  paintPublic()
+  $('public-preview').hidden=!publicPreview
+  document.querySelector('.layout').hidden=publicPreview||!!hearing
+  $('open-display').hidden=!publicPreview
+  document.querySelector('.settings').hidden=publicPreview||!!hearing
+  $('hearing').hidden=publicPreview||!hearing
+  document.querySelector('footer').hidden=publicPreview||!!hearing||station!=='captain'
+  for(const b of document.querySelector('.stations').children)
+    b.setAttribute('aria-pressed',String(b.value===(publicPreview?'spectator':station)))
+  if(publicPreview) return
+  document.querySelector('aside').inert=opponentTurn
+  $('resolve').disabled=opponentTurn
+  $('resolve').textContent=opponentTurn?'KMS Grebe turn':'Commit turn →'
+  const [name,heading]=stations[station]
+  if(isWeapon()) stationDepth[station]=selectedTube().depth
+  $('console').dataset.tone=station
+  $('console').dataset.layer=stationDepth[station]
+  $('layers').hidden=station==='captain'||station==='pilot'||station==='missiles'
+  $('layer-label').textContent=station==='pilot'?'Boat depth':isWeapon()?'Attack depth':'Scan depth'
+  for (const b of document.querySelectorAll('button[data-layer]')){
+    b.setAttribute('aria-pressed',String(b.dataset.layer===stationDepth[station]))
+    b.disabled=isWeapon()&&(!aimable(selectedTube())||(station==='missiles'&&b.dataset.layer==='dive'))
+  }
+  const shared=station==='sonar'||isWeapon()
+  $('title').textContent=name
+  $('screen').textContent=heading
+  $('scope').textContent='Round '+String(opponentTurn?round-1:round).padStart(2,'0')
+  const cover=operators[station]
+  $('intro').hidden=!cover||cover===station
+  $('intro').textContent=cover&&cover!==station?'Covered by '+stations[cover][0]:''
+  for(const key of ['captain','sonar']) $(key).hidden=key!==station
+  $('weps').hidden=!isWeapon()
+  $('permissions').hidden=station!=='captain'
+  $('helm-controls').hidden=station!=='pilot'
+  if(!$('helm-controls').hidden) drawHelm()
+  $('turn').hidden=station!=='captain'
+  $('command').hidden=station!=='captain'
+  $('spy-mode').disabled=round>1
+  $('captain-tabs').hidden=station!=='captain'
+  if(station==='captain'){
+    for(const id of ['permissions','command','turn']) $(id).hidden=id!==captainPanel
+    $('captain').hidden=captainPanel!=='command'
+    for(const button of $('captain-tabs').children) button.setAttribute('aria-pressed',String(button.value===captainPanel))
+    showOrders();drawCommand()
+  }
+  const plot=$('plot')
+  plot.setAttribute('viewBox','0 0 '+(pad+n*unit+2)+' '+(pad+n*unit+2))
+  plot.innerHTML=grid()+(isWeapon()?weaponPlot():({sonar,pilot,captain})[station]())
+  if(station==='sonar'&&plot.querySelector('.scan')&&seenReport!==crewReports[0]){
+    seenReport=crewReports[0]
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      plot.querySelector('.scan').animate([{opacity:.25},{opacity:1}],{duration:420})
+  }
+  if(station==='pilot'&&pilotMotion) showPilotMotion()
+  plot.style.cursor=isWeapon()&&aimable(selectedTube())?'crosshair':station==='captain'?'pointer':'default'
+  plot.setAttribute('aria-label',heading+'. '+$('readout').textContent+'. '+plot.getAttribute('aria-description')+(shared?' '+describeTrack():''))
+}
+function resetSize() {
+  pilotMotion=null;escortMotion=null;convoyMotions.clear()
+  clearTimeout(opponentTimer);clearTimeout(cueTimeout);opponentTurn=false;cueUntil=0
+  depthAllowed=false;pendingDepth=null;stationDepth.pilot='periscope'
+  n=Number($('size').value)
+  convoyOrders.length=0; suspect=null; ejected.clear()
+  for(const seat of crew) operators[seat]=seat
+  spy=crew[Math.floor(Math.random()*crew.length)]
+  fleet=layouts[n].convoy.map(ship=>[...ship])
+  helm=[0,0]; subPosition=[...layouts[n].sub]; pilotRequested=false; selectedShip=0
+  for(const k of tubeStations){
+    loadAllowed[k]=false; stationDepth[k]='periscope'
+    if(k!=='sonar') selection[k]=0
+    tubes[k]=Array.from({length:tubeCount[k]},()=>newTube(k==='missiles'?2:1))
+  }
+  enemyMoved=false; enemySunk=false; sankAt=0; seenReport=null
+  missileStock=presets[n].missiles
+  const span=n===10?3:2
+  crewReports=[{x:Math.floor((n-span)/2),y:Math.floor((n-span)/2),span,depth:'periscope',type:'contact'},
+    {x:n-span,y:1,span,depth:'periscope',type:'clear'}]
+  // A mid-match position with one loaded tube at each weapon station.
+  round=3
+  lastMisses=[[{x:n-1,y:n-2,span:1,depth:'periscope'}],[{x:0,y:n-1,span:1,depth:'periscope'}]]
+  for(const tube of [tubes.torpedoes[0],tubes.missiles[0]]) {tube.loaded=true;tube.loadedRound=1}
+  missileStock--
+
+  $('results').textContent=''
+  for(const [id,format] of [['col',letter],['row',i=>i+1]]){
+    $(id).replaceChildren(new Option(id==='col'?'Column':'Row',''),...Array.from({length:n},(_,i)=>new Option(format(i),i)))
+    $(id).value=''
+  }
+  $('roster').replaceChildren(...layouts[n].convoy.map(([id,x,y],i)=>{
+    const b=document.createElement('button')
+    b.value=i
+    b.innerHTML='<span>'+vesselName(id)+' · '+coord(x,y)+'</span><img alt="" width="'+hulls[id]*10+'" src="'+art[id]+'">'
+    b.onclick=()=>selectShip(i)
+    return b
+  }))
+  render()
+}
+for(const [key,[name]] of Object.entries(stations)){
+  const b=document.createElement('button')
+  b.textContent=name; b.value=key
+  b.onclick=()=>{publicPreview=false;station=key;render()}
+  document.querySelector('.stations').append(b)
+}
+$('public-screen').append($('public-template').content.cloneNode(true))
+const publicTab=document.createElement('button')
+publicTab.textContent='Spectators'; publicTab.value='spectator'
+publicTab.onclick=()=>{publicPreview=true;render()}
+document.querySelector('.stations').append(publicTab)
+for(const button of $('captain-tabs').children) button.onclick=()=>{captainPanel=button.value;render()}
+$('open-display').onclick=()=>{
+  if(publicWindow&&!publicWindow.closed){publicWindow.focus();return}
+  try {publicWindow=window.open('','_blank','popup,width=840,height=460')}
+  catch {publicWindow=null}
+  if(!publicWindow){$('display-status').textContent='The preview is available here. Allow pop-ups to open a separate display.';return}
+  publicWindow.opener=null
+  const doc=publicWindow.document
+  doc.title='BattleShips · Spectator display'
+  const meta=doc.createElement('meta');meta.name='viewport';meta.content='width=device-width, initial-scale=1'
+  doc.head.append(meta,$('public-style').cloneNode(true))
+  doc.body.replaceChildren(document.querySelector('.rotate-prompt').cloneNode(true),$('public-template').content.cloneNode(true))
+  paintPublic()
+  $('display-status').textContent=''
+}
+function fitPhone() {
+  const touch=matchMedia('(pointer: coarse)').matches
+  const phone=touch&&Math.min(screen.width,screen.height)<=600
+  const embedded=window.self!==window.top
+  const devicePortrait=screen.orientation?.type?.startsWith('portrait') ??
+    (typeof window.orientation==='number' ? Math.abs(window.orientation)!==90 : screen.width<screen.height)
+  const portrait=embedded?devicePortrait:matchMedia('(orientation: portrait)').matches
+  document.documentElement.classList.toggle('phone-portrait',phone&&portrait)
+  document.documentElement.classList.toggle('phone-landscape',phone&&!portrait)
+  const shortEdge=Math.min(screen.width,screen.height)
+  const usableHeight=embedded?shortEdge:Math.min(shortEdge,window.innerHeight)
+  if(phone) document.documentElement.style.setProperty('--sea-size',Math.max(126,Math.min(250,usableHeight-185))+'px')
+  else document.documentElement.style.removeProperty('--sea-size')
+}
+window.addEventListener('resize',fitPhone)
+screen.orientation?.addEventListener('change',fitPhone)
+fitPhone()
+for(const direction of directions){
+  const b=document.createElement('button')
+  b.onclick=()=>{
+    const delta=b.value.split(',').map(Number)
+    if(station!=='pilot'||!pilotRequested||!canPlot(...delta)) return
+    helm=delta
+    render()
+  }
+  $('directions').append(b)
+}
+$('hold-depth').onclick=()=>{if(station==='pilot'){pendingDepth=null;render()}}
+$('change-depth').onclick=()=>{if(station==='pilot'&&depthAllowed){pendingDepth=nextDepth();render()}}
+$('depth-request').onclick=()=>{
+  if(station!=='captain'||(!depthAllowed&&freeActions()===0)) return
+  depthAllowed=!depthAllowed
+  if(!depthAllowed) pendingDepth=null
+  render()
+}
+$('pilot-request').onclick=()=>{
+  if(!pilotRequested && freeActions()===0) return
+  pilotRequested=!pilotRequested
+  helm=[0,0]
+  render()
+}
+$('clear-helm').onclick=()=>{helm=[0,0];render()}
+$('move-ship').onclick=()=>{
+  if(station!=='captain'||!freeActions()) return
+  const move=destinations().find(c=>coord(c.x,c.y)===$('destination').value)
+  if(move) convoyOrders.push(move)
+  render()
+}
+$('undo-ship').onclick=()=>{convoyOrders.pop();render()}
+$('spy-mode').onchange=render
+$('arrest').onclick=()=>{
+  if(suspect!==null) suspect=null
+  else if(station==='captain'&&$('spy-mode').checked&&round>=2&&ejected.size<2&&freeActions()>0)
+    suspect=crew.find(k=>!ejected.has(k))
+  render()
+}
+$('suspect').onchange=()=>{suspect=$('suspect').value;render()}
+function lockForHearing(locked) {
+  document.querySelector('.controls').hidden=locked
+  document.querySelector('.layout').hidden=locked
+  document.querySelector('footer').hidden=locked
+  $('hearing').hidden=!locked
+}
+function updateHearing() {
+  if(!hearing) return
+  const remaining=Math.ceil((hearing.end-Date.now())/1000)
+  if(remaining<=0){
+    clearInterval(clockId)
+    const person=crewName(suspect)
+    let outcome=person+' retained. The reserved action passes.'
+    if(hearing.eject){
+      ejected.add(suspect);reassign(suspect)
+      outcome=person+' ejected · '+(suspect===spy?'spy':'loyal crew')+'.'
+    }
+    hearing=null;lockForHearing(false);resolveOrders(outcome);$('resolve').focus()
+    return
+  }
+  const defense=remaining<=30
+  const speaker=defense?crewName(suspect)+' has the floor.':'The captain presents the case against the '+crewName(suspect)+'.'
+  if($('speaker').textContent!==speaker) $('speaker').textContent=speaker
+  $('clock').textContent=(defense?remaining:remaining-30)+' s · '+(defense?'Defense':'Accusation')
+  $('verdict').hidden=!defense
+  $('retain').setAttribute('aria-pressed',String(!hearing.eject))
+  $('eject').setAttribute('aria-pressed',String(hearing.eject))
+}
+function chooseVerdict(eject) {
+  if(!hearing) return
+  const left=hearing.end-Date.now()
+  if(left>0 && left<=30000) hearing.eject=eject
+  updateHearing()
+}
+$('retain').onclick=()=>chooseVerdict(false)
+$('eject').onclick=()=>chooseVerdict(true)
+$('resolve').onclick=()=>{
+  if(hearing||opponentTurn) return
+  if(suspect===null){resolveOrders();return}
+  hearing={end:Date.now()+60000,eject:false}
+  lockForHearing(true);paintPublic();updateHearing();$('hearing-title').focus()
+  clockId=setInterval(updateHearing,250)
+}
+for(const k of tubeStations){
+  const group=document.createElement('fieldset')
+  const legend=document.createElement('legend')
+  legend.textContent=stations[k][0]
+  group.append(legend)
+  const commands=[[-1,'Allow load']]
+  if(k!=='sonar') for(let i=0;i<tubeCount[k];i++) commands.push([i,tubeCount[k]===1?'Allow fire':'Allow fire '+(i+1)])
+  for(const [index,label] of commands){
+    const button=document.createElement('button')
+    button.className='permission'
+    button.textContent=label
+    button.setAttribute('aria-label',stations[k][0]+' · '+(index===-1?'allow load':'allow fire from tube '+(index+1)))
+    button.dataset.system=k; button.value=index
+    button.onclick=()=>togglePermission(k,index)
+    group.append(button)
+  }
+  $('weapon-permissions').append(group)
+}
+$('load-pinger').onclick=()=>{
+  const t=tubes.sonar[0]
+  if(station==='sonar' && loadAllowed.sonar && !t.loaded) t.loading=!t.loading
+  render()
+}
+Array.from($('bays').children).forEach((button,i)=>button.onclick=()=>{
+  selection[station]=i; stationDepth[station]=selectedTube().depth; render()
+})
+$('load').onclick=()=>{
+  const bank=tubes[station]
+  if(loadQueued(station)){
+    if(bank.some(t=>t.loading&&t.firing)) return
+    for(const t of bank){
+      if(t.loading){t.loading=false;t.armed=false;t.x=null;t.y=null}
+    }
+  } else if(loadAllowed[station]){
+    for(const t of loadableTubes(station)) t.loading=true
+  }
+  render()
+}
+$('arm').onclick=()=>{
+  const t=selectedTube()
+  if(footprint(t)&&aimable(t)) t.armed=!t.armed
+  render()
+}
+$('fire').onclick=()=>{
+  const t=selectedTube()
+  if(t.firing) t.firing=false
+  else if(t.armed&&t.fireAllowed&&aimable(t)) t.firing=true
+  render()
+}
+$('size').onchange=resetSize
+document.querySelectorAll('button[data-layer]').forEach(button=>button.onclick=()=>{
+  if(station==='pilot'||station==='captain') return
+  if(isWeapon() && stationDepth[station]!==button.dataset.layer){
+    const t=selectedTube(); if(!aimable(t)) return
+    t.depth=button.dataset.layer; t.armed=false
+  }
+  stationDepth[station]=button.dataset.layer;render()
+})
+$('col').onchange=$('row').onchange=()=>changeAim(...['col','row'].map(id=>$(id).value===''?null:Number($(id).value)))
+$('plot').onclick=e=>{
+  if(opponentTurn) return
+  if(!isWeapon() && station!=='captain') return
+  const pt=new DOMPoint(e.clientX,e.clientY).matrixTransform($('plot').getScreenCTM().inverse())
+  const x=Math.floor((pt.x-pad)/unit), y=Math.floor((pt.y-pad)/unit)
+  if(x<0||y<0||x>=n||y>=n) return
+  if(isWeapon()) changeAim(x,y)
+  else{
+    const i=fleet.findIndex(ship=>overlaps(shipBox(ship),{x,y,w:1,h:1}))
+    if(i>=0) selectShip(i)
+  }
+}
+resetSize()
+</script>
+</body>
+</html>
