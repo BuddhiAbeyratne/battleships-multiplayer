@@ -270,6 +270,9 @@ let pilotMotion=null
 let captainPanel='permissions'
 let pingerReading=null, lastMisses=[]
 let depthAllowed=false, pendingDepth=null
+const launch=new URLSearchParams(location.hash.slice(1))
+const roomSpyMode=launch.has('room') && ['on','off'].includes(launch.get('spy'))
+if(roomSpyMode) $('spy-mode').checked=launch.get('spy')==='on'
 let publicPreview=true, publicWindow=null, opponentTurn=false, cueUntil=0, cueTimeout, opponentTimer
 const depthLabel=value=>value==='dive'?'Dive depth':'Periscope depth'
 const nextDepth=()=>stationDepth.pilot==='dive'?'periscope':'dive'
@@ -849,7 +852,7 @@ function render() {
   if(!$('helm-controls').hidden) drawHelm()
   $('turn').hidden=station!=='captain'
   $('command').hidden=station!=='captain'
-  $('spy-mode').disabled=round>1
+  $('spy-mode').disabled=round>1 || roomSpyMode
   $('captain-tabs').hidden=station!=='captain'
   if(station==='captain'){
     for(const id of ['permissions','command','turn']) $(id).hidden=id!==captainPanel
@@ -1189,7 +1192,6 @@ $('guide-close').onclick=closeGuide
 $('guide-back').onclick=()=>{if(guideStep>0){guideStep--;render()}}
 $('guide-next').onclick=()=>{if(guideStep+1===guides[guideRole].length){closeGuide();return}guideStep++;render()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&guideRole) closeGuide()})
-const launch=new URLSearchParams(location.hash.slice(1))
 if(['6','10'].includes(launch.get('size'))) $('size').value=launch.get('size')
 resetSize()
 const requestedGuide=launch.get('guide')

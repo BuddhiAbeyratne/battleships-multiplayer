@@ -1,18 +1,39 @@
 import type { BoardSize, Deployment } from "./fleet.ts"
-export const stationNames = { captain: "Captain", pilot: "Pilot", sonar: "Sonar", torpedoes: "Torpedoes", missiles: "Missiles" } as const
+export const stationNames = { weapons: "Weapons", pilot: "Pilot", sonar: "Sonar", torpedoes: "Torpedoes", missiles: "Missiles" } as const
 export type StationId = keyof typeof stationNames
 export type Team = "HMS" | "KMS"
 export type TeamMode = "random" | "choose"
+export type CrewSize = 3 | 4 | 5
+
+export function stationsFor(size: CrewSize): StationId[] {
+  return size === 5 ? ["pilot", "sonar", "torpedoes", "missiles"] : ["pilot", "sonar", "weapons"]
+}
+
+export function captainsChosen(members: Member[]) {
+  return (["HMS", "KMS"] as const).every(team => members.some(m => m.team === team && m.captain))
+}
+
+export function crewReady(members: Member[], team: Team, size: CrewSize) {
+  const crew = members.filter(m => m.team === team)
+  return crew.length === size && crew.some(m => m.captain) &&
+    crew.every(m => m.station || (m.captain && size > 3))
+}
+
 export interface Member {
   id: string
   name: string
   kind: "player" | "spectator" | "gm"
   team: Team | null
+  captain: boolean
+  vote: string | null
   station: StationId | null
 }
 export interface RoomView {
   code: string
   mode: TeamMode
+  crewSize: CrewSize
+  spyMode: boolean
+  isSpy: boolean
   open: boolean
   members: Member[]
   size: BoardSize
