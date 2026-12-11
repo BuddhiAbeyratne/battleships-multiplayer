@@ -188,10 +188,18 @@
 }
 @media (max-height: 480px) and (orientation: landscape) {
   .room-shell {
-    padding: 8px 14px;
+    padding: 2px 14px 8px;
   }
   .mast {
-    margin-bottom: 6px;
+    margin-bottom: 2px;
+  }
+  .mast img {
+    width: 36px;
+  }
+  .mast a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
   }
   .entry-form {
     padding: 10px 16px;
@@ -206,6 +214,24 @@
   }
   .fleet-art {
     min-height: 210px;
+  }
+}
+.iphone-launch-tip {
+  display: none;
+}
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: browser) and (pointer: coarse) {
+    .iphone-launch-tip {
+      display: block;
+      margin-top: 8px;
+      font-size: 14px;
+      color: var(--color-muted-foreground);
+    }
+  }
+}
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 480px) {
+  .entry-form input {
+    font-size: 16px;
   }
 }
 @media (max-width: 560px) {

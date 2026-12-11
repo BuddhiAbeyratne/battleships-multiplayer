@@ -415,8 +415,12 @@ footer {
 .phone-landscape .chart-key {
   padding-block: 4px;
 }
-.phone-landscape main {
-  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+.phone-landscape .controls {
+  margin-bottom: 2px;
+}
+.phone-landscape .bridge-head,
+.phone-landscape .public-line {
+  padding-block: 4px;
 }
 .phone-landscape aside button,
 .phone-landscape aside select,
