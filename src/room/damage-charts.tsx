@@ -165,7 +165,8 @@ export function DamageCharts({
         </span>
         {charts.HMS.damagedHulls && (
           <span>
-            <img src={shipSprites.freighter} className="chart-damaged-key" alt="" /> Damaged ship
+            <img src={shipSprites.freighter} className="chart-damaged-key" alt="" /> At least half
+            hit
           </span>
         )}
         <span>

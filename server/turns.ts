@@ -288,7 +288,8 @@ function chart(
     const cells = squares(pose, hull)
     const sunk = offsets.length === cells.length
     if (sunk) sunkHulls.push({ hull, ...pose })
-    else if (showDamagedHulls) damagedHulls.push({ hull, ...pose })
+    else if (showDamagedHulls && offsets.length * 2 >= cells.length)
+      damagedHulls.push({ hull, ...pose })
     const marks = sunk ? wrecks : hits
     for (const offset of offsets) marks.push(cells[offset].y * board.size + cells[offset].x)
   }
