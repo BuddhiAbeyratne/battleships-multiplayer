@@ -1,0 +1,310 @@
+/* biome-ignore-all lint/style/noDescendingSpecificity: Shared spectator chart and animation styling is grouped by component and motion preference. */
+:root {
+  color-scheme: dark;
+  background: #0d1e24;
+  color: #e3eee9;
+}
+* {
+  box-sizing: border-box;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+.public-board,
+.layout,
+#hearing {
+  --ink: #e3eee9;
+  --soft: #a3b9b8;
+  --line: #345155;
+  --sea: #142b32;
+  --mint: #b5e3bf;
+  --mono: var(--font-mono, ui-monospace, monospace);
+  font: 14px / 1.35 var(--font-sans, system-ui, sans-serif);
+  color: var(--ink);
+  background: var(--sea);
+  border-radius: 12px;
+  overflow: hidden;
+  color-scheme: dark;
+}
+.public-line,
+.bridge-head,
+.public-signal,
+.crew-id,
+.chart-key,
+.chart-key span {
+  display: flex;
+  align-items: center;
+}
+.public-line,
+.bridge-head {
+  justify-content: space-between;
+  background: #10242b;
+  border-bottom: 1px solid var(--line);
+  padding: 9px 16px;
+}
+.match-line {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--soft);
+  font: 11px var(--mono);
+}
+.match-line [data-count] {
+  color: var(--mint);
+}
+.public-line h1,
+.bridge-head h1 {
+  font-size: 21px;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+.public-line > span,
+.bridge-head > span,
+.public-signal,
+.intel-summary {
+  font: 11px / 1.4 var(--mono);
+  color: var(--soft);
+}
+.twin-charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.public-team {
+  padding: 10px 14px 6px;
+  min-width: 0;
+}
+.public-team + .public-team {
+  border-left: 1px solid var(--line);
+}
+.crew-id {
+  gap: 8px;
+  line-height: 1.1;
+  margin-bottom: 2px;
+}
+.crew-id img {
+  width: 42px;
+  height: 30px;
+  image-rendering: pixelated;
+}
+.crew-id strong {
+  font-size: 17px;
+  letter-spacing: -0.02em;
+}
+.crew-id small {
+  display: block;
+  margin-top: 3px;
+  color: var(--soft);
+  font-size: 11px;
+}
+[data-active="true"] .crew-id small {
+  color: var(--mint);
+}
+.fog-chart {
+  display: block;
+  width: 100%;
+  height: var(--sea-size, 230px);
+  margin: 3px auto;
+}
+.intel-summary {
+  margin-top: 5px;
+  text-align: center;
+  font-size: 10px;
+}
+.chart-key {
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px 13px;
+  padding: 8px;
+  color: #b8c9c6;
+  font: 11px var(--mono);
+}
+.chart-key span {
+  gap: 5px;
+}
+.chart-key i {
+  width: 11px;
+  height: 9px;
+  display: inline-block;
+  background: #304f56;
+  border: 1px solid #749296;
+}
+.chart-key .key-fog {
+  background: repeating-linear-gradient(135deg, #213e45 0 2px, #506366 2px 3px);
+}
+.chart-key .key-contact {
+  background: #3a695c;
+  border-color: #a5dbb4;
+}
+.chart-key .key-clear {
+  background: #55676c;
+  border: 1px dashed #bbcaca;
+}
+.chart-key .key-hit {
+  border-radius: 50%;
+  background: #ad555b;
+  border-color: #ff9b96;
+  box-shadow: inset 0 0 0 2px #54363e;
+}
+.public-signal {
+  border-top: 1px solid var(--line);
+  justify-content: space-between;
+  padding: 7px 16px;
+}
+.public-signal strong {
+  color: var(--mint);
+}
+.public-signal img {
+  width: 20px;
+  height: auto;
+  vertical-align: middle;
+  image-rendering: pixelated;
+}
+.cue-arrives {
+  animation: cue 0.45s ease-out;
+}
+@keyframes cue {
+  from {
+    opacity: 0.4;
+    transform: translateY(3px);
+  }
+}
+.track-pulse {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: ripple 2s ease-out infinite;
+}
+@keyframes ripple {
+  from {
+    transform: scale(0.72);
+  }
+  to {
+    transform: scale(1.22);
+    opacity: 0.4;
+  }
+}
+.rotate-prompt {
+  display: none;
+  padding: 28px;
+  text-align: center;
+  font:
+    16px / 1.5 system-ui,
+    sans-serif;
+}
+.rotate-prompt strong {
+  font-size: 21px;
+}
+@media (pointer: coarse) and (max-device-width: 600px) and (orientation: portrait) {
+  body > .rotate-prompt {
+    display: block;
+  }
+  body > main,
+  body > .public-board {
+    display: none;
+  }
+}
+.sinking .settling,
+.sinking .slipping,
+.sinking .bubbles,
+.splash {
+  animation-duration: 900ms;
+  animation-delay: var(--lag, 0ms);
+  animation-fill-mode: both;
+  animation-timing-function: ease-out;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.settling {
+  animation-name: settle;
+}
+.slipping {
+  animation-name: slip;
+}
+.bubbles {
+  animation-name: bubbles;
+}
+.splash {
+  animation-name: splash;
+  stroke: #b8d4cf;
+  stroke-width: 0.8;
+  fill: none;
+  pointer-events: none;
+}
+@keyframes settle {
+  0%,
+  20% {
+    opacity: 0;
+  }
+  65% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes slip {
+  0% {
+    opacity: 1;
+  }
+  58%,
+  100% {
+    opacity: 0;
+    transform: translateY(2px) rotate(4deg) scale(0.9);
+  }
+}
+@keyframes bubbles {
+  0% {
+    opacity: 0;
+  }
+  28% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-7px);
+  }
+}
+@keyframes splash {
+  from {
+    opacity: 1;
+    transform: scale(0.25);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+.convoy-shift {
+  animation: move-mark 400ms ease-out var(--lag, 0ms) both;
+}
+@keyframes move-mark {
+  from {
+    transform: translate(var(--dx), var(--dy));
+  }
+  to {
+    transform: translate(0, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .convoy-shift {
+    animation: none;
+  }
+  .slipping,
+  .bubbles,
+  .splash {
+    display: none;
+  }
+  .sinking .settling {
+    animation: none;
+  }
+  .track-pulse,
+  .cue-arrives {
+    animation: none;
+  }
+}
+
+.public-signal[hidden] {
+  display: none;
+}

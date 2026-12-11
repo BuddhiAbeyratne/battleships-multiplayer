@@ -1,0 +1,253 @@
+import {
+  AlertDialog,
+  AlertDialogBackdrop,
+  AlertDialogClose,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@ui-sdk/react/alert-dialog"
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/react/collapsible"
+import { lazy, useState } from "react"
+import { Button } from "../components/ui/button"
+import type { RoomConnection } from "../hooks/use-room"
+import { ResultForm, ResultScreen } from "../match-result"
+
+import {
+  captainsChosen,
+  crewReady,
+  type Member,
+  type RoomView,
+  type TeamMode,
+  teams,
+} from "../room-types"
+import { CrewRoster } from "./crew-roster"
+import { TeamModePicker } from "./team-mode-picker"
+
+const RoleDeck = lazy(async () => ({ default: (await import("../role-deck")).RoleDeck }))
+
+function walkthroughs(me: Member) {
+  if (me.kind === "spectator") return ["spectator"]
+  const stations =
+    me.station === "weapons" ? ["torpedoes", "missiles"] : me.station ? [me.station] : []
+  return me.captain ? ["captain", ...stations] : stations
+}
+export function RoomLobby({
+  room,
+  me,
+  busy,
+  change,
+  onDeploy,
+}: Pick<RoomConnection, "change" | "busy"> & {
+  room: RoomView
+  me: Member
+  onDeploy: () => void
+}) {
+  const code = room.code
+  const [copied, setCopied] = useState("")
+  const [openingMode, setOpeningMode] = useState<TeamMode | null>(null)
+  async function copyInvite() {
+    const link = new URL(location.href)
+    link.searchParams.set("room", code)
+    try {
+      await navigator.clipboard.writeText(link.href)
+      setCopied("Invite link copied")
+    } catch {
+      setCopied(link.href)
+    }
+  }
+
+  const captainsReady = captainsChosen(room.members)
+  const crewsReady = teams.every((t) => crewReady(room.members, t, room.crewSize))
+  const ownCrew = me.team ? room.members.filter((m) => m.team === me.team) : []
+  return (
+    <section className="lobby">
+      <header className="room-heading">
+        <div>
+          <p>Room code</p>
+          <h1>{room.code}</h1>
+        </div>
+        <Button onClick={copyInvite}>Copy invite link</Button>
+      </header>
+      {copied && (
+        <p role="status" className="notice">
+          {copied}
+        </p>
+      )}
+      {room.result ? (
+        <ResultScreen result={room.result} />
+      ) : (
+        <>
+          <CrewRoster
+            room={room}
+            me={me}
+            busy={busy}
+            onJoin={(team) => change(`/${code}/team`, { team })}
+          />
+          {me.kind === "gm" && !room.open && (
+            <div className="open-teams">
+              <TeamModePicker value={openingMode ?? room.mode} onChange={setOpeningMode} />
+              <Button
+                className="primary"
+                disabled={busy}
+                onClick={() => change("/" + code + "/open", { mode: openingMode ?? room.mode })}
+              >
+                {(openingMode ?? room.mode) === "random" ? "Assign teams" : "Open team selection"}
+              </Button>
+            </div>
+          )}
+          {me.kind === "player" && !room.open && (
+            <p className="notice">Waiting for the game master to open teams.</p>
+          )}
+          {me.team && room.phase === "setup" && !ownCrew.some((m) => m.captain) && (
+            <section className="captain-ballot">
+              <h2>Elect your captain</h2>
+              <p>
+                {Math.floor(room.crewSize / 2) + 1} votes elect the captain. You can change your
+                vote.
+              </p>
+              <div>
+                {ownCrew.map((m) => (
+                  <Button
+                    key={m.id}
+                    disabled={busy}
+                    aria-pressed={me.vote === m.id}
+                    onClick={() => change("/" + code + "/captain", { candidate: m.id })}
+                  >
+                    {m.name} · {ownCrew.filter((v) => v.vote === m.id).length} votes
+                  </Button>
+                ))}
+              </div>
+            </section>
+          )}
+          {me.team &&
+            room.phase === "setup" &&
+            ownCrew.some((m) => m.captain) &&
+            !captainsReady && (
+              <p className="notice">
+                Your crew has a captain. Stations open when the other crew elects theirs.
+              </p>
+            )}
+          {me.team &&
+            room.phase === "setup" &&
+            captainsReady &&
+            (!me.captain || room.crewSize === 3) && (
+              <RoleDeck
+                size={room.crewSize}
+                members={room.members}
+                me={me}
+                busy={busy}
+                claim={(station) => change("/" + code + "/station", { station })}
+              />
+            )}
+          {room.phase === "playing" && room.spyMode && me.kind === "player" && (
+            <Collapsible className="room-help">
+              <CollapsibleTrigger>Reveal my private assignment</CollapsibleTrigger>
+              <CollapsiblePanel>
+                <p>{room.isSpy ? "You are the spy." : "You are loyal to your crew."}</p>
+              </CollapsiblePanel>
+            </Collapsible>
+          )}
+          {room.open && room.phase === "setup" && (
+            <section className="fleet-ready">
+              <h3>
+                Fleet deployment · {room.size} × {room.size}
+              </h3>
+              <p>
+                {teams.map((t) => t + " " + (room.ready[t] ? "ready" : "preparing")).join(" · ")}
+              </p>
+              {me.captain && (
+                <Button className="primary" onClick={onDeploy}>
+                  {room.deployment?.ready ? "Review deployment" : "Deploy fleet"}
+                </Button>
+              )}
+              {me.kind === "gm" && !crewsReady && (
+                <p>Fill both crews, elect both captains, and claim every station to start.</p>
+              )}
+              {me.kind === "gm" && (
+                <Button
+                  className="primary"
+                  disabled={busy || !crewsReady || !room.ready.HMS || !room.ready.KMS}
+                  onClick={() => change("/" + code + "/start", {})}
+                >
+                  Start match
+                </Button>
+              )}
+            </section>
+          )}
+          {room.phase === "playing" && me.kind === "gm" && (
+            <ResultForm busy={busy} publish={(entry) => change("/" + code + "/finish", entry)} />
+          )}
+          {me.kind === "gm" ? (
+            <Collapsible className="room-help">
+              <CollapsibleTrigger>Game master guide</CollapsibleTrigger>
+              <CollapsiblePanel>
+                <ol>
+                  <li>Share the invite and wait for players and spectators to join.</li>
+                  <li>
+                    Open team selection or assign balanced teams. Spectators stay outside the crews.
+                  </li>
+                  <li>
+                    Elect both captains before drafting station cards. A three-player captain also
+                    claims a station. Start once both crews are staffed and their fleets are locked.
+                  </li>
+                  <li>
+                    At match end, record convoy totals and any submarine loss to publish the result.
+                  </li>
+                </ol>
+              </CollapsiblePanel>
+            </Collapsible>
+          ) : (
+            walkthroughs(me).map((role) => (
+              <a
+                key={role}
+                className="tour-link"
+                href={
+                  import.meta.env.BASE_URL +
+                  "docs/board-and-sprite-plan.html" +
+                  "#guide=" +
+                  role +
+                  "&room=" +
+                  code +
+                  "&size=" +
+                  room.size +
+                  "&spy=" +
+                  (room.spyMode ? "on" : "off")
+                }
+              >
+                Open {role} walkthrough
+              </a>
+            ))
+          )}
+        </>
+      )}
+      <footer>
+        {me.kind === "gm" ? (
+          <AlertDialog
+            onOpenChange={(open, details) => {
+              if (!open && details.returnValue === "confirm")
+                void change("/" + code + "/leave", {}, true)
+            }}
+          >
+            <AlertDialogTrigger disabled={busy}>Close room</AlertDialogTrigger>
+            <AlertDialogBackdrop className="confirm-backdrop" />
+            <AlertDialogContent className="confirm-room">
+              <AlertDialogTitle>Close this room for everyone?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Everyone in the room will return to room entry.
+              </AlertDialogDescription>
+              <div>
+                <AlertDialogClose>Cancel</AlertDialogClose>
+                <AlertDialogClose value="confirm">Close room</AlertDialogClose>
+              </div>
+            </AlertDialogContent>
+          </AlertDialog>
+        ) : (
+          <Button disabled={busy} onClick={() => change("/" + code + "/leave", {}, true)}>
+            Leave room
+          </Button>
+        )}
+      </footer>
+    </section>
+  )
+}

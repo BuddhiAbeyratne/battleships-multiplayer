@@ -1,8 +1,10 @@
 import { Link } from "@tanstack/react-router"
-import { useEffect, useState } from "react"
+import { Radio, RadioGroup } from "@ui-sdk/react/radio"
+import { useState } from "react"
 import icon from "../assets/icon.svg"
 import { Button } from "./components/ui/button"
 import { useStoredValue, writeDeviceValue } from "./device-storage"
+import { useDocumentTitle } from "./hooks/use-document-title"
 import { TestingPanel } from "./testing-panel"
 
 type PlayMode = "local" | "remote"
@@ -16,13 +18,7 @@ export function GameMaster() {
   const [saveMessage, setSaveMessage] = useState("")
   const [testMessage, setTestMessage] = useState("")
 
-  useEffect(() => {
-    const previous = document.title
-    document.title = "Game Master · BattleShips"
-    return () => {
-      document.title = previous
-    }
-  }, [])
+  useDocumentTitle("Game Master · BattleShips")
 
   function selectMode(next: PlayMode) {
     setTestMessage("")
@@ -58,30 +54,33 @@ export function GameMaster() {
       <h1 className="text-4xl font-semibold tracking-tight">Game master</h1>
       <TestingPanel />
       <fieldset className="mt-8">
-        <legend className="mb-3 font-semibold">Where are the crews playing?</legend>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <legend id="play-mode-label" className="mb-3 font-semibold">
+          Where are the crews playing?
+        </legend>
+        <RadioGroup<PlayMode>
+          aria-labelledby="play-mode-label"
+          className="grid gap-3 sm:grid-cols-2"
+          value={mode}
+          onValueChange={(next) => {
+            if (next) selectMode(next)
+          }}
+        >
           {(["local", "remote"] as const).map((option) => (
-            <label
+            <Radio
               key={option}
-              className="flex cursor-pointer items-center gap-3 rounded-lg border border-border bg-card p-4 has-checked:border-primary has-checked:bg-secondary"
+              value={option}
+              className="text-left flex cursor-pointer items-center gap-3 rounded-lg border border-border bg-card p-4 aria-checked:border-primary aria-checked:bg-secondary"
             >
-              <input
-                type="radio"
-                name="play-mode"
-                value={option}
-                checked={mode === option}
-                onChange={() => selectMode(option)}
-                className="accent-primary"
-              />
+              <span className="radio-dot" aria-hidden="true" />
               <span>
                 <strong className="block">{option === "local" ? "Local" : "Remote"}</strong>
                 <span className="text-sm">
                   {option === "local" ? "Around one table" : "In separate locations"}
                 </span>
               </span>
-            </label>
+            </Radio>
           ))}
-        </div>
+        </RadioGroup>
         <p role="status" className="mt-2 text-sm">
           {saveMessage}
         </p>
