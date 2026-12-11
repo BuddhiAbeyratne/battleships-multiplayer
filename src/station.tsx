@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router"
 import icon from "../assets/icon.svg"
+import { FullscreenButton } from "./components/fullscreen-button"
 import { SignalLamp } from "./components/signal-lamp"
 import { Button } from "./components/ui/button"
 import { useDocumentTitle } from "./hooks/use-document-title"
@@ -32,6 +33,7 @@ function TeamStation({ session, team }: { session: string; team: Team }) {
       <header className="mb-10 flex items-center gap-3 border-b border-border pb-5">
         <img src={icon} alt="" width="32" height="32" />
         <span className="font-semibold">BattleShips</span>
+        <FullscreenButton />
       </header>
       <h1 className="text-4xl font-semibold tracking-tight">{title}</h1>
       <p className="mt-3 text-muted-foreground">Watch this signal in the Test devices tab.</p>

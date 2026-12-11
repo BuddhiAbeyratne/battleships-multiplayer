@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from "react"
 import boat from "../assets/sprites/submarine.png"
+import { FullscreenButton } from "./components/fullscreen-button"
 import { useRoom } from "./hooks/use-room"
 import { RoomEntry } from "./room/room-entry"
 import "./rooms.css"
@@ -20,6 +21,7 @@ export function Rooms() {
       <header className="mast">
         <img src={boat} alt="" />
         <span>BattleShips</span>
+        <FullscreenButton />
       </header>
       <Suspense fallback={<p role="status">Loading room…</p>}>
         {!room || !me ? (

@@ -6,6 +6,7 @@ import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/react
 import { SegmentedControl, SegmentedControlItem } from "@ui-sdk/react/segmented-control"
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react"
 import { createRoot } from "react-dom/client"
+import { FullscreenButton } from "../components/fullscreen-button"
 import { ChoiceSelect } from "../components/ui/choice-select"
 import { CaptainControls } from "./captain-controls"
 import { PilotControls, SonarControls, WeaponControls } from "./crew-controls"
@@ -226,6 +227,7 @@ function Walkthrough() {
             ) : (
               <Settings />
             )}
+            <FullscreenButton />
           </header>
           {step !== null && <RoleGuide role={role} step={step} go={go} close={closeGuide} />}
           {role === "spectator" ? (
