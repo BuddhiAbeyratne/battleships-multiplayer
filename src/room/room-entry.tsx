@@ -14,7 +14,7 @@ import { invitedRoom, type RoomConnection, rememberName, savedName } from "../ho
 import type { CrewSize, TeamMode } from "../room-types"
 import { TeamModePicker } from "./team-mode-picker"
 
-export function RoomEntry({ code, busy, setError, change }: RoomConnection) {
+export function RoomEntry({ code, busy, error, setError, change }: RoomConnection) {
   const [entry, setEntry] = useState("join")
   const creating = entry === "create"
   const [name, setName] = useState(savedName)
@@ -45,7 +45,7 @@ export function RoomEntry({ code, busy, setError, change }: RoomConnection) {
       </div>
       <section className="entry-form">
         <Tabs
-          className="flex-col gap-4"
+          className="entry-tabs flex-col gap-4"
           value={entry}
           onValueChange={(next) => {
             if (next) {
@@ -58,9 +58,9 @@ export function RoomEntry({ code, busy, setError, change }: RoomConnection) {
             <TabsTrigger value="join">Join room</TabsTrigger>
             <TabsTrigger value="create">Create room</TabsTrigger>
           </TabsList>
-          <TabsContent key={entry} value={entry}>
+          <TabsContent className="entry-panel" key={entry} value={entry}>
             <h1>{creating ? "Create a room" : "Join a room"}</h1>
-            <form onSubmit={enter} aria-busy={busy}>
+            <form id="room-entry-form" onSubmit={enter} aria-busy={busy}>
               <div className="grid gap-1.5">
                 <Label htmlFor="entry-name">Your name</Label>
                 <Input
@@ -146,21 +146,27 @@ export function RoomEntry({ code, busy, setError, change }: RoomConnection) {
                   </fieldset>
                 </>
               )}
-              <Button
-                type="submit"
-                className="min-h-10"
-                disabled={busy || Boolean(code)}
-                focusableWhenDisabled
-              >
-                {code ? "Rejoining room…" : creating ? "Create as game master" : "Join room"}
-              </Button>
+              <p className="iphone-launch-tip">
+                To play without Safari’s toolbar, use Share → Add to Home Screen, enable Open as Web
+                App if shown, then join from the Home Screen icon.
+              </p>
             </form>
+            {error && (
+              <p className="notice" role="alert">
+                {error}
+              </p>
+            )}
+            <Button
+              type="submit"
+              form="room-entry-form"
+              className="min-h-10"
+              disabled={busy || Boolean(code)}
+              focusableWhenDisabled
+            >
+              {code ? "Rejoining room…" : creating ? "Create as game master" : "Join room"}
+            </Button>
           </TabsContent>
         </Tabs>
-        <p className="iphone-launch-tip">
-          To play without Safari’s toolbar, use Share → Add to Home Screen, enable Open as Web App
-          if shown, then join from the Home Screen icon.
-        </p>
       </section>
     </div>
   )

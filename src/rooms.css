@@ -1,5 +1,8 @@
 /* biome-ignore-all lint/style/noDescendingSpecificity: Entry, lobby, and deployment selectors style distinct component trees. Preserve their cascade. */
 .room-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: var(--page-height);
   max-width: 900px;
   margin: auto;
   padding: clamp(12px, 3vw, 34px);
@@ -17,7 +20,12 @@
   width: 48px;
   image-rendering: pixelated;
 }
+.room-shell:has(.entry) {
+  height: var(--page-height);
+}
 .entry {
+  flex: 1;
+  min-height: 16rem;
   display: grid;
   grid-template-columns: 0.8fr 1.2fr;
   background: var(--color-card);
@@ -93,8 +101,35 @@
   font-size: 16px;
   font-weight: 650;
 }
+.entry-form,
+.entry-tabs,
+.entry-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.entry-form {
+  overflow: hidden;
+}
+.entry-tabs {
+  flex: 1;
+}
+.entry-tabs > [role="tablist"],
+.entry-panel > button {
+  flex-shrink: 0;
+}
+.entry-panel > button {
+  margin-top: 12px;
+}
 .entry-form form {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 4px;
+  margin-inline: -4px;
   display: grid;
+  align-content: start;
   gap: 14px;
   margin-top: 16px;
 }
@@ -105,9 +140,21 @@
   font-weight: 500;
 }
 .lobby {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
   background: var(--color-card);
   border: 1px solid var(--color-border);
   border-radius: 12px;
+}
+@media (orientation: landscape) {
+  .lobby {
+    min-height: 0;
+    overflow: auto;
+  }
+  .lobby > * {
+    flex-shrink: 0;
+  }
 }
 .room-heading,
 .roster-title,
@@ -186,7 +233,8 @@
   flex-wrap: wrap;
 }
 .lobby footer {
-  margin-top: 18px;
+  margin-top: auto;
+  padding-top: 18px;
 }
 .notice {
   padding: 8px 0;
@@ -226,16 +274,26 @@
   .entry-form {
     padding: 10px 16px;
   }
+  .entry-tabs {
+    gap: 6px;
+  }
+  .entry-form h1 {
+    font-size: 26px;
+  }
+  .entry-panel > button {
+    margin-top: 6px;
+  }
   .entry-form form {
-    grid-template-columns: 1fr 1fr;
+    margin-top: 4px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: end;
     gap: 7px 12px;
   }
-  .entry-form form > [type="submit"] {
+  .iphone-launch-tip {
     grid-column: 1 / -1;
   }
   .fleet-art {
-    min-height: 210px;
+    min-height: 0;
   }
 }
 .iphone-launch-tip {

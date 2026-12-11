@@ -48,7 +48,7 @@ export function Rooms() {
           />
         )}
       </Suspense>
-      {error && (
+      {me && error && (
         <p className="notice" role="alert">
           {error}
         </p>

@@ -31,6 +31,25 @@ p {
   overflow: hidden;
   color-scheme: dark;
 }
+@media (orientation: landscape) {
+  body:has(> .public-board) {
+    margin: 0;
+  }
+  body > .public-board {
+    height: 100dvh;
+    overflow: auto;
+  }
+  .public-board {
+    display: flex;
+    flex-direction: column;
+  }
+  .public-board > * {
+    flex-shrink: 0;
+  }
+  .twin-charts {
+    flex-grow: 1;
+  }
+}
 .public-line,
 .bridge-head,
 .public-signal,
