@@ -6,6 +6,10 @@
   --color-background: #0d1e24;
   --color-foreground: #e3eee9;
   --color-card: #182f35;
+  --color-popover: var(--color-card);
+  --color-popover-foreground: var(--color-foreground);
+  --color-accent: var(--color-secondary);
+  --color-accent-foreground: var(--color-secondary-foreground);
   --color-primary: #b5e3bf;
   --color-primary-foreground: #132b28;
   --color-muted: #213b41;
@@ -22,16 +26,4 @@
   background: var(--color-background);
   color: var(--color-foreground);
   font-family: system-ui, sans-serif;
-}
-
-.radio-dot {
-  width: 1em;
-  height: 1em;
-  flex: none;
-  border: 1px solid currentColor;
-  border-radius: 50%;
-}
-[aria-checked="true"] > .radio-dot {
-  background: var(--color-primary);
-  box-shadow: inset 0 0 0 3px var(--color-card);
 }

@@ -98,7 +98,7 @@ export function StationConsole({ station, pingerReading }) {
       <div className="status">
         <span>{chart.legend}</span>
         <span>
-          <span className="choice-hidden-label">{chart.label} </span>
+          <span className="sr-only">{chart.label} </span>
           {chart.value}
         </span>
       </div>

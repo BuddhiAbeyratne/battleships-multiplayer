@@ -1,12 +1,13 @@
-import { Button } from "@ui-sdk/react/button"
-import { Toggle } from "@ui-sdk/react/toggle"
+import { Button as CellButton } from "@ui-sdk/react/button"
 import { useState } from "react"
 import liner from "../assets/sprites/cargo-liner.png"
 import escort from "../assets/sprites/escort.png"
 import freighter from "../assets/sprites/freighter.png"
 import submarine from "../assets/sprites/submarine.png"
 import tanker from "../assets/sprites/tanker.png"
+import { Button } from "./components/ui/button"
 import { ChoiceSelect } from "./components/ui/choice-select"
+import { Toggle } from "./components/ui/toggle"
 import type { BoardSize, Deployment, Hull, Pose } from "./fleet"
 import { fleets, legalLayout, lengths, squares } from "./fleet"
 import type { Team } from "./room-types"
@@ -65,7 +66,9 @@ export function DeploymentScreen({
           <p>{team} · Captain only</p>
           <h1>Deploy fleet</h1>
         </div>
-        <Button onClick={back}>Back to room</Button>
+        <Button variant="outline" onClick={back}>
+          Back to room
+        </Button>
       </header>
       <div className="placement">
         <fieldset
@@ -79,7 +82,7 @@ export function DeploymentScreen({
             )
             const name = coordinate(x, y)
             return (
-              <Button
+              <CellButton
                 key={name}
                 disabled={fixed}
                 data-selected={here === index}
@@ -88,7 +91,7 @@ export function DeploymentScreen({
                 onClick={() => place(x, y)}
               >
                 {(x === 0 || y === 0) && <small>{name}</small>}
-              </Button>
+              </CellButton>
             )
           })}
           <svg viewBox={"0 0 " + size * 16 + " " + size * 16} aria-hidden="true">
@@ -134,6 +137,7 @@ export function DeploymentScreen({
           {!deployment.ready && (
             <>
               <Toggle
+                variant="outline"
                 disabled={busy}
                 pressed={rotate}
                 onPressedChange={(next) => {
@@ -149,7 +153,7 @@ export function DeploymentScreen({
             </>
           )}
           <Button
-            className="primary"
+            className="min-h-10"
             disabled={busy}
             onClick={() => {
               setRotate(false)

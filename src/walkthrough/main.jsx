@@ -1,5 +1,7 @@
-import { Button } from "@ui-sdk/react/button"
-import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox"
+import { Button } from "../components/ui/button"
+import { Checkbox } from "../components/ui/checkbox"
+import { Label } from "../components/ui/label"
+import "../styles.css"
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/react/collapsible"
 import { SegmentedControl, SegmentedControlItem } from "@ui-sdk/react/segmented-control"
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react"
@@ -30,7 +32,11 @@ if (initialRole !== "spectator") game.chooseStation(initialRole)
 function Settings() {
   return (
     <Collapsible className="settings">
-      <CollapsibleTrigger className="settings-trigger">Match</CollapsibleTrigger>
+      <CollapsibleTrigger
+        render={<Button variant="outline" className="max-[600px]:px-1.5 max-[600px]:text-xs" />}
+      >
+        Match
+      </CollapsibleTrigger>
       <CollapsiblePanel className="settings-panel">
         <ChoiceSelect
           label="Board"
@@ -41,13 +47,15 @@ function Settings() {
             { label: "10 × 10", value: 10 },
           ]}
         />
-        <Checkbox
-          checked={game.spyMode}
-          disabled={game.round > 1 || roomSpyMode}
-          onCheckedChange={game.setSpyMode}
-        >
-          <CheckboxIndicator>✓ </CheckboxIndicator>Spy mode
-        </Checkbox>
+        <Label htmlFor="walkthrough-spy" className="min-h-8 cursor-pointer">
+          <Checkbox
+            id="walkthrough-spy"
+            checked={game.spyMode}
+            disabled={game.round > 1 || roomSpyMode}
+            onCheckedChange={game.setSpyMode}
+          />{" "}
+          Spy mode
+        </Label>
       </CollapsiblePanel>
     </Collapsible>
   )
@@ -202,6 +210,7 @@ function Walkthrough() {
               </SegmentedControl>
             )}
             <Button
+              variant="outline"
               ref={trigger}
               id="guide-open"
               aria-expanded={step !== null}
@@ -211,7 +220,7 @@ function Walkthrough() {
               Role guide
             </Button>
             {role === "spectator" ? (
-              <Button id="open-display" onClick={display.open}>
+              <Button variant="outline" id="open-display" onClick={display.open}>
                 Pop out ↗
               </Button>
             ) : (

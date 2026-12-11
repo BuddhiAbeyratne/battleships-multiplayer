@@ -1,6 +1,3 @@
-import { Input } from "@ui-sdk/react/input"
-import { Radio, RadioGroup } from "@ui-sdk/react/radio"
-import { SegmentedControl, SegmentedControlItem } from "@ui-sdk/react/segmented-control"
 import type { FormEvent } from "react"
 import { useState } from "react"
 import petrel from "../../assets/sprites/hms-pennant.png"
@@ -8,6 +5,10 @@ import grebe from "../../assets/sprites/kms-pennant.png"
 import boat from "../../assets/sprites/submarine.png"
 import { Button } from "../components/ui/button"
 import { ChoiceSelect } from "../components/ui/choice-select"
+import { Input } from "../components/ui/input"
+import { Label } from "../components/ui/label"
+import { RadioGroup, RadioGroupItem } from "../components/ui/radio-group"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs"
 import type { BoardSize } from "../fleet"
 import { invitedRoom, type RoomConnection, rememberName, savedName } from "../hooks/use-room"
 import type { CrewSize, TeamMode } from "../room-types"
@@ -43,9 +44,8 @@ export function RoomEntry({ code, busy, setError, change }: RoomConnection) {
         <img className="entry-boat" src={boat} alt="" />
       </div>
       <section className="entry-form">
-        <SegmentedControl
-          className="entry-tabs"
-          aria-label="Room entry"
+        <Tabs
+          className="flex-col gap-4"
           value={entry}
           onValueChange={(next) => {
             if (next) {
@@ -54,105 +54,109 @@ export function RoomEntry({ code, busy, setError, change }: RoomConnection) {
             }
           }}
         >
-          <SegmentedControlItem value="join">Join room</SegmentedControlItem>
-          <SegmentedControlItem value="create">Create room</SegmentedControlItem>
-        </SegmentedControl>
-        <h1>{creating ? "Create a room" : "Join a room"}</h1>
-        <form onSubmit={enter} aria-busy={busy}>
-          <label htmlFor={"entry-name"}>
-            Your name
-            <Input
-              id={"entry-name"}
-              autoComplete="nickname"
-              required
-              maxLength={32}
-              value={name}
-              onValueChange={setName}
-            />
-          </label>
-          {creating ? (
-            <>
-              <ChoiceSelect<CrewSize>
-                label="Players per crew"
-                value={crewSize}
-                onChange={(count) => {
-                  setCrewSize(count)
-                  if (count === 3) setSpyMode(false)
-                }}
-                options={([3, 4, 5] as const).map((value) => ({
-                  value,
-                  label: value + " players",
-                }))}
-              />
-              <ChoiceSelect
-                label="Spy mode"
-                value={spyMode ? "on" : "off"}
-                disabled={crewSize === 3}
-                onChange={(v) => setSpyMode(v === "on")}
-                options={[
-                  { value: "off", label: crewSize === 3 ? "Off · three-player crew" : "Off" },
-                  { value: "on", label: "On · one spy per crew" },
-                ]}
-              />
-              <TeamModePicker value={mode} onChange={setMode} />
-              <ChoiceSelect<BoardSize>
-                label="Board size"
-                value={size}
-                onChange={setSize}
-                options={[
-                  { value: 6, label: "6 × 6" },
-                  { value: 10, label: "10 × 10" },
-                ]}
-              />
-            </>
-          ) : (
-            <>
-              <label htmlFor={"entry-code"}>
-                Room code
+          <TabsList className="h-10" aria-label="Room entry">
+            <TabsTrigger value="join">Join room</TabsTrigger>
+            <TabsTrigger value="create">Create room</TabsTrigger>
+          </TabsList>
+          <TabsContent key={entry} value={entry}>
+            <h1>{creating ? "Create a room" : "Join a room"}</h1>
+            <form onSubmit={enter} aria-busy={busy}>
+              <div className="grid gap-1.5">
+                <Label htmlFor="entry-name">Your name</Label>
                 <Input
-                  id={"entry-code"}
+                  id={"entry-name"}
+                  autoComplete="nickname"
                   required
-                  minLength={6}
-                  maxLength={6}
-                  pattern="[A-Z2-9]{6}"
-                  autoCapitalize="characters"
-                  autoComplete="off"
-                  value={inputCode}
-                  onValueChange={(text) => setInputCode(text.toUpperCase().trim())}
+                  maxLength={32}
+                  value={name}
+                  onValueChange={setName}
                 />
-              </label>
-              <fieldset>
-                <legend id="join-kind">Join as</legend>
-                <RadioGroup<"player" | "spectator">
-                  className="switch"
-                  aria-labelledby="join-kind"
-                  name="join-kind"
-                  value={kind}
-                  onValueChange={(next) => {
-                    if (next) setKind(next)
-                  }}
-                >
-                  <Radio value="player">
-                    <span className="radio-dot" />
-                    Player
-                  </Radio>
-                  <Radio value="spectator">
-                    <span className="radio-dot" />
-                    Spectator
-                  </Radio>
-                </RadioGroup>
-              </fieldset>
-            </>
-          )}
-          <Button
-            type="submit"
-            className="primary"
-            disabled={busy || Boolean(code)}
-            focusableWhenDisabled
-          >
-            {code ? "Rejoining room…" : creating ? "Create as game master" : "Join room"}
-          </Button>
-        </form>
+              </div>
+              {creating ? (
+                <>
+                  <ChoiceSelect<CrewSize>
+                    label="Players per crew"
+                    value={crewSize}
+                    onChange={(count) => {
+                      setCrewSize(count)
+                      if (count === 3) setSpyMode(false)
+                    }}
+                    options={([3, 4, 5] as const).map((value) => ({
+                      value,
+                      label: value + " players",
+                    }))}
+                  />
+                  <ChoiceSelect
+                    label="Spy mode"
+                    value={spyMode ? "on" : "off"}
+                    disabled={crewSize === 3}
+                    onChange={(v) => setSpyMode(v === "on")}
+                    options={[
+                      { value: "off", label: crewSize === 3 ? "Off · three-player crew" : "Off" },
+                      { value: "on", label: "On · one spy per crew" },
+                    ]}
+                  />
+                  <TeamModePicker value={mode} onChange={setMode} />
+                  <ChoiceSelect<BoardSize>
+                    label="Board size"
+                    value={size}
+                    onChange={setSize}
+                    options={[
+                      { value: 6, label: "6 × 6" },
+                      { value: 10, label: "10 × 10" },
+                    ]}
+                  />
+                </>
+              ) : (
+                <>
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="entry-code">Room code</Label>
+                    <Input
+                      id={"entry-code"}
+                      required
+                      minLength={6}
+                      maxLength={6}
+                      pattern="[A-Z2-9]{6}"
+                      autoCapitalize="characters"
+                      autoComplete="off"
+                      value={inputCode}
+                      onValueChange={(text) => setInputCode(text.toUpperCase().trim())}
+                    />
+                  </div>
+                  <fieldset>
+                    <legend id="join-kind">Join as</legend>
+                    <RadioGroup<"player" | "spectator">
+                      className="flex gap-5"
+                      aria-labelledby="join-kind"
+                      name="join-kind"
+                      value={kind}
+                      onValueChange={(next) => {
+                        if (next) setKind(next)
+                      }}
+                    >
+                      <Label htmlFor="join-player" className="min-h-10 cursor-pointer">
+                        <RadioGroupItem id="join-player" value="player" />
+                        Player
+                      </Label>
+                      <Label htmlFor="join-spectator" className="min-h-10 cursor-pointer">
+                        <RadioGroupItem id="join-spectator" value="spectator" />
+                        Spectator
+                      </Label>
+                    </RadioGroup>
+                  </fieldset>
+                </>
+              )}
+              <Button
+                type="submit"
+                className="min-h-10"
+                disabled={busy || Boolean(code)}
+                focusableWhenDisabled
+              >
+                {code ? "Rejoining room…" : creating ? "Create as game master" : "Join room"}
+              </Button>
+            </form>
+          </TabsContent>
+        </Tabs>
       </section>
     </div>
   )

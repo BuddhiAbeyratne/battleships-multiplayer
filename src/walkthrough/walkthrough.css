@@ -5,19 +5,14 @@ body {
   margin: 0;
   font: 14px / 1.4 var(--font-sans, system-ui, sans-serif);
 }
-button,
-select,
-summary {
-  font: inherit;
-  cursor: pointer;
-}
-button:focus-visible,
+
+button[role="radio"]:focus-visible,
 summary:focus-visible,
 select:focus-visible {
   outline: 2px solid #7bb89f;
   outline-offset: 2px;
 }
-button:disabled,
+button[role="radio"]:disabled,
 button[aria-disabled="true"],
 select:disabled {
   opacity: 0.58;
@@ -43,9 +38,7 @@ footer,
   gap: 2px;
   flex-wrap: wrap;
 }
-.stations button,
-.settings-trigger,
-#open-display {
+.stations button {
   border: 0;
   background: transparent;
   color: inherit;
@@ -61,10 +54,6 @@ footer,
 .settings {
   position: relative;
 }
-.settings-trigger {
-  font-weight: 450;
-  white-space: nowrap;
-}
 .settings-panel {
   position: absolute;
   right: 0;
@@ -77,7 +66,7 @@ footer,
   border-radius: 6px;
 }
 .settings label {
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 6px;
 }
 .layout {
@@ -161,11 +150,15 @@ aside {
   scrollbar-width: thin;
   scrollbar-color: #506a68 transparent;
 }
-aside button,
-aside select,
+aside :is([data-slot="button"], [data-slot="toggle"]) {
+  max-width: 100%;
+  height: auto;
+  min-height: 2rem;
+  white-space: normal;
+}
+aside button[role="radio"],
 .depth-strip button,
-#resolve,
-#hearing button {
+#hearing button[role="radio"] {
   background: #203c42;
   color: #e3efea;
   border: 1px solid #496467;
@@ -175,14 +168,12 @@ aside select,
   font-size: 12px;
   line-height: 1.2;
 }
-aside button:hover:enabled,
+aside button[role="radio"]:hover:enabled,
 .depth-strip button:hover:enabled {
   border-color: #a9cbbb;
 }
 aside :is([aria-pressed="true"], [aria-checked="true"]),
-.depth-strip [aria-pressed="true"],
-#resolve,
-#fire:enabled {
+.depth-strip [aria-pressed="true"] {
   color: #132b28;
   background: #b5e3bf;
   border-color: #b5e3bf;
@@ -433,8 +424,7 @@ footer {
   min-height: 40px;
 }
 @media (max-width: 600px) {
-  .stations button,
-  .settings-trigger {
+  .stations button {
     padding: 6px;
     font-size: 11px;
   }
@@ -506,8 +496,6 @@ footer {
   gap: 4px;
   flex-shrink: 0;
 }
-.guide-actions button,
-#guide-open,
 #room-return {
   border: 0;
   border-radius: 4px;
@@ -516,10 +504,7 @@ footer {
   background: transparent;
   color: inherit;
 }
-#guide-next {
-  background: #264e46;
-  color: #f5fae9;
-}
+
 .guide-target {
   outline: 2px solid #edc878;
   outline-offset: -2px;
@@ -546,14 +531,7 @@ footer {
   display: grid;
   gap: 8px;
 }
-.settings button,
-.settings-panel [role="checkbox"] {
-  background: #203c42;
-  color: inherit;
-  border: 1px solid #496467;
-  border-radius: 4px;
-  padding: 5px 8px;
-}
+
 #hearing [aria-checked="true"],
 .depth-strip [aria-checked="true"] {
   background: #b5e3bf;
