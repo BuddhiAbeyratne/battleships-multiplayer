@@ -1,18 +1,13 @@
 import { Button as CellButton } from "@ui-sdk/react/button"
 import { useState } from "react"
-import liner from "../assets/sprites/cargo-liner.png"
-import escort from "../assets/sprites/escort.png"
-import freighter from "../assets/sprites/freighter.png"
-import submarine from "../assets/sprites/submarine.png"
-import tanker from "../assets/sprites/tanker.png"
 import { Button } from "./components/ui/button"
 import { ChoiceSelect } from "./components/ui/choice-select"
 import { Toggle } from "./components/ui/toggle"
 import type { BoardSize, Deployment, Hull, Pose } from "./fleet"
 import { fleets, legalLayout, lengths, squares } from "./fleet"
 import type { Team } from "./room-types"
+import { shipSprites } from "./ship-sprites"
 
-const sprites: Record<Hull, string> = { submarine, freighter, tanker, escort, "cargo-liner": liner }
 const titles: Record<Hull, string> = {
   submarine: "Submarine",
   freighter: "Freighter",
@@ -99,7 +94,7 @@ export function DeploymentScreen({
               <image
                 // biome-ignore lint/suspicious/noArrayIndexKey: Each slot identifies the same hull throughout deployment.
                 key={i}
-                href={sprites[types[i]]}
+                href={shipSprites[types[i]]}
                 width={lengths[types[i]] * 16}
                 height="16"
                 transform={

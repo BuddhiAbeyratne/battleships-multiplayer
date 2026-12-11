@@ -524,7 +524,7 @@ export function roomView(room: Room, key: string): RoomView {
     phase: room.phase,
     result: room.result,
     ...(room.phase === "finished" && room.battle
-      ? { finalCharts: battleCharts(room, room.battle) }
+      ? { finalCharts: battleCharts(room, room.battle, self.kind) }
       : {}),
     playMode: room.playMode ?? "local",
     executions,
