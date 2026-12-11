@@ -131,7 +131,8 @@ export function useRadioAudio(
   const [buffers] = useState<Buffers>(() => new Map())
   const { muted, voice, effects, music } = useAudioPreferences()
   const [running, setRunning] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const [voiceFailed, setVoiceFailed] = useState(false)
+  const [effectsFailed, setEffectsFailed] = useState(false)
   const [musicFailed, setMusicFailed] = useState(false)
   useEffect(() => {
     if (!audible) return
@@ -144,8 +145,14 @@ export function useRadioAudio(
     }
   }, [audible])
   const enabled = audible && !muted.on && running
-  useRadioChannel(buffers, timeline, enabled && voice.on && !failed, true, setFailed)
-  useRadioChannel(buffers, timeline, enabled && effects.on && !failed, false, setFailed)
+  useRadioChannel(buffers, timeline, enabled && voice.on && !voiceFailed, true, setVoiceFailed)
+  useRadioChannel(
+    buffers,
+    timeline,
+    enabled && effects.on && !effectsFailed,
+    false,
+    setEffectsFailed,
+  )
   useMarch(buffers, enabled && music.on && playing && !musicFailed, setMusicFailed)
   const warmVoices = audible && !muted.on && voice.on
   const warmEffects = audible && !muted.on && effects.on
@@ -170,7 +177,10 @@ export function useRadioAudio(
       cancelled = true
     }
   }, [warmVoices, warmEffects, buffers, preload])
-  const retry = (failed && (voice.on || effects.on)) || (playing && music.on && musicFailed)
+  const retry =
+    (voice.on && voiceFailed) ||
+    (effects.on && effectsFailed) ||
+    (playing && music.on && musicFailed)
   async function toggle() {
     if (enabled && !retry) {
       muted.set(true)
@@ -179,11 +189,14 @@ export function useRadioAudio(
     try {
       await start()
       setRunning(getContext().state === "running")
-      setFailed(false)
+      setVoiceFailed(false)
+      setEffectsFailed(false)
       setMusicFailed(false)
       muted.set(false)
     } catch {
-      setFailed(true)
+      setVoiceFailed(true)
+      setEffectsFailed(true)
+      setMusicFailed(true)
     }
   }
   return {
