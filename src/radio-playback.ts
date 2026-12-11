@@ -1,0 +1,134 @@
+import {
+  type CommsAction,
+  castCrew,
+  clipName,
+  exchanges,
+  type Phrase,
+  phrases,
+  type Voice,
+} from "./comms.ts"
+import durations from "./comms-durations.json" with { type: "json" }
+import type { Execution, Member, PlayMode } from "./room-types.ts"
+
+export function hearsComms(mode: PlayMode, kind: Member["kind"]) {
+  return mode === "remote" || kind === "gm"
+}
+export function lobbyAudioFiles(code: string, members: Member[]) {
+  const files = new Set(["tube-load.wav", "torpedo-fire.wav", "wrench.wav"])
+  for (const team of ["HMS", "KMS"] as const) {
+    if (!members.some((m) => m.team === team && m.captain)) continue
+    const cast = castCrew(code, members, team)
+    const opening = team === "HMS" ? 1 : 2
+    for (const phrase of [
+      "tubesReady",
+      "missileReady",
+      "sonarReady",
+      "helmReady",
+      "convoyReady",
+    ] as const) {
+      files.add("comms/" + clipName(phrase, opening, cast.captain))
+    }
+    for (const voice of Object.values(cast))
+      files.add("comms/" + clipName("aye", (opening + 1) % 3, voice))
+    for (const phrase of [
+      "loadTorpedoes",
+      "loadMissile",
+      "loadPinger",
+      "moveSub",
+      "moveConvoy",
+      "dive",
+    ] as const) {
+      files.add("comms/" + clipName(phrase, (opening + 2) % 3, cast.captain))
+    }
+  }
+  return [...files]
+}
+
+export interface RadioBeat {
+  start: number
+  speaker: string
+  text: string
+  audio?: string
+  audioEnd?: number
+  action?: CommsAction
+  order?: number
+  execute?: boolean
+}
+export function playbackTimeline(executions: Execution[]) {
+  let end = 0
+  return executions.map((execution) => {
+    const start = Math.max(end, execution.at + 350)
+    end = start
+    const beats: RadioBeat[] = []
+    let equipmentEnd = start
+    function add(beat: Omit<RadioBeat, "start">, duration: number) {
+      beats.push({ ...beat, start: end })
+      end += duration
+    }
+    for (const [order, action] of execution.actions.entries()) {
+      const firing = action === "torpedoOne" || action === "torpedoTwo"
+      const [ready, station] = exchanges[action]
+      const { cast } = execution
+      const stationVoice =
+        station === "Sonar"
+          ? cast.sonar
+          : station === "Weapons"
+            ? action === "missile" || action === "loadMissile"
+              ? cast.missiles
+              : cast.torpedoes
+            : cast.pilot
+      function line(phrase: Phrase, voice: Voice, speaker: string, part: number) {
+        const variant = (execution.turn + order * 2 + part + (execution.team === "HMS" ? 0 : 1)) % 3
+        const clip = clipName(phrase, variant, voice)
+        add(
+          {
+            speaker,
+            text: phrases[phrase][variant],
+            audio: "comms/" + clip,
+            action,
+            order,
+            execute: part === 2,
+          },
+          durations[clip as keyof typeof durations] + (firing && part === 2 ? 0 : 115),
+        )
+      }
+      line(ready, cast.captain, "Captain", 0)
+      line("aye", stationVoice, station, 1)
+      line(action, cast.captain, "Captain", 2)
+      if (firing || action.startsWith("load")) {
+        // Let the equipment tail run under the next call without delaying the crew's speech.
+        equipmentEnd = end + (firing ? 820 : 1400)
+        add(
+          {
+            speaker: "Equipment",
+            text: firing
+              ? action === "torpedoOne"
+                ? "Tube one away."
+                : "Tube two away."
+              : "Tube latch engaged.",
+            audio: firing ? "torpedo-fire.wav" : "tube-load.wav",
+            audioEnd: equipmentEnd,
+            action,
+            order,
+            execute: true,
+          },
+          firing ? 115 : 1030,
+        )
+      }
+    }
+    // Use the watch log's hold time for the last effect so queued crews stay on cadence.
+    const remainingTail = Math.max(0, equipmentEnd - end)
+    end += remainingTail
+    if (execution.clanks)
+      add({ speaker: "Hydrophone", text: "Metallic clank.", audio: "wrench.wav" }, 1310)
+    add({ speaker: "Watch log", text: execution.summary }, Math.max(0, 1300 - remainingTail))
+    return {
+      turn: execution.turn,
+      team: execution.team,
+      start,
+      end,
+      beats,
+      actions: execution.actions,
+    }
+  })
+}

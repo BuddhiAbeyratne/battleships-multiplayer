@@ -9,6 +9,7 @@ import { Input } from "../components/ui/input"
 import { Label } from "../components/ui/label"
 import { RadioGroup, RadioGroupItem } from "../components/ui/radio-group"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs"
+import { playModeKey, useStoredValue } from "../device-storage"
 import type { BoardSize } from "../fleet"
 import { invitedRoom, type RoomConnection, rememberName, savedName } from "../hooks/use-room"
 import type { CrewSize, TeamMode } from "../room-types"
@@ -17,6 +18,7 @@ import { TeamModePicker } from "./team-mode-picker"
 export function RoomEntry({ code, busy, error, setError, change }: RoomConnection) {
   const [entry, setEntry] = useState("join")
   const creating = entry === "create"
+  const playMode = useStoredValue(playModeKey) === "remote" ? "remote" : "local"
   const [name, setName] = useState(savedName)
   const [inputCode, setInputCode] = useState(invitedRoom)
   const [kind, setKind] = useState<"player" | "spectator">("player")
@@ -30,7 +32,7 @@ export function RoomEntry({ code, busy, error, setError, change }: RoomConnectio
     event.preventDefault()
     if (busy || code) return
     rememberName(name)
-    if (creating) void change("", { name, mode, size, crewSize, spyMode })
+    if (creating) void change("", { name, mode, size, crewSize, spyMode, playMode })
     else void change(`/${inputCode}/join`, { name, kind })
   }
 

@@ -81,7 +81,7 @@ export function useRoom(onLeave?: () => void) {
         }
       }
     } catch (error) {
-      if (!(error instanceof roomClient.RoomError) || error.status >= 500)
+      if (!(error instanceof roomClient.RoomError) || error.status === 409 || error.status >= 500)
         refreshAfterCommand.current = true
       setError(error instanceof Error ? error.message : "Could not reach the room.")
     } finally {

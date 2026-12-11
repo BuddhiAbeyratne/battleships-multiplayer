@@ -1,4 +1,5 @@
 import { randomInt, randomUUID } from "node:crypto"
+import { castCrew } from "../src/comms.ts"
 import type { BoardSize, Deployment } from "../src/fleet.ts"
 import { fleets, legalLayout, lengths, startingLayout } from "../src/fleet.ts"
 import type {
@@ -6,13 +7,28 @@ import type {
   CrewSize,
   MatchResult,
   Member,
+  PlayMode,
   RoomView,
   Team,
   TeamMode,
 } from "../src/room-types.ts"
 import { captainsChosen, crewReady, stationsFor, teams } from "../src/room-types.ts"
 
+import {
+  type Battle,
+  battleCharts,
+  damageScore,
+  opponent,
+  resolveTurn,
+  roundLimit,
+  stageOrder,
+  startBattle,
+  turnView,
+} from "./turns.ts"
+
 export interface Room {
+  playMode?: PlayMode
+  battle?: Battle
   crewSize: CrewSize
   spyMode: boolean
   spies: Set<string>
@@ -46,6 +62,13 @@ function nameOf(value: unknown) {
     "Enter a name of up to 32 characters.",
   )
   return value.trim()
+}
+function validateSeconds(seconds: unknown): asserts seconds is number {
+  requireValue(
+    typeof seconds === "number" && Number.isInteger(seconds) && seconds >= 0 && seconds <= 3600,
+    400,
+    "Choose a turn timer from 0 to 3600 seconds.",
+  )
 }
 function modeOf(value: unknown): TeamMode {
   requireValue(value === "random" || value === "choose", 400, "Choose a team assignment method.")
@@ -148,9 +171,12 @@ export function createRoom(
     400,
     "Spy mode needs at least four players per crew.",
   )
+  const playMode = data.playMode ?? "local"
+  requireValue(playMode === "local" || playMode === "remote", 400, "Choose local or remote sound.")
   const deployment = () => ({ poses: startingLayout(size), revision: 0, ready: false })
   return {
     code,
+    playMode,
     mode,
     size,
     crewSize,
@@ -165,11 +191,48 @@ export function createRoom(
   }
 }
 
+export function endTurn(room: Room, battle: Battle, now: number, expired: boolean) {
+  battle.casts ??= {
+    HMS: castCrew(room.code, [...room.members.values()], "HMS"),
+    KMS: castCrew(room.code, [...room.members.values()], "KMS"),
+  }
+  resolveTurn(room, battle, expired, now, battle.casts[battle.team])
+  const enemy = opponent(battle.team)
+  const lostSub = battle.fleets[enemy].damage[0].length === lengths.submarine ? enemy : null
+  const HMS = damageScore(room, battle, "HMS")
+  const KMS = damageScore(room, battle, "KMS")
+  if (
+    lostSub ||
+    Math.max(HMS.ships, KMS.ships) === fleets[room.size].length - 1 ||
+    battle.number >= roundLimit(room.size) * 2
+  ) {
+    room.result = matchResult({ lostSub, HMS, KMS }, room.size)
+    room.phase = "finished"
+    battle.deadline = null
+  } else {
+    battle.team = enemy
+    battle.number++
+    battle.startedAt = now
+    battle.deadline = battle.seconds ? now + battle.seconds * 1000 : null
+  }
+}
+
+export function expireTurns(room: Room, now: number) {
+  const battle = room.battle
+  let changed = false
+  while (room.phase === "playing" && battle?.deadline != null && now >= battle.deadline) {
+    endTurn(room, battle, battle.deadline, true)
+    changed = true
+  }
+  return changed
+}
+
 export function applyCommand(
   room: Room,
   key: string,
   action: string,
   data: Record<string, unknown>,
+  now = Date.now(),
 ) {
   if (action === "join") {
     if (!room.members.has(key)) {
@@ -323,6 +386,15 @@ export function applyCommand(
             "Fill both crews and choose all stations before starting.",
           )
         }
+        const seconds = data.seconds ?? 0
+        const first = data.first ?? "HMS"
+        validateSeconds(seconds)
+        requireValue(first === "HMS" || first === "KMS", 400, "Choose the first crew.")
+        room.battle = startBattle(room.size, first, seconds, now)
+        room.battle.casts = {
+          HMS: castCrew(room.code, [...room.members.values()], "HMS"),
+          KMS: castCrew(room.code, [...room.members.values()], "KMS"),
+        }
         if (room.spyMode) {
           for (const team of teams) {
             const operators = members.filter((m) => m.team === team && !m.captain)
@@ -331,11 +403,88 @@ export function applyCommand(
         }
         room.phase = "playing"
       }
+    } else if (action === "playmode") {
+      requireValue(
+        member.kind === "gm" && room.phase === "setup",
+        403,
+        "Only the game master can set the play mode before starting.",
+      )
+      requireValue(
+        data.mode === "local" || data.mode === "remote",
+        400,
+        "Choose local or remote play.",
+      )
+      room.playMode = data.mode
+    } else if (action === "timer") {
+      requireValue(member.kind === "gm", 403, "Only the game master can adjust the timer.")
+      const battle = room.battle
+      requireValue(
+        room.phase === "playing" &&
+          battle &&
+          data.turn === battle.number &&
+          data.deadline === battle.deadline,
+        409,
+        "The turn or timer has changed.",
+      )
+      requireValue(
+        battle.deadline === null || now < battle.deadline,
+        409,
+        "This turn has already expired.",
+      )
+      validateSeconds(data.seconds)
+      battle.startedAt ??= battle.deadline === null ? now : battle.deadline - battle.seconds * 1000
+      battle.seconds = data.seconds
+      battle.deadline = data.seconds ? battle.startedAt + data.seconds * 1000 : null
+      if (battle.deadline !== null && battle.deadline <= now) endTurn(room, battle, now, true)
+    } else if (action === "stage" || action === "undo" || action === "submit") {
+      const battle = room.battle
+      requireValue(room.phase === "playing" && battle, 409, "This match is not taking orders.")
+      requireValue(
+        member.kind === "player" && member.team === battle.team,
+        403,
+        "Only the active crew can give orders.",
+      )
+      requireValue(
+        action === "stage" || member.captain,
+        403,
+        "Only the active captain can change or submit the crew’s plan.",
+      )
+      requireValue(
+        battle.deadline === null || now < battle.deadline,
+        409,
+        "Time is up for this turn.",
+      )
+      requireValue(
+        data.turn === battle.number && data.revision === battle.revision,
+        409,
+        "The turn changed. Review the current orders.",
+      )
+      if (action === "stage") {
+        const sabotage = data.sabotage === true
+        if (sabotage)
+          requireValue(
+            room.spies.has(member.id) &&
+              battle.number >= 3 &&
+              !battle.orders.some((o) => o.sabotage),
+            403,
+            "Sabotage is unavailable for this order.",
+          )
+        requireValue(
+          stageOrder(room, battle, member, data.choice, data.target, sabotage),
+          400,
+          "Choose an available station order and a legal target.",
+        )
+      } else if (action === "undo") {
+        requireValue(battle.orders.length, 409, "There are no orders to undo.")
+        battle.orders.pop()
+        battle.revision++
+      } else endTurn(room, battle, now, false)
     } else if (action === "finish") {
       requireValue(member.kind === "gm", 403, "Only the game master can publish the result.")
       requireValue(room.phase !== "setup", 409, "Start the match first.")
       if (room.phase === "playing") {
         room.result = matchResult(data, room.size)
+        if (room.battle) room.battle.deadline = null
         room.phase = "finished"
       }
     } else if (action === "leave") {
@@ -344,6 +493,23 @@ export function applyCommand(
         room.deployments[member.team].ready = false
       for (const voter of room.members.values()) if (voter.vote === member.id) voter.vote = null
       room.members.delete(key)
+      if (room.phase === "playing" && room.battle && member.team && member.captain) {
+        const successor = [...room.members.values()].find((m) => m.team === member.team)
+        if (successor) successor.captain = true
+        else {
+          room.result = {
+            winner: opponent(member.team),
+            reason: "forfeit",
+            lostSub: null,
+            scores: {
+              HMS: damageScore(room, room.battle, "HMS"),
+              KMS: damageScore(room, room.battle, "KMS"),
+            },
+          }
+          room.battle.deadline = null
+          room.phase = "finished"
+        }
+      }
       return "left"
     } else throw new RequestError(404, "Unknown room action.")
   }
@@ -359,6 +525,15 @@ export function roomView(room: Room, key: string): RoomView {
     size: room.size,
     phase: room.phase,
     result: room.result,
+    ...(room.phase === "finished" && room.battle
+      ? { finalCharts: battleCharts(room, room.battle) }
+      : {}),
+    playMode: room.playMode ?? "local",
+    executions: room.battle?.executions ?? [],
+    turn:
+      room.phase === "playing" && room.battle
+        ? turnView(room, room.battle, self, room.spies.has(self.id))
+        : null,
     ready: { HMS: room.deployments.HMS.ready, KMS: room.deployments.KMS.ready },
     fixedTeam: room.fixedTeams.get(key) ?? null,
     ...(self.captain && self.team ? { deployment: room.deployments[self.team] } : {}),
