@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { Link } from "@tanstack/react-router"
 import icon from "../assets/icon.svg"
 import { SignalLamp } from "./components/signal-lamp"
 import { Button } from "./components/ui/button"
@@ -11,6 +12,7 @@ export function Station() {
       <header className="mb-10 flex items-center gap-3 border-b border-border pb-5">
         <img src={icon} alt="" width="32" height="32" />
         <span className="font-semibold">BattleShips</span>
+        <Link to="/game-master" className="ml-auto text-sm text-primary underline">Game master</Link>
       </header>
       <h1 className="text-4xl font-semibold tracking-tight">Crew station</h1>
       <p className="mt-3 text-slate-700">Test the signal lamp on this device.</p>

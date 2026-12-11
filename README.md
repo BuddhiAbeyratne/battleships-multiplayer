@@ -2,7 +2,7 @@
 
 # BattleShips
 
-BattleShips is an online game for two submarine crews. Each player uses a phone to operate a crew station. The game master runs the match from the web view. Spectators watch the match there.
+BattleShips is an online game for two crews. Each fleet has several surface ships and one submarine. **Win by sinking all enemy surface ships or by sinking the enemy submarine.** Each player uses a phone to operate a crew station. The game master runs the match from the web view. Spectators watch the match there.
 
 **[Open the one-page game brief (PDF)](docs/game-brief.pdf)** for the roles, an example turn, and a diagram of what the opposing crew can hear.
 
@@ -25,7 +25,7 @@ The room roster is shared across devices through the Vite development or preview
 5. The active team has four actions to share. The captain allows loads and individual tube shots. The weapon operator chooses the target and fires. One action loads all empty tubes at Torpedoes or Missiles, up to supply. Each shot costs one action. Torpedoes may fire on their loading turn. The single missile tube may load or fire once per turn. The captain can request a submarine move. Pilot chooses the submarine’s direction. In moving-convoy play the captain may move one friendly convoy ship per action. In spy mode the captain may enter arrest mode from round two.
 6. The crew commits all four actions. They take effect at the same time. Each side receives its results. Then the other team takes its turn.
 
-Each crew has a three-square submarine that stays underwater at periscope or dive depth. Sinking the enemy submarine wins the match. A torpedo can damage one square. A missile can damage a 2 × 2 area at periscope depth. At dive depth, a missile does zero damage. An undersea torpedo can still hit there. Passive sonar stays on during both turns.
+Each crew has a three-square submarine that stays underwater at periscope or dive depth. A torpedo can damage one square. A missile can damage a 2 × 2 area at periscope depth. At dive depth, a missile does zero damage. An undersea torpedo can still hit there. Passive sonar stays on during both turns.
 
 In spy mode, each crew has one randomly assigned non-captain spy. A spy wins with their own victorious crew. To win with the enemy, the enemy must hit the spy’s submarine on its very next turn after deliberate sabotage and win by sinking that submarine. Opposing sonar shows a 4 × 4 search area and the depth where the sound occurred. The captain can hear a sound without knowing which player caused it.
 
