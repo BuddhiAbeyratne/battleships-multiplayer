@@ -486,7 +486,8 @@ export function applyCommand(
         const sabotage = data.sabotage === true
         if (sabotage)
           requireValue(
-            room.spies.has(member.id) &&
+            room.spyMode &&
+              room.spies.has(member.id) &&
               battle.number >= 3 &&
               !battle.orders.some((o) => o.sabotage),
             403,
@@ -533,13 +534,24 @@ export function roomView(room: Room, key: string): RoomView {
   const self = room.members.get(key)
   requireValue(self, 403, "Join the room first.")
   const executions = executionHistory(room.battle, self.team)
+  const isSpy = room.spyMode && room.spies.has(self.id)
+  let result = room.result
+  if (result && isSpy && self.team) {
+    if (result.winner === self.team) result = { ...result, spyVictory: "crew" }
+    else if (
+      result.reason === "submarine" &&
+      result.lostSub === self.team &&
+      room.battle?.fleets[self.team].qualifyingSubHit
+    )
+      result = { ...result, spyVictory: "sabotage" }
+  }
   return {
     crewSize: room.crewSize,
     spyMode: room.spyMode,
-    isSpy: room.spies.has(self.id),
+    isSpy,
     size: room.size,
     phase: room.phase,
-    result: room.result,
+    result,
     ...(room.phase === "finished" && room.battle
       ? { finalCharts: battleCharts(room, room.battle, self.kind) }
       : {}),
@@ -551,7 +563,7 @@ export function roomView(room: Room, key: string): RoomView {
             room,
             room.battle,
             self,
-            room.spies.has(self.id),
+            isSpy,
             executions.at(-1)?.summary ?? room.battle.lastTurn,
           )
         : null,

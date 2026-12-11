@@ -10,6 +10,7 @@ import { type BoardSize, type Hull, lengths } from "../fleet"
 import {
   type DamageChartView,
   gridLabel,
+  noiseAreaSize,
   type SurfaceTrack,
   type Team,
   type TurnView,
@@ -52,6 +53,7 @@ function DamageChart({
 }) {
   const axis = Array.from({ length: size }, (_, i) => i)
   const hms = team === "HMS"
+  const noise = chart.noise
   return (
     <table className="damage-chart">
       <caption>
@@ -62,6 +64,13 @@ function DamageChart({
             <small>Fire on {hms ? "KMS" : "HMS"} waters</small>
           </span>
         </span>
+        {noise && (
+          <div className="noise-key">
+            Metallic clank · {gridLabel(noise.x + noise.y * size, size)}–
+            {gridLabel(noise.x + noiseAreaSize - 1 + (noise.y + noiseAreaSize - 1) * size, size)} ·{" "}
+            {noise.depth === "dive" ? "Dive depth" : "Periscope depth"}
+          </div>
+        )}
         {!!tracks?.length && (
           <div className="sonar-track-key">
             Private Sonar tracks
@@ -92,6 +101,12 @@ function DamageChart({
             <th scope="row">{y + 1}</th>
             {axis.map((x) => {
               const cell = x + y * size
+              const inNoiseArea =
+                noise &&
+                x >= noise.x &&
+                x < noise.x + noiseAreaSize &&
+                y >= noise.y &&
+                y < noise.y + noiseAreaSize
               const track = tracks?.find(({ cells }) => cells.includes(cell))
               const wreck = chart.sunkHulls.find((w) => w.x === x && w.y === y)
               const damaged = chart.damagedHulls?.find((ship) => ship.x === x && ship.y === y)
@@ -105,7 +120,11 @@ function DamageChart({
                     : "Fog"
               return (
                 <td key={x} data-mark={mark}>
-                  <div className="chart-square" data-tracked={track ? true : undefined}>
+                  <div
+                    className="chart-square"
+                    data-tracked={track ? true : undefined}
+                    data-noise={inNoiseArea || undefined}
+                  >
                     {ship && (
                       <img
                         className="chart-hull"
@@ -122,6 +141,7 @@ function DamageChart({
                       <ImpactRing key={chart.impact.at} ageMs={chart.impact.ageMs} />
                     )}
                     <span className="sr-only">
+                      {inNoiseArea && "Noise area. "}
                       {track && `Tracked ${track.hull.replace("-", " ")}. `}
                       {ship ? (wreck ? "Sunk " : "Damaged ") + ship.hull + ". " : ""}
                       {(!track || mark !== "Fog") && mark}

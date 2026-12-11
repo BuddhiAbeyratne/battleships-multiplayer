@@ -117,6 +117,17 @@ export function ResultScreen({ result }: { result: MatchResult }) {
       )}
       <p>{winner ? "Crew victory" : "Final result"}</p>
       <h1>{winner ? "Congratulations, " + names[winner] + "!" : "Draw"}</h1>
+      {result.spyVictory === "crew" && (
+        <p>
+          <strong>You win as the spy with your crew.</strong>
+        </p>
+      )}
+      {result.spyVictory === "sabotage" && winner && (
+        <p>
+          <strong>You win as the spy with {names[winner]}.</strong> They hit your submarine on the
+          turn after your sabotage and went on to sink it.
+        </p>
+      )}
       <p>{explanation}</p>
       <table>
         <caption>Damage to the opposing convoy</caption>

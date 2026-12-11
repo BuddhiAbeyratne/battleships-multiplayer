@@ -15,6 +15,8 @@ import {
   type Execution,
   gridLabel,
   type Member,
+  type NoiseClue,
+  noiseAreaSize,
   type OrderChoice,
   type SonarReport,
   type StationId,
@@ -42,6 +44,9 @@ interface Order {
   label: string
 }
 interface BattleFleet {
+  noise?: NoiseClue
+  sabotagedOnTurn?: number
+  qualifyingSubHit?: boolean
   tubes: Record<Bank, boolean[]>
   stock: number
   depth: Depth
@@ -268,6 +273,7 @@ export function stageOrder(
     target: cell,
     label: choice.label + (cell === null ? "" : " → " + gridLabel(cell, board.size)),
   })
+  delete battle.fleets[battle.team].noise
   battle.revision++
   return true
 }
@@ -383,6 +389,10 @@ export function turnView(
   lastTurn: string | null,
 ): TurnView {
   const ownReading = member.station === "sonar" && member.team && sonarReading(battle, member.team)
+  const charts = battleCharts(board, battle, member.kind)
+  const noise = battle.fleets[battle.team].noise
+  if (noise && member.kind === "player" && member.team === battle.team)
+    charts[member.team].noise = noise
   return {
     number: battle.number,
     seconds: battle.seconds,
@@ -391,7 +401,7 @@ export function turnView(
     deadline: battle.deadline,
     lastTurn,
     ...(member.team ? { ownDepth: battle.fleets[member.team].depth } : {}),
-    charts: battleCharts(board, battle, member.kind),
+    charts,
     ...(member.kind === "player" && member.team && member.station === "sonar"
       ? { surfaceTracks: surfaceTracks(board, battle, opponent(member.team)) }
       : {}),
@@ -432,6 +442,17 @@ function commsAction(action: Action, depth: Depth): CommsAction {
   return action.tube === 0 ? "torpedoOne" : "torpedoTwo"
 }
 
+function noiseClue(size: BoardSize, sub: Pose, depth: Depth): NoiseClue {
+  const hull = squares(sub, "submarine")
+  const square = hull[Math.floor(Math.random() * hull.length)]
+  function origin(coordinate: number) {
+    const min = Math.max(0, coordinate - noiseAreaSize + 1)
+    const max = Math.min(coordinate, size - noiseAreaSize)
+    return min + Math.floor(Math.random() * (max - min + 1))
+  }
+  return { x: origin(square.x), y: origin(square.y), depth }
+}
+
 export function resolveTurn(
   board: Board,
   battle: Battle,
@@ -445,10 +466,12 @@ export function resolveTurn(
   const own = battle.fleets[team],
     other = battle.fleets[enemy]
   const sonarReports = own.pendingReports ?? []
+  delete own.noise
   own.pendingReports = []
   own.reading = null
   own.misses = []
   const orders = expired ? [] : battle.orders
+  const subHitsBefore = other.damage[0].length
   const actions: CommsAction[] = []
   const newHits: number[] = []
   const impacts: NonNullable<Execution["impacts"]> = {}
@@ -509,10 +532,13 @@ export function resolveTurn(
         hits +
         (hits === 1 ? " new hit." : " new hits.")
   battle.executions ??= []
-  const clank =
-    orders.some((o) => o.sabotage) ||
-    (orders.some((o) => o.action.kind !== "fire") && Math.random() < 0.1)
+  if (other.sabotagedOnTurn === battle.number - 1 && other.damage[0].length > subHitsBefore)
+    other.qualifyingSubHit = true
+  const sabotage = orders.some((o) => o.sabotage)
+  if (sabotage) own.sabotagedOnTurn = battle.number
+  const clank = sabotage || (orders.some((o) => o.action.kind !== "fire") && Math.random() < 0.1)
   if (clank) {
+    other.noise = noiseClue(size, board.deployments[team].poses[0], own.depth)
     other.pendingReports ??= []
     other.pendingReports.push("sonarNoise")
   }

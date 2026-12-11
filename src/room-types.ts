@@ -83,6 +83,7 @@ export interface CrewScore {
   squares: number
 }
 export interface MatchResult {
+  spyVictory?: "crew" | "sabotage"
   scores: Record<Team, CrewScore>
   lostSub: Team | null
   winner: Team | null
@@ -98,6 +99,7 @@ export interface OrderChoice {
 type ChartHull = Pose & { hull: Hull }
 
 export interface DamageChartView {
+  noise?: NoiseClue
   hits: number[]
   misses: number[]
   wrecks: number[]
@@ -107,6 +109,14 @@ export interface DamageChartView {
 }
 
 export type Depth = "periscope" | "dive"
+
+export interface NoiseClue {
+  x: number
+  y: number
+  depth: Depth
+}
+
+export const noiseAreaSize = 4
 
 export interface SurfaceTrack {
   hull: Exclude<Hull, "submarine">
