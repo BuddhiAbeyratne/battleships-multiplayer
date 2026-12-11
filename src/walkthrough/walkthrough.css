@@ -1,4 +1,6 @@
 /* biome-ignore-all lint/style/noDescendingSpecificity: The station panels, responsive controls and role guide have separate selector scopes. */
+@import "@ui-sdk/core/layer.css";
+
 body {
   margin: 0;
   font: 14px / 1.4 var(--font-sans, system-ui, sans-serif);
