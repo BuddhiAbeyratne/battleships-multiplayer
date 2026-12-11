@@ -3,7 +3,8 @@ import { Button } from "../components/ui/button"
 import { ChoiceSelect } from "../components/ui/choice-select"
 import type { BoardSize } from "../fleet"
 import type { RoomConnection } from "../hooks/use-room"
-import { gridLabel, type Member, type Team, type TurnView, teams } from "../room-types"
+import { gridLabel, type Member, type TurnView } from "../room-types"
+import { DamageCharts } from "./damage-charts"
 
 function TurnClock({ deadline }: { deadline: number }) {
   const [now, setNow] = useState(Date.now)
@@ -16,72 +17,6 @@ function TurnClock({ deadline }: { deadline: number }) {
     <span role="timer" aria-label="Turn time remaining" className="turn-clock">
       {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
     </span>
-  )
-}
-
-function DamageChart({
-  team,
-  size,
-  chart,
-}: {
-  team: Team
-  size: BoardSize
-  chart: TurnView["charts"][Team]
-}) {
-  const axis = Array.from({ length: size }, (_, i) => i)
-  return (
-    <table className="damage-chart">
-      <caption>
-        {team} fire on {team === "HMS" ? "KMS" : "HMS"}
-      </caption>
-      <thead>
-        <tr>
-          <td />
-          {axis.map((x) => (
-            <th scope="col" key={x}>
-              {String.fromCharCode(65 + x)}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {axis.map((y) => (
-          <tr key={y}>
-            <th scope="row">{y + 1}</th>
-            {axis.map((x) => {
-              const cell = x + y * size
-              const mark = chart.wrecks.includes(cell)
-                ? "Wreck"
-                : chart.hits.includes(cell)
-                  ? "Hit"
-                  : chart.misses.includes(cell)
-                    ? "Miss"
-                    : "Fog"
-              const symbol = { Wreck: "■", Hit: "×", Miss: "·", Fog: "" }[mark]
-              return (
-                <td key={x} data-mark={mark}>
-                  <span aria-hidden="true">{symbol}</span>
-                  <span className="sr-only">{mark}</span>
-                </td>
-              )
-            })}
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  )
-}
-
-export function DamageCharts({ size, charts }: { size: BoardSize; charts: TurnView["charts"] }) {
-  return (
-    <>
-      <div className="turn-charts">
-        {teams.map((team) => (
-          <DamageChart key={team} team={team} size={size} chart={charts[team]} />
-        ))}
-      </div>
-      <p className="chart-key">× Hit　■ Wreck　· Latest miss</p>
-    </>
   )
 }
 
