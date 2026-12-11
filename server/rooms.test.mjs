@@ -8,6 +8,7 @@ import { after, before, test } from "node:test"
 import { cloudflare } from "@cloudflare/vite-plugin"
 import { createServer } from "vite"
 import { playbackTimeline } from "../src/radio-playback.ts"
+import { gridLabel } from "../src/room-types.ts"
 
 let server, origin, state
 async function start() {
@@ -339,6 +340,65 @@ async function readyMatch(crewSize = 3, size = 6) {
   }
   return { gm, watcher, path, hms, kms }
 }
+
+test("spectators see both crews’ resolved sonar readings for their operator lifetimes", async () => {
+  const { gm, watcher, path, hms, kms } = await readyMatch()
+  const start = await call(gm, path + "/start", {})
+  assert.equal(start.size, 6)
+  const ping = async (operator, turn, depth, target) => {
+    for (const [revision, choice, cell] of [
+      [0, "load-sonar", null],
+      [1, "sonar-0-" + depth, target],
+    ]) {
+      const staged = await call(operator, path + "/stage", { turn, revision, choice, target: cell })
+      assert.equal(staged.status, 200)
+    }
+  }
+  const submit = async (captain, turn, revision) => {
+    assert.equal((await call(captain, path + "/submit", { turn, revision })).status, 200)
+  }
+  const verifyObservers = async (expected) => {
+    for (const key of [watcher, gm]) {
+      const view = await call(key, path)
+      assert.deepEqual(view.turn.spectatorSonar, expected)
+      assert.equal(view.deployment, undefined)
+      assert.equal(view.turn.orders, undefined)
+      assert.equal(view.turn.choices, undefined)
+    }
+  }
+
+  await ping(hms[1], 1, "dive", 0)
+  await submit(hms[0], 1, 2)
+  const hmsReading = { team: "HMS", reading: "No contact at A1 · dive depth", lastKnown: false }
+  assert.equal((await call(hms[1], path)).turn.sonar, hmsReading.reading)
+  for (const key of [kms[1], kms[2], hms[0], hms[2]]) {
+    const { turn } = await call(key, path)
+    assert.equal(turn.sonar, undefined)
+    assert.equal(turn.spectatorSonar, undefined)
+  }
+  await verifyObservers([hmsReading])
+
+  const sub = (await call(hms[0], path)).deployment.poses[0]
+  const patch = Math.min(sub.y, 4) * 6 + Math.min(sub.x, 4)
+  await ping(kms[1], 2, "periscope", patch)
+  await verifyObservers([hmsReading])
+  await submit(kms[0], 2, 2)
+  const kmsReading = {
+    team: "KMS",
+    reading: `Contact at ${gridLabel(patch, 6)} · periscope depth`,
+    lastKnown: false,
+  }
+  await verifyObservers([{ ...hmsReading, lastKnown: true }, kmsReading])
+  assert.equal((await call(hms[1], path)).turn.sonar, hmsReading.reading + " · Last known")
+  const opposingOperator = await call(kms[1], path)
+  assert.equal(opposingOperator.turn.sonar, kmsReading.reading)
+  assert.equal(opposingOperator.turn.spectatorSonar, undefined)
+
+  await submit(hms[0], 3, 0)
+  await verifyObservers([{ ...kmsReading, lastKnown: true }])
+  await submit(kms[0], 4, 0)
+  await verifyObservers([])
+})
 
 test("active captain submits the reviewed station orders exactly once and wins live", async () => {
   const { gm, watcher, path, hms, kms } = await readyMatch()

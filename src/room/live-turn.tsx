@@ -133,6 +133,11 @@ export function LiveTurn({
         </section>
       )}
       {turn.sonar && <p>Sonar reading · {turn.sonar}</p>}
+      {turn.spectatorSonar?.map(({ team, reading, lastKnown }) => (
+        <p key={team}>
+          <strong>{team} sonar</strong> · {lastKnown ? "Last known" : "Current"} · {reading}
+        </p>
+      ))}
       <DamageCharts size={size} charts={turn.charts} />
     </section>
   )
