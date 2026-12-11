@@ -1,19 +1,24 @@
 # Crew rules
 
-Each crew operates one three-square submarine with two bays. Its entire hull stays underwater at either periscope depth or dive depth. Damage to all three hull squares sinks it. The captain gives permission. The player at the station carries out the order.
+Each crew operates one three-square submarine with two torpedo tubes, one missile tube, and one dedicated sonar pinger tube. Its entire hull stays underwater at either periscope depth or dive depth. Damage to all three hull squares sinks it. The captain gives permission. The player at the station carries out the order.
 
 ## Station duties
 
 | Station | Duty |
 | --- | --- |
 | Captain | Approve loading, firing, and movement. Approve each depth change. Command convoy ships to move. In spy mode, only the captain can eject a suspect. |
-| Weps | Load torpedoes or missiles. Fire an approved weapon from a loaded bay. |
+| Torpedoes | Load the empty torpedo tubes. Select a target for each approved shot. |
+| Missiles | Load the missile tube or fire its loaded missile. |
 | Pilot | Move the submarine within the agreed distance. Get the captain’s approval before a dive or a return to periscope depth. |
-| Sonar | Monitor passive sonar during both teams’ turns. Each sound report shows a 4 × 4 area and its depth. Load a sonar pinger into one or both selected bays with the captain’s approval. |
+| Sonar | Monitor passive sonar during both teams’ turns. Each sound report shows a 4 × 4 area and its depth. Load the dedicated pinger tube with the captain’s approval. |
 
-## Bay control
+## Tube control
 
-With one Weps operator, that player controls both weapon bays. With two operators, Weps 1 controls bay 1. Weps 2 controls bay 2. A load into both bays still costs one team action.
+All four tubes start empty. Loaded torpedoes, missiles, and pingers stay in their tubes until used. With two weapons operators, assign one to Torpedoes and one to Missiles. On smaller crews one operator covers both stations. Sonar controls the pinger tube in either arrangement.
+
+The captain can give several of the four shared actions to Torpedoes. One load fills all empty torpedo tubes. Each tube can fire once per crew turn, with an independently chosen target. The crew may commit a torpedo load and both shots together for three actions. Choose both targets before seeing either result.
+
+**The missile station gets at most one order per crew turn.** Load one missile from the remaining supply into the empty tube, fire a missile loaded on an earlier turn, or pass. Spare team actions cannot buy a second missile order. A shared weapons operator can still carry out torpedo orders that turn.
 
 For station changes after an ejection, see [Eject a player](spy-mode-and-playtest.md#eject-a-player).
 
@@ -21,14 +26,14 @@ For station changes after an ejection, see [Eject a player](spy-mode-and-playtes
 
 | Order | Who acts | Cost to the team |
 | --- | --- | --- |
-| Load torpedoes | Weps | 1 action for one or both selected bays. |
-| Load missiles | Weps | 1 action for both bays. Supply depends on grid size. |
-| Load sonar pingers | Sonar | 1 action for one or both selected bays. |
-| Fire a torpedo | Weps | 1 action per bay fired. |
+| Load torpedoes | Torpedoes | 1 action to fill all empty torpedo tubes. Torpedoes are unlimited in the timed presets. |
+| Fire a torpedo | Torpedoes | 1 action per tube fired. |
+| Load or fire one missile | Missiles | 1 action. Supply per crew is 3 on 6 × 6 and 5 on 10 × 10. |
+| Load a pinger | Sonar | 1 action for the dedicated pinger tube. |
 | Eject one player | Captain | 1 team action in spy mode. From round two, allow one hearing per crew turn and two confirmed ejections per captain per match. |
 | Sabotage an approved station order | Spy | Zero additional actions. From round two, the spy may sabotage once per own crew turn while carrying out an approved station order. |
 | Monitor passive sonar | Sonar | 0 actions. Passive sonar stays on. |
-| Other orders | Depends on the order | Costs for movement, approvals, missile fire, and pinger use are open. |
+| Other orders | Depends on the order | Costs for movement, approvals, and pinger release are open. |
 
 ## One crew turn
 
@@ -46,16 +51,16 @@ For the first playtest, count a clean release within 250 ms as a tap and a press
 
 ### Example in spy mode, round two or later
 
-Both bays start empty. For this example, each move costs one action. Approvals cost zero actions.
+All tubes are empty. For this example, the move costs one action. Approvals cost zero actions.
 
 | Station | Order for this turn |
 | --- | --- |
-| Weps | Load a torpedo into bay 1. |
-| Sonar | Load a pinger into bay 2. |
+| Torpedoes | Load both torpedo tubes. |
+| Sonar | Load the pinger tube. |
 | Pilot | Move the submarine. |
-| Captain | Command a convoy ship to move. |
+| Missiles | Load one missile. It can fire on a later crew turn. |
 
-Both loads and both moves take effect together. The captain hears a dropped wrench. The sound could come from either load. The spy could also have made it on purpose. The captain can use this clue when planning the crew’s next turn.
+All three loads and the move take effect together. The captain hears a dropped wrench. The sound could come from any of the three loads. The spy could also have made it on purpose. The captain can use this clue when planning the crew’s next turn.
 
 ## Damage at each depth
 
@@ -67,5 +72,7 @@ Both loads and both moves take effect together. The captain hears a dropped wren
 ## Movement and reconnaissance
 
 The pilot moves the submarine. The captain commands a convoy ship to move. The movement pattern, distance, and cost still need a playtest decision.
+
+Sonar damage tracks follow wounded squares when the target moves. Wrecks remain visible.
 
 A loaded pinger is available for reconnaissance. Its release cost, range, and report still need a decision. Listening with passive sonar does not use a pinger.

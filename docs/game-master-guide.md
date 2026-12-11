@@ -5,7 +5,7 @@ Use the web view to set up the match. Each crew member uses a phone. Spectators 
 ## Set up the match
 
 1. Open **Game master** and select **Local** for a shared table or **Remote** for separate locations. Select the map.
-2. Set the grid size. The missile supply depends on this setting.
+2. Choose a 6 × 6 or 10 × 10 grid and issue the corresponding missile supply to each crew.
 3. Set the number of players per team.
 4. Select a team assignment method. The game can assign players at random when they join. Players can also select their team.
 5. Set spy mode to on or off. In spy mode, use the [spy victory conditions](spy-mode-and-playtest.md#how-the-spy-wins).
@@ -16,23 +16,31 @@ Choose a slot before deployment. Have both crews connected, briefed and in their
 
 | Total slot | Grid per crew | Convoy lengths per crew | Missiles per crew | Setup | Rounds without hearings | Seconds per crew turn |
 | --- | --- | --- | ---: | ---: | ---: | ---: |
-| 5 min | 5 × 5 | 2, 3, 3 | 0 | 1 min | 2 | 60 |
-| 15 min | 6 × 6 | 3, 3, 4, 4, 5 | 2 | 3 min | 4 | 90 |
-| 30 min | 10 × 10 | 2, 3, 3, 4, 5 | 4 | 3 min | 9 | 90 |
+| 15 min | 6 × 6 | 3, 3, 4, 4, 5 | 3 | 3 min | 4 | 90 |
+| 30 min | 10 × 10 | 2, 3, 3, 4, 5 | 5 | 3 min | 9 | 90 |
 
-For the five-minute slot, have a ready-made layout available for each crew to accept during setup. All three presets use stationary convoys and unlimited torpedoes. Each crew also operates a submarine. It occupies three squares and stays underwater at periscope or dive depth. Track its damage separately from convoy points.
+Both presets use stationary convoys and unlimited torpedoes. Each crew also operates a submarine. It occupies three squares and stays underwater at periscope or dive depth. Track its damage separately from convoy points.
+
+Start each submarine with two empty torpedo tubes, one empty missile tube, and one empty pinger tube. Keep the missile supply in reserve until loaded. The missile station can load or fire once per crew turn, so the earliest launches are on the crew’s turns 2, 4, 6, and 8.
+
+| Grid | Maximum launches per crew without hearings | Maximum distinct squares covered by missiles |
+| --- | --- | --- |
+| 6 × 6 | 2 in 4 turns | 8 of 36 (22.2%) |
+| 10 × 10 | 4 in 9 turns | 16 of 100 (16%) |
+
+These limits assume the match reaches its round limit and all missile footprints are disjoint. With a longer clock, firing the entire supply would take six crew turns on 6 × 6 (up to 12 of 36 squares) or ten on 10 × 10 (up to 20 of 100 squares).
 
 In spy mode, lock spy actions and accusations through both turns of round one. From round two, allow the active crew’s spy one sabotage attached to an approved station action they carry out. Add one minute whenever a captain calls a hearing. Before starting another round, budget both crew turns and a minute for each captain who can still call judgment. If time is tight, captains may privately waive their hearing for that round. Start only if the complete round fits. Unused hearing time stays on the match clock.
 
-The five-minute slot fits two rounds without hearings. For a five-minute spy demo with one hearing, deploy before starting the clock and have one captain waive judgment for round two. With the standard one-minute deployment included, allow six minutes for one hearing or seven for two. In the 15-minute slot, one hearing leaves room for three complete rounds (13 minutes total). In the 30-minute slot it leaves room for eight (28 minutes total).
+In the 15-minute slot, one hearing leaves room for three complete rounds (13 minutes total). In the 30-minute slot it leaves room for eight (28 minutes total).
 
-Resolve orders at the end of each fixed turn, or at the verdict if a hearing is called, and treat unused actions as passes. If an attack sinks the enemy submarine, the attacking crew wins when the orders resolve. If both submarines are afloat and either convoy is wiped out, finish the current round. Otherwise score at the round limit. Most enemy ships sunk wins, then most distinct enemy hull squares damaged. Equal scores after both comparisons are a draw. See the [timing simulations and firing rules](../lean/README.md).
+Resolve orders at the end of each fixed turn, or at the verdict if a hearing is called, and treat unused actions as passes. If an attack sinks the enemy submarine, the attacking crew wins when the orders resolve. If both submarines are afloat and either convoy is wiped out, finish the current round. Otherwise score at the round limit. Most enemy ships sunk wins, then most distinct enemy hull squares damaged. Equal scores after both comparisons are a draw. See the [crew rules for weapon action costs and damage](crew-rules.md#action-costs).
 
 ## Prepare the crews
 
 1. Ask each team to vote for its captain.
-2. Have the other players select and lock their stations. Each crew needs Weps, Pilot, and Sonar.
-3. Use the second Weps station only when the team size permits it.
+2. Have the other players select and lock their stations. Each crew needs Torpedoes, Missiles, Pilot, and Sonar.
+3. Assign one weapons operator to each weapon station when crew size permits. On smaller crews one operator covers Torpedoes and Missiles.
 4. If spy mode is on, randomly give one non-captain player on each crew the spy role in private.
 5. Ask each captain to name the submarine. Assign HMS to one team at random. Assign KMS to the other team.
 6. Have both teams deploy their convoy ships on the map.
