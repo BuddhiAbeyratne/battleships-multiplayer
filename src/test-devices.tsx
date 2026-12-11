@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router"
 import { useState } from "react"
 import icon from "../assets/icon.svg"
+import { FullscreenButton } from "./components/fullscreen-button"
 import { Button } from "./components/ui/button"
 import { Label } from "./components/ui/label"
 import { RadioGroup, RadioGroupItem } from "./components/ui/radio-group"
@@ -52,6 +53,7 @@ export function TestDevices() {
         <Link to="/" className="ml-auto text-sm text-primary underline">
           Back to room
         </Link>
+        <FullscreenButton />
       </header>
 
       <h1 className="text-4xl font-semibold tracking-tight">Test devices</h1>

@@ -32,7 +32,19 @@ body {
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
     env(safe-area-inset-left);
 }
-@media (pointer: coarse) and (orientation: landscape) and (max-height: 480px) {
+.phone-fullscreen {
+  display: none;
+}
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 600px) {
+  .phone-fullscreen {
+    display: flex;
+    align-items: center;
+    font-size: 0.875rem;
+  }
+  .phone-fullscreen button {
+    width: 44px;
+    height: 36px;
+  }
   .station-page {
     padding-block: 4px 12px;
   }
@@ -44,5 +56,10 @@ body {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
+  }
+}
+@media (display-mode: fullscreen) {
+  :root:not(:fullscreen) .phone-fullscreen {
+    display: none;
   }
 }
