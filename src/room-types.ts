@@ -65,6 +65,7 @@ export interface RoomView {
   deployment?: Deployment
   fixedTeam: Team | null
   turn: TurnView | null
+  finalCharts?: TurnView["charts"]
   result: MatchResult | null
   me: string
 }
@@ -77,7 +78,7 @@ export interface MatchResult {
   scores: Record<Team, CrewScore>
   lostSub: Team | null
   winner: Team | null
-  reason: "submarine" | "convoy" | "ships" | "squares" | "draw"
+  reason: "submarine" | "convoy" | "ships" | "squares" | "draw" | "forfeit"
 }
 
 export interface OrderChoice {

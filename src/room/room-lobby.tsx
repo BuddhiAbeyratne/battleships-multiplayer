@@ -29,7 +29,7 @@ import {
 } from "../room-types"
 import { CrewRoster } from "./crew-roster"
 import { ExecutionPanel } from "./execution-panel"
-import { LiveTurn } from "./live-turn"
+import { DamageCharts, LiveTurn } from "./live-turn"
 import { SpectatorLobby } from "./spectator-lobby"
 import { TeamModePicker } from "./team-mode-picker"
 import { TurnTimerEditor } from "./turn-timer-editor"
@@ -111,7 +111,10 @@ export function RoomLobby({
         />
       )}
       {room.result ? (
-        <ResultScreen result={room.result} />
+        <>
+          <ResultScreen result={room.result} />
+          {room.finalCharts && <DamageCharts size={room.size} charts={room.finalCharts} />}
+        </>
       ) : (
         <>
           {room.turn && (

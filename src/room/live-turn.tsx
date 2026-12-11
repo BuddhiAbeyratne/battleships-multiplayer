@@ -72,6 +72,19 @@ function DamageChart({
   )
 }
 
+export function DamageCharts({ size, charts }: { size: BoardSize; charts: TurnView["charts"] }) {
+  return (
+    <>
+      <div className="turn-charts">
+        {teams.map((team) => (
+          <DamageChart key={team} team={team} size={size} chart={charts[team]} />
+        ))}
+      </div>
+      <p className="chart-key">× Hit　■ Wreck　· Latest miss</p>
+    </>
+  )
+}
+
 export function LiveTurn({
   turn,
   size,
@@ -182,12 +195,7 @@ export function LiveTurn({
         </section>
       )}
       {turn.sonar && <p>Sonar reading · {turn.sonar}</p>}
-      <div className="turn-charts">
-        {teams.map((team) => (
-          <DamageChart key={team} team={team} size={size} chart={turn.charts[team]} />
-        ))}
-      </div>
-      <p className="chart-key">× Hit　■ Wreck　· Latest miss</p>
+      <DamageCharts size={size} charts={turn.charts} />
     </section>
   )
 }

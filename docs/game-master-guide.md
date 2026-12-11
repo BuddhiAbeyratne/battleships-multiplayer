@@ -57,6 +57,8 @@ After both fleets lock, choose **First turn** and optionally enter a **Turn time
 
 In the live room, crew members add station orders to their team’s plan. The active captain reviews the plan, then selects **Submit turn** or **Pass turn**. A submission immediately resolves the legal orders and passes play to the other crew. If time expires, the room discards unsubmitted orders and passes automatically. The room also keeps score and publishes the winner.
 
+If a captain selects **Leave room** during play, the remaining crewmate who joined first takes command and inherits the current plan. If the last member of a crew leaves, the other crew wins by forfeit. Both damage charts stay visible with the final score.
+
 ### Tabletop and walkthrough playtest rules
 
 1. Give the active team four actions. The captain may allow a station load, authorize shots by tube, and request a move. Pilot chooses the submarine’s direction. In moving-convoy play the captain commands convoy ships directly. From round two in spy mode the captain may reserve one action for an arrest hearing.
@@ -77,4 +79,4 @@ Select **Spectate** as soon as you create the room to follow the boarding queue,
 
 Choose **Local** for a shared screen or **Remote** for personal devices. Local plays voice and effects on the game master’s device only. Remote plays them for both crews, the game master, and spectators. Use **Enable comms audio** before recording if the browser needs a gesture. The synchronized transcript works with sound muted.
 
-Playback follows the order approved by the captain while the next crew plans. Each station has three radio exchanges voiced by Grok, with a consistent cast for the match. Loading a tube has a latch sound. An executed sabotage or random wrench drop produces a single anonymous metallic clank after all orders. The live playtest uses a 10% drop chance per submitted turn containing a non-firing order. Unsubmitted orders expire silently.
+Playback follows the order approved by the captain while the next crew plans. Each station has three radio exchanges voiced by Grok, with a consistent cast for the match. Loading a tube has a mechanical latch sound. Firing either torpedo tube has a separate launch sound and a caption identifying the tube. An executed sabotage or random wrench drop produces a single anonymous metallic clank after all orders. The live playtest uses a 10% drop chance per submitted turn containing a non-firing order. Unsubmitted orders expire silently.

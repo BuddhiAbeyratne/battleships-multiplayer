@@ -51,6 +51,7 @@ export interface Battle {
   team: Team
   number: number
   seconds: number
+  startedAt?: number
   deadline: number | null
   revision: number
   orders: Order[]
@@ -74,6 +75,7 @@ export function startBattle(size: BoardSize, team: Team, seconds: number, now: n
     team,
     number: 1,
     seconds,
+    startedAt: now,
     deadline: seconds ? now + seconds * 1000 : null,
     revision: 0,
     orders: [],
@@ -274,6 +276,10 @@ function chart(board: Board, battle: Battle, team: Team) {
   return { hits, wrecks, misses: battle.fleets[team].misses }
 }
 
+export function battleCharts(board: Board, battle: Battle): TurnView["charts"] {
+  return { HMS: chart(board, battle, "HMS"), KMS: chart(board, battle, "KMS") }
+}
+
 export function turnView(board: Board, battle: Battle, member: Member, spy: boolean): TurnView {
   return {
     number: battle.number,
@@ -283,7 +289,7 @@ export function turnView(board: Board, battle: Battle, member: Member, spy: bool
     deadline: battle.deadline,
     revision: battle.revision,
     lastTurn: battle.lastTurn,
-    charts: { HMS: chart(board, battle, "HMS"), KMS: chart(board, battle, "KMS") },
+    charts: battleCharts(board, battle),
     ...(member.team === battle.team
       ? {
           ...(spy && battle.number >= 3 && !battle.orders.some((o) => o.sabotage)

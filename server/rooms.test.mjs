@@ -377,7 +377,33 @@ test("active captain submits the reviewed station orders exactly once and wins l
   const final = await cmd(hms[0], "submit", 3, 2)
   assert.equal(final.result.winner, "HMS")
   assert.equal(final.result.reason, "submarine")
-  assert.deepEqual((await call(watcher, path)).result, final.result)
+  const spectator = await call(watcher, path)
+  assert.deepEqual(spectator.result, final.result)
+  assert.deepEqual(spectator.finalCharts.HMS.wrecks, [head, head + step, head + 2 * step])
+  assert.equal(spectator.turn, null)
+})
+
+test("a live crew inherits command and forfeits only when its last member leaves", async () => {
+  const { gm, watcher, path, hms } = await readyMatch()
+  await call(gm, path + "/start", {})
+  const staged = await call(hms[2], path + "/stage", {
+    turn: 1,
+    revision: 0,
+    choice: "load-torpedoes",
+    target: null,
+  })
+  assert.equal(staged.turn.orders.length, 1)
+  await call(hms[0], path + "/leave", {})
+  const successor = await call(hms[1], path)
+  assert.equal(successor.members.find((m) => m.id === successor.me).captain, true)
+  assert.equal((await call(hms[1], path + "/submit", { turn: 1, revision: 1 })).turn.team, "KMS")
+  await call(hms[2], path + "/leave", {})
+  assert.equal((await call(watcher, path)).phase, "playing")
+  await call(hms[1], path + "/leave", {})
+  const { result, phase } = await call(watcher, path)
+  assert.equal(phase, "finished")
+  assert.equal(result.winner, "KMS")
+  assert.equal(result.reason, "forfeit")
 })
 
 test("server alarm passes an expired turn and notifies the watching game master", {
@@ -435,6 +461,9 @@ test("only the game master can change play mode and adjust a live timer without 
     seconds: 0,
   })
   assert.equal(off.turn.deadline, null)
+  const restored = await call(gm, path + "/timer", { turn: 1, deadline: null, seconds: 40 })
+  assert.equal(restored.turn.deadline, turn.deadline)
+  await call(gm, path + "/timer", { turn: 1, deadline: restored.turn.deadline, seconds: 0 })
   const pass = await call(hms[0], path + "/submit", { turn: 1, revision: 0 })
   assert.equal(pass.turn.deadline, null)
   assert.deepEqual(pass.executions[0].actions, [])

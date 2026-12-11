@@ -95,6 +95,9 @@ export function ResultScreen({ result }: { result: MatchResult }) {
     "Both crews sank the same number of ships and damaged the same number of distinct convoy squares."
   if (reason === "submarine" && lostSub) explanation = names[lostSub] + "’s submarine sank."
   if (reason === "convoy" && winner) explanation = names[winner] + " sank every enemy surface ship."
+  if (reason === "forfeit" && winner)
+    explanation =
+      "The last member of " + names[winner === "HMS" ? "KMS" : "HMS"] + " left the match."
   if (reason === "ships" && winner) explanation = names[winner] + " sank more enemy convoy ships."
   if (reason === "squares" && winner)
     explanation =

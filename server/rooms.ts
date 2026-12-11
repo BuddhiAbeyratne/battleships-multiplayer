@@ -16,6 +16,7 @@ import { captainsChosen, crewReady, stationsFor, teams } from "../src/room-types
 
 import {
   type Battle,
+  battleCharts,
   damageScore,
   opponent,
   resolveTurn,
@@ -211,6 +212,7 @@ export function endTurn(room: Room, battle: Battle, now: number, expired: boolea
   } else {
     battle.team = enemy
     battle.number++
+    battle.startedAt = now
     battle.deadline = battle.seconds ? now + battle.seconds * 1000 : null
   }
 }
@@ -430,9 +432,9 @@ export function applyCommand(
         "This turn has already expired.",
       )
       validateSeconds(data.seconds)
-      const started = battle.deadline === null ? now : battle.deadline - battle.seconds * 1000
+      battle.startedAt ??= battle.deadline === null ? now : battle.deadline - battle.seconds * 1000
       battle.seconds = data.seconds
-      battle.deadline = data.seconds ? started + data.seconds * 1000 : null
+      battle.deadline = data.seconds ? battle.startedAt + data.seconds * 1000 : null
       if (battle.deadline !== null && battle.deadline <= now) endTurn(room, battle, now, true)
     } else if (action === "stage" || action === "undo" || action === "submit") {
       const battle = room.battle
@@ -491,6 +493,23 @@ export function applyCommand(
         room.deployments[member.team].ready = false
       for (const voter of room.members.values()) if (voter.vote === member.id) voter.vote = null
       room.members.delete(key)
+      if (room.phase === "playing" && room.battle && member.team && member.captain) {
+        const successor = [...room.members.values()].find((m) => m.team === member.team)
+        if (successor) successor.captain = true
+        else {
+          room.result = {
+            winner: opponent(member.team),
+            reason: "forfeit",
+            lostSub: null,
+            scores: {
+              HMS: damageScore(room, room.battle, "HMS"),
+              KMS: damageScore(room, room.battle, "KMS"),
+            },
+          }
+          room.battle.deadline = null
+          room.phase = "finished"
+        }
+      }
       return "left"
     } else throw new RequestError(404, "Unknown room action.")
   }
@@ -506,6 +525,9 @@ export function roomView(room: Room, key: string): RoomView {
     size: room.size,
     phase: room.phase,
     result: room.result,
+    ...(room.phase === "finished" && room.battle
+      ? { finalCharts: battleCharts(room, room.battle) }
+      : {}),
     playMode: room.playMode ?? "local",
     executions: room.battle?.executions ?? [],
     turn:

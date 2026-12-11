@@ -28,6 +28,12 @@ test("every live action has three captioned Grok takes in each voice", async () 
     )
     assert.equal(entry.beats.at(-2).audio, "wrench.wav")
     assert.equal(entry.beats.filter((b) => b.audio === "tube-load.wav").length, 3)
+    assert.deepEqual(
+      entry.beats.filter((b) => b.audio === "torpedo-fire.wav").map((b) => b.action),
+      ["torpedoOne", "torpedoTwo"],
+    )
+    for (const effect of entry.beats.filter((b) => b.audioEnd))
+      assert.ok(effect.audioEnd <= entry.beats.at(-2).start)
     for (const beat of entry.beats) assert.ok(Number.isFinite(beat.start))
   }
   for (const [phrase, lines] of Object.entries(phrases)) {

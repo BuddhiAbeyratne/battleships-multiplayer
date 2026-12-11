@@ -9,6 +9,8 @@ function clipUrl(file: string) {
   if (file === "wrench.wav") return new URL("../../assets/audio/wrench.wav", import.meta.url).href
   if (file === "tube-load.wav")
     return new URL("../../assets/audio/tube-load.wav", import.meta.url).href
+  if (file === "torpedo-fire.wav")
+    return new URL("../../assets/audio/torpedo-fire.wav", import.meta.url).href
   const name = file.slice("comms/".length, -".mp3".length)
   return new URL(`../../assets/audio/comms/${name}.mp3`, import.meta.url).href
 }
@@ -36,7 +38,7 @@ class RadioAudio {
     for (const entry of timeline) {
       if (entry.end <= now) continue
       for (const [i, beat] of entry.beats.entries()) {
-        const until = entry.beats[i + 1]?.start ?? entry.end
+        const until = beat.audioEnd ?? entry.beats[i + 1]?.start ?? entry.end
         if (!beat.audio || until <= now || this.scheduled.has(beat.start)) continue
         this.scheduled.add(beat.start)
         void this.schedule(beat, beat.audio, until).catch(() => {
