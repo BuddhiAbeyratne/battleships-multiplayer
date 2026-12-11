@@ -1,27 +1,30 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import {
   createRootRoute,
   createRoute,
   createRouter,
+  lazyRouteComponent,
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router"
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
-import { GameMaster } from "./game-master"
-import { Rooms } from "./rooms"
-import { Station, TestStation } from "./station"
 import "./styles.css"
+
+const queryClient = new QueryClient()
+const Rooms = lazyRouteComponent(() => import("./rooms"), "Rooms")
+const TestStation = lazyRouteComponent(() => import("./station"), "TestStation")
 
 const rootRoute = createRootRoute({ component: Outlet })
 const stationRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/station",
-  component: Station,
+  component: lazyRouteComponent(() => import("./station"), "Station"),
 })
 const gameMasterRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/game-master",
-  component: GameMaster,
+  component: lazyRouteComponent(() => import("./game-master"), "GameMaster"),
 })
 const testStationRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -57,6 +60,8 @@ const root = document.getElementById("root")
 if (!root) throw new Error("Missing application root")
 createRoot(root).render(
   <StrictMode>
-    <RouterProvider router={router} />
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>
   </StrictMode>,
 )

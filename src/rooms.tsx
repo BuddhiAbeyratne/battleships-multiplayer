@@ -1,19 +1,22 @@
 import { Link } from "@tanstack/react-router"
 import type { FormEvent } from "react"
-import { useEffect, useRef, useState } from "react"
+import { lazy, Suspense, useEffect, useState } from "react"
 import petrel from "../assets/sprites/hms-pennant.png"
 import grebe from "../assets/sprites/kms-pennant.png"
 import boat from "../assets/sprites/submarine.png"
 import stationBoard from "../docs/board-and-sprite-plan.html?url"
-import { DeploymentScreen } from "./deployment"
 import type { BoardSize } from "./fleet"
+import { invitedRoom, rememberName, savedName, useRoom } from "./hooks/use-room"
 import { ResultForm, ResultScreen } from "./match-result"
-import { RoleDeck } from "./role-deck"
-// biome-ignore lint/style/noRestrictedImports: Rooms owns the client snapshot and room I/O.
-import * as roomClient from "./room-client"
-import type { CrewSize, Member, RoomView, TeamMode } from "./room-types"
+
+import type { CrewSize, Member, TeamMode } from "./room-types"
 import { captainsChosen, crewReady, stationNames, teams } from "./room-types"
 import "./rooms.css"
+
+const DeploymentScreen = lazy(() =>
+  import("./deployment").then((m) => ({ default: m.DeploymentScreen })),
+)
+const RoleDeck = lazy(() => import("./role-deck").then((m) => ({ default: m.RoleDeck })))
 
 const crews = { HMS: { name: "HMS Petrel", flag: petrel }, KMS: { name: "KMS Grebe", flag: grebe } }
 
@@ -36,11 +39,9 @@ function ModePicker({ value, onChange }: { value: TeamMode; onChange: (mode: Tea
 }
 
 export function Rooms() {
-  const [code, setCode] = useState(roomClient.resumableRoom)
-  const [room, setRoom] = useState<RoomView | null>(null)
   const [creating, setCreating] = useState(false)
-  const [inputCode, setInputCode] = useState(roomClient.invitedRoom)
-  const [name, setName] = useState(roomClient.savedName)
+  const [inputCode, setInputCode] = useState(invitedRoom)
+  const [name, setName] = useState(savedName)
   const [kind, setKind] = useState<"player" | "spectator">("player")
   const [mode, setMode] = useState<TeamMode>("random")
   const [size, setSize] = useState<BoardSize>(6)
@@ -48,81 +49,19 @@ export function Rooms() {
   const [spyMode, setSpyMode] = useState(false)
   const [deploying, setDeploying] = useState(false)
   const [openingMode, setOpeningMode] = useState<TeamMode | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState("")
   const [copied, setCopied] = useState("")
-  const version = useRef(0)
-  const sending = useRef(false)
-
+  const { code, room, busy, error, setError, change } = useRoom(() => setInputCode(""))
   useEffect(() => {
-    if (!code) return
-    const controller = new AbortController()
-    let timer: ReturnType<typeof setTimeout>
-    const poll = async () => {
-      const start = version.current
-      try {
-        const next = await roomClient.requestRoom("/" + code, undefined, controller.signal)
-        if (!controller.signal.aborted && start === version.current && !sending.current) {
-          setRoom(next)
-          setError((previous) => (previous === "Reconnecting to room…" ? "" : previous))
-        }
-      } catch (err) {
-        if (!controller.signal.aborted && start === version.current && !sending.current) {
-          if (err instanceof roomClient.RoomError && [403, 404].includes(err.status)) {
-            setRoom(null)
-            setCode("")
-            roomClient.rememberRoom("")
-            setError(err.message)
-            return
-          }
-          setError("Reconnecting to room…")
-        }
-      }
-      if (!controller.signal.aborted) timer = setTimeout(poll, 1500)
-    }
-    void poll()
-    return () => {
-      controller.abort()
-      clearTimeout(timer)
+    if (!code) {
+      setCopied("")
+      setOpeningMode(null)
+      setDeploying(false)
     }
   }, [code])
 
-  async function change(path: string, payload: object, leaving = false) {
-    if (sending.current) return
-    sending.current = true
-    version.current++
-    setBusy(true)
-    setError("")
-    try {
-      const next = await roomClient.requestRoom(path, payload)
-      if (leaving) {
-        setRoom(null)
-        setCode("")
-        roomClient.rememberRoom("")
-        setCopied("")
-        setInputCode("")
-        setDeploying(false)
-      } else {
-        if (next.code !== code) {
-          roomClient.rememberRoom(next.code)
-          setCode(next.code)
-          setCopied("")
-          setOpeningMode(null)
-        }
-        setRoom(next)
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not reach the room.")
-    } finally {
-      version.current++
-      sending.current = false
-      setBusy(false)
-    }
-  }
-
   function enter(event: FormEvent) {
     event.preventDefault()
-    roomClient.rememberName(name)
+    rememberName(name)
     void change(
       creating ? "" : "/" + inputCode.trim().toUpperCase() + "/join",
       creating ? { name, mode, size, crewSize, spyMode } : { name, kind },
@@ -287,16 +226,18 @@ export function Rooms() {
           </section>
         </div>
       ) : deploying && room.phase === "setup" && deployment && me.team ? (
-        <DeploymentScreen
-          size={room.size}
-          team={me.team}
-          deployment={deployment}
-          busy={busy}
-          back={() => setDeploying(false)}
-          save={(poses, ready) =>
-            change("/" + code + "/deploy", { poses, ready, revision: deployment.revision })
-          }
-        />
+        <Suspense fallback={<p role="status">Loading fleet deployment…</p>}>
+          <DeploymentScreen
+            size={room.size}
+            team={me.team}
+            deployment={deployment}
+            busy={busy}
+            back={() => setDeploying(false)}
+            save={(poses, ready) =>
+              change("/" + code + "/deploy", { poses, ready, revision: deployment.revision })
+            }
+          />
+        </Suspense>
       ) : (
         <section className="lobby">
           <header className="room-heading">
@@ -438,13 +379,15 @@ export function Rooms() {
                 room.phase === "setup" &&
                 captainsReady &&
                 (!me.captain || room.crewSize === 3) && (
-                  <RoleDeck
-                    size={room.crewSize}
-                    members={room.members}
-                    me={me}
-                    busy={busy}
-                    claim={(station) => change("/" + code + "/station", { station })}
-                  />
+                  <Suspense fallback={<p role="status">Loading station cards…</p>}>
+                    <RoleDeck
+                      size={room.crewSize}
+                      members={room.members}
+                      me={me}
+                      busy={busy}
+                      claim={(station) => change("/" + code + "/station", { station })}
+                    />
+                  </Suspense>
                 )}
               {room.phase === "playing" && room.spyMode && me.kind === "player" && (
                 <details className="room-help">
