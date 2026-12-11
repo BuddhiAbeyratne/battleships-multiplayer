@@ -54,10 +54,6 @@ footer,
 .settings {
   position: relative;
 }
-.settings-trigger {
-  font-weight: 450;
-  white-space: nowrap;
-}
 .settings-panel {
   position: absolute;
   right: 0;
@@ -153,6 +149,12 @@ aside {
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: #506a68 transparent;
+}
+aside :is([data-slot="button"], [data-slot="toggle"]) {
+  max-width: 100%;
+  height: auto;
+  min-height: 2rem;
+  white-space: normal;
 }
 aside button[role="radio"],
 .depth-strip button,
@@ -422,8 +424,7 @@ footer {
   min-height: 40px;
 }
 @media (max-width: 600px) {
-  .stations button,
-  .settings-trigger {
+  .stations button {
     padding: 6px;
     font-size: 11px;
   }

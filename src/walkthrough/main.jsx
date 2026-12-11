@@ -32,7 +32,11 @@ if (initialRole !== "spectator") game.chooseStation(initialRole)
 function Settings() {
   return (
     <Collapsible className="settings">
-      <CollapsibleTrigger render={<Button variant="outline" />}>Match</CollapsibleTrigger>
+      <CollapsibleTrigger
+        render={<Button variant="outline" className="max-[600px]:px-1.5 max-[600px]:text-xs" />}
+      >
+        Match
+      </CollapsibleTrigger>
       <CollapsiblePanel className="settings-panel">
         <ChoiceSelect
           label="Board"
