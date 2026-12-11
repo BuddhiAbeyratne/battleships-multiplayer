@@ -8,24 +8,24 @@
   margin-top: 10px;
 }
 .role-card {
-  --foil: #98d4df;
+  --foil: #b6c7d1;
   display: grid;
   grid-template-rows: 1fr auto;
   padding: 5px;
   border: 1px solid var(--color-input);
   border-radius: 9px;
-  background: #102428;
+  background: var(--chart-frame);
   min-width: 0;
 }
 .role-card[data-station="sonar"] {
-  --foil: #abdfa5;
+  --foil: var(--color-primary);
 }
 .role-card[data-station="weapons"],
 .role-card[data-station="torpedoes"] {
-  --foil: #edc285;
+  --foil: var(--chart-warning);
 }
 .role-card[data-station="missiles"] {
-  --foil: #ebaaa0;
+  --foil: var(--fleet-destructive);
 }
 .role-card[data-selected="true"] {
   border-color: var(--foil);
@@ -70,8 +70,12 @@
   margin-bottom: 4px;
   border: 1px solid var(--color-border);
   background:
-    repeating-radial-gradient(circle at center, transparent 0 22px, #6c93932b 23px 24px),
-    radial-gradient(ellipse at center, color-mix(in srgb, var(--foil) 25%, #112b31), #102428 78%);
+    repeating-radial-gradient(circle at center, transparent 0 22px, #91aa9924 23px 24px),
+    radial-gradient(
+      ellipse at center,
+      color-mix(in srgb, var(--foil) 12%, var(--chart-frame)),
+      var(--chart-frame) 78%
+    );
 }
 .card-art::after {
   content: "";
@@ -119,7 +123,7 @@
 .room-shell .role-card[data-selected="true"] .card-claim {
   opacity: 1;
   background: var(--foil);
-  color: #132b28;
+  color: var(--color-primary-foreground);
 }
 .captain-ballot {
   margin-block: 16px;

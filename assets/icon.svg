@@ -1,4 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#0284c7"/>
-  <text x="32" y="32" dy="0.35em" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="32" font-weight="600" fill="#ffffff">B</text>
+  <rect width="64" height="64" rx="12" fill="#101412"/>
+  <path d="M22 9h20l13 13v20L42 55H22L9 42V22Z" fill="#151a18" stroke="#37463d"/>
+  <path d="m8 24 8 5 16-4 13 1 8 3 4 3-5 4-10 3-22-1-5-3-7 5 2-8Z" fill="#879a90"/>
+  <path d="m10 33 12-1 24-2 10 2-8 4-27 1Z" fill="#36463f"/>
+  <path d="m18 30 14-4 13 1-14 1Z" fill="#d4ded5"/>
+  <path d="m24 32 5-4 6 1-5 4Z" fill="#151a18"/>
+  <path d="m43 26 2 .3 4 9-2 1Z" fill="#5de49b"/>
 </svg>
