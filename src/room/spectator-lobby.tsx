@@ -30,12 +30,12 @@ export function SpectatorLobby({ room }: { room: RoomView }) {
   return (
     <section className="watch-lobby" aria-label="Spectator lobby">
       <header className="watch-heading">
-        <h2>{room.phase === "playing" ? "Crews on station" : "Crew assembly"}</h2>
+        <h2>Crew assembly</h2>
         <span>
           {players.length} / {room.crewSize * 2} aboard
         </span>
       </header>
-      {room.phase === "setup" && (waiting.length > 0 || !room.open) && (
+      {(waiting.length > 0 || !room.open) && (
         <section className="watch-queue">
           <h3>Boarding queue</h3>
           {waiting.length ? (
@@ -52,19 +52,16 @@ export function SpectatorLobby({ room }: { room: RoomView }) {
       <div className="watch-teams">
         {teams.map((team) => {
           const crew = players.filter((m) => m.team === team)
-          const status =
-            room.phase !== "setup"
-              ? "On station"
-              : room.ready[team]
-                ? "Fleet ready"
-                : !crew.length
-                  ? "Awaiting crew"
-                  : !crew.some((m) => m.captain)
-                    ? "Electing captain"
-                    : crew.length < room.crewSize ||
-                        crew.some((m) => !m.station && !(m.captain && room.crewSize > 3))
-                      ? "Staffing stations"
-                      : "Deploying fleet"
+          const status = room.ready[team]
+            ? "Fleet ready"
+            : !crew.length
+              ? "Awaiting crew"
+              : !crew.some((m) => m.captain)
+                ? "Electing captain"
+                : crew.length < room.crewSize ||
+                    crew.some((m) => !m.station && !(m.captain && room.crewSize > 3))
+                  ? "Staffing stations"
+                  : "Deploying fleet"
           return (
             <section key={team}>
               <header>

@@ -111,6 +111,11 @@ export function RoomLobby({
         <ExecutionPanel
           playing={room.phase === "playing"}
           preload={preload}
+          spectator={
+            spectating && room.phase !== "setup"
+              ? { size: room.crewSize, team: room.turn?.team }
+              : undefined
+          }
           history={room.executions}
           audible={hearsComms(room.playMode, me.kind)}
         >
@@ -148,9 +153,7 @@ export function RoomLobby({
               }
             />
           )}
-          {spectating ? (
-            room.phase === "playing" && <SpectatorLobby room={room} />
-          ) : (
+          {!spectating && (
             <CrewRoster
               room={room}
               me={me}
